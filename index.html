@@ -280,6 +280,8 @@
           ageBlockedUnder21: state.ageBlockedUnder21,
           referrals: state.referrals,
           qrReceipts: state.qrReceipts,
+          floatingWindowEnabled: state.floatingWindowEnabled,
+          notificationsEnabled: state.notificationsEnabled,
           rooms: state.rooms,
           moments: state.moments,
           appliedManager: state.appliedManager,
@@ -485,6 +487,14 @@
       luckyAutoTimer: null,
       luckySelectedId: 'lucky_clover',
       showRoomYtModal: false,
+      viewedProfile: null,
+      profileReturnRoomId: null,
+      settingsReturnRoomId: null,
+      floatingWindowEnabled: saved?.floatingWindowEnabled !== false,
+      notificationsEnabled: saved?.notificationsEnabled || false,
+      miniRoomPos: { right: 16, bottom: 96 },
+      activeThirdPartyGame: null,
+      mlbbBattle: { hero: 'Tigreal', hp: 100, enemyHp: 100, turretHp: 100, kills: 0, gold: 300, log: 'Welcome to the Land of Dawn! Pick a hero & push Mid Lane.' },
       withdrawHistory: saved?.withdrawHistory || [],
       agencyCalcDiamonds: 100000000,
       gpayModalPkg: null,
@@ -665,6 +675,15 @@
       if (/^[a-zA-Z0-9_-]{11}$/.test(s)) return s;
       const m = s.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
       return m ? m[1] : null;
+    }
+
+    function sendAppNotification(title, body) {
+      if (!state.notificationsEnabled) return;
+      try {
+        if ('Notification' in window && Notification.permission === 'granted') {
+          new Notification(title, { body });
+        }
+      } catch (e) {}
     }
 
     function buildDeepLink(roomId = null) {
@@ -2002,6 +2021,144 @@
         `;
       }
 
+      if (page === 'user_profile') {
+        const prof = state.viewedProfile || state.user;
+        const isSelf = prof.id === state.user.id;
+        const returnRoom = state.profileReturnRoomId ? state.rooms.find(r => r.id === state.profileReturnRoomId) : null;
+        const canModerate = returnRoom && !isSelf && (returnRoom.isMine || returnRoom.ownerId === state.user.id || (state.user.email || '').toLowerCase() === CEO_EMAIL);
+        const isFollowing = (state.followedUserIds || []).includes(prof.id);
+        return `
+          <header class="sticky top-0 z-30 px-4 py-3 bg-[#0b0c14]/95 border-b border-[#d4af37]/20 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <button data-action="close-profile-page" class="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center"><i data-lucide="chevron-left" class="w-5 h-5"></i></button>
+              <h1 class="font-royal text-sm font-bold gold-text">USER PROFILE</h1>
+            </div>
+            ${isSelf ? `<button data-action="open-edit-profile" class="px-3 py-1 rounded-full gold-btn text-[11px] font-bold">Edit Profile</button>` : ''}
+          </header>
+          <main class="p-4 space-y-4 pb-12">
+            <div class="luxury-card rounded-3xl p-5 text-center space-y-3">
+              <div class="flex justify-center">
+                ${renderFramedAvatar(prof.avatar || state.user.avatar, prof.equippedFrame || null, 'w-24 h-24', 'p-3.5')}
+              </div>
+              <div>
+                <h2 class="text-lg font-extrabold text-white">${prof.name} ${prof.flag || ''}</h2>
+                <div class="flex items-center justify-center gap-2 mt-1">
+                  <span class="px-2 py-0.5 rounded-full gold-btn text-[10px] font-extrabold">VIP ${prof.vipLevel || 0}</span>
+                  <span class="px-2 py-0.5 rounded-full bg-purple-950/80 border border-purple-400/40 text-[10px] font-bold text-purple-200">${prof.role || 'Member'}</span>
+                  <span class="text-[11px] text-[#d4af37]">ID: ${prof.id}</span>
+                </div>
+                <p class="text-xs text-slate-300 mt-2">${prof.bio || 'LUX VOICE CHAT ROOM Member'}</p>
+              </div>
+              <div class="grid grid-cols-4 gap-2 pt-3 border-t border-white/10 text-center">
+                <div><p class="text-sm font-bold text-white">${prof.following || 0}</p><p class="text-[10px] text-slate-400">Follow</p></div>
+                <div><p class="text-sm font-bold text-white">${prof.fans || 0}</p><p class="text-[10px] text-slate-400">Fans</p></div>
+                <div><p class="text-sm font-bold text-[#fde68a]">${formatCoins(prof.charm || 0)}</p><p class="text-[10px] text-slate-400">Charm</p></div>
+                <div><p class="text-sm font-bold text-emerald-300">${formatCoins(prof.target || 0)}</p><p class="text-[10px] text-slate-400">Target</p></div>
+              </div>
+              ${!isSelf ? `
+                <div class="grid grid-cols-2 gap-2 pt-2">
+                  <button data-action="toggle-follow-user" data-id="${prof.id}" class="py-2.5 rounded-xl text-xs font-extrabold ${isFollowing ? 'bg-white/10 text-emerald-300 border border-emerald-400/40' : 'gold-btn'}">${isFollowing ? 'Following ✓' : '+ Follow'}</button>
+                  <button data-action="copy-profile-invite" data-id="${prof.id}" class="py-2.5 rounded-xl bg-white/10 border border-white/15 text-xs font-bold text-white">Copy User ID</button>
+                </div>
+              ` : ''}
+              ${canModerate ? `
+                <div class="grid grid-cols-2 gap-2 pt-2 border-t border-white/10">
+                  <button data-action="kick-room-user" data-id="${prof.id}" data-name="${prof.name}" class="py-2 rounded-xl bg-amber-950/70 border border-amber-400/40 text-xs font-bold text-amber-200">Kick from Room</button>
+                  <button data-action="ban-room-user" data-id="${prof.id}" data-name="${prof.name}" class="py-2 rounded-xl bg-red-950/70 border border-red-400/40 text-xs font-bold text-red-200">Ban from Room</button>
+                </div>
+              ` : ''}
+            </div>
+          </main>
+        `;
+      }
+
+      if (page === 'room_settings') {
+        const rm = state.rooms.find(r => r.id === state.settingsReturnRoomId) || state.rooms[0];
+        if (!rm) { state.subPage = null; return ''; }
+        const seatCount = (rm.seats || []).length || 8;
+        const micMode = rm.micMode || 'Open Mic';
+        const banned = rm.bannedUsers || [];
+        return `
+          <header class="sticky top-0 z-30 px-4 py-3 bg-[#0b0c14]/95 border-b border-[#d4af37]/20 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <button data-action="back-to-settings-room" class="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center"><i data-lucide="chevron-left" class="w-5 h-5"></i></button>
+              <h1 class="font-royal text-sm font-bold gold-text">ROOM SETTINGS</h1>
+            </div>
+            <span class="text-[10px] text-[#fde68a]">ID: ${rm.id}</span>
+          </header>
+          <main class="p-4 space-y-4 pb-12">
+            <!-- 1. Room Cover & Title -->
+            <section class="luxury-card rounded-2xl p-4 space-y-3">
+              <h3 class="text-xs font-bold text-[#fde68a] uppercase">🖼️ Room Cover & Title</h3>
+              <div class="flex items-center gap-3">
+                <img src="${rm.cover}" class="w-16 h-16 rounded-2xl object-cover border border-[#d4af37]/60" />
+                <div class="flex-1 space-y-2">
+                  <input type="text" id="rs-room-title" value="${rm.title}" class="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/15 text-xs text-white" />
+                  <label class="inline-block px-3 py-1.5 rounded-lg bg-white/10 border border-[#d4af37]/40 text-[11px] font-semibold text-[#fde68a] cursor-pointer">
+                    Upload New Cover
+                    <input type="file" id="rs-cover-upload" accept="image/*" class="hidden" />
+                  </label>
+                </div>
+              </div>
+              <div class="grid grid-cols-4 gap-2 pt-1">
+                ${[ASSETS.roomLounge, ASSETS.roomEmerald, ASSETS.bannerHonor, ASSETS.bannerLucky].map((c, idx) => `
+                  <button data-action="set-room-cover-preset" data-cover="${c}" class="rounded-xl overflow-hidden border ${rm.cover === c ? 'border-[#fde68a] ring-1 ring-[#fde68a]' : 'border-white/10'} aspect-square">
+                    <img src="${c}" class="w-full h-full object-cover" />
+                  </button>
+                `).join('')}
+              </div>
+              <button data-action="save-room-title" class="w-full py-2 rounded-xl gold-btn text-xs font-bold">Save Room Title</button>
+            </section>
+
+            <!-- 2. Mic Mode & Seat Count -->
+            <section class="luxury-card rounded-2xl p-4 space-y-3">
+              <div>
+                <h3 class="text-xs font-bold text-[#fde68a] uppercase mb-2">🎙️ Change Mic Mode</h3>
+                <div class="grid grid-cols-3 gap-2">
+                  ${['Open Mic', 'Request Mic', 'Host Only'].map(mode => `
+                    <button data-action="set-room-mic-mode" data-mode="${mode}" class="py-2 rounded-xl text-[11px] font-bold border ${micMode === mode ? 'gold-btn border-[#fde68a]' : 'bg-black/45 text-slate-300 border-white/10'}">${mode}</button>
+                  `).join('')}
+                </div>
+              </div>
+              <div class="pt-2 border-t border-white/10">
+                <h3 class="text-xs font-bold text-[#fde68a] uppercase mb-2">💺 Change Seat Count (${seatCount} Seats)</h3>
+                <div class="grid grid-cols-3 gap-2">
+                  ${[4, 8, 12].map(cnt => `
+                    <button data-action="set-room-seat-count" data-count="${cnt}" class="py-2 rounded-xl text-[11px] font-bold border ${seatCount === cnt ? 'gold-btn border-[#fde68a]' : 'bg-black/45 text-slate-300 border-white/10'}">${cnt} Seats</button>
+                  `).join('')}
+                </div>
+              </div>
+            </section>
+
+            <!-- 3. Kick Users -->
+            <section class="luxury-card rounded-2xl p-4 space-y-2.5">
+              <h3 class="text-xs font-bold text-[#fde68a] uppercase">👢 Kick Users from Room</h3>
+              ${rm.seats.filter(s => s.occupiedBy).length === 0 ? `<p class="text-[11px] text-slate-400">No users currently on mic seats.</p>` : rm.seats.filter(s => s.occupiedBy).map(s => `
+                <div class="p-2.5 rounded-xl bg-black/45 border border-white/10 flex items-center justify-between text-xs">
+                  <span class="text-white font-semibold">Seat ${s.index + 1}: ${s.occupiedBy.name} (${s.occupiedBy.id})</span>
+                  <button data-action="kick-room-user" data-id="${s.occupiedBy.id}" data-name="${s.occupiedBy.name}" class="px-3 py-1 rounded-lg bg-amber-600 text-[10px] font-bold text-white">Kick</button>
+                </div>
+              `).join('')}
+            </section>
+
+            <!-- 4. Room Ban -->
+            <section class="luxury-card rounded-2xl p-4 space-y-2.5">
+              <h3 class="text-xs font-bold text-red-300 uppercase">🚫 Room Ban List (${banned.length})</h3>
+              <form id="room-ban-form" class="flex gap-2">
+                <input type="text" id="ban-user-input" placeholder="User ID or Name to ban" class="flex-1 px-3 py-2 rounded-xl bg-black/50 border border-white/15 text-xs text-white" required />
+                <button type="submit" class="px-4 py-2 rounded-xl bg-red-600 text-white text-xs font-bold">Ban</button>
+              </form>
+              ${banned.map(b => `
+                <div class="p-2 rounded-xl bg-red-950/40 border border-red-400/30 flex items-center justify-between text-xs">
+                  <span class="text-red-200">${b.name} (${b.id})</span>
+                  <button data-action="unban-room-user" data-id="${b.id}" class="px-2.5 py-1 rounded-lg bg-white/10 text-[10px] font-bold text-white">Unban</button>
+                </div>
+              `).join('')}
+            </section>
+          </main>
+        `;
+      }
+
       if (page === 'apply_seller') {
         return `
           <header class="sticky top-0 z-30 px-4 py-3 bg-[#0b0c14]/95 border-b border-[#d4af37]/20 flex items-center gap-3">
@@ -2133,6 +2290,45 @@
               </div>
             `;
           }).join('')}
+
+          <div class="pt-3">
+            <div class="flex items-center justify-between mb-2.5">
+              <h2 class="text-xs font-bold uppercase tracking-wider text-[#fde68a]">🎮 Playable Third-Party Games (In-App)</h2>
+              <span class="px-2 py-0.5 rounded-full bg-pink-600 text-[9px] font-extrabold text-white">25% RTP</span>
+            </div>
+            <div class="space-y-2.5">
+              <div class="luxury-card rounded-2xl p-4 flex items-center justify-between gap-3 border border-[#d4af37]/45">
+                <div class="flex items-center gap-3">
+                  <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-700 via-indigo-800 to-amber-500 flex items-center justify-center text-2xl border border-[#fde68a]/60 shadow-lg">⚔️</div>
+                  <div>
+                    <h3 class="text-sm font-extrabold text-white">Mobile Legends: Bang Bang</h3>
+                    <p class="text-[11px] text-slate-300">5v5 Hero Arena • Playable inside LUX App</p>
+                  </div>
+                </div>
+                <button data-action="launch-thirdparty-game" data-game="mlbb" class="px-4 py-2 rounded-full gold-btn text-xs font-extrabold shrink-0">Play</button>
+              </div>
+              <div class="luxury-card rounded-2xl p-4 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                  <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-700 to-teal-950 flex items-center justify-center text-2xl border border-emerald-400/50">🎱</div>
+                  <div>
+                    <h3 class="text-sm font-bold text-white">8-Ball Royal Billiards</h3>
+                    <p class="text-[11px] text-slate-400">Quick Challenge • Instant In-App Match</p>
+                  </div>
+                </div>
+                <button data-action="launch-thirdparty-game" data-game="pool" class="px-4 py-2 rounded-full bg-white/10 border border-[#d4af37]/40 text-[#fde68a] text-xs font-bold shrink-0">Play</button>
+              </div>
+              <div class="luxury-card rounded-2xl p-4 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                  <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-700 to-stone-900 flex items-center justify-center text-2xl border border-[#d4af37]/50">♟️</div>
+                  <div>
+                    <h3 class="text-sm font-bold text-white">Grandmaster VIP Chess</h3>
+                    <p class="text-[11px] text-slate-400">Classic Strategy • Play Inside App</p>
+                  </div>
+                </div>
+                <button data-action="launch-thirdparty-game" data-game="chess" class="px-4 py-2 rounded-full bg-white/10 border border-[#d4af37]/40 text-[#fde68a] text-xs font-bold shrink-0">Play</button>
+              </div>
+            </div>
+          </div>
         </main>
       `;
     }
@@ -2221,7 +2417,7 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
                 <i data-lucide="camera" class="w-3.5 h-3.5"></i>
               </span>
             </button>
-            <div class="min-w-0 flex-1">
+            <button data-action="open-own-profile" class="min-w-0 flex-1 text-left">
               <div class="flex items-center gap-2">
                 <h1 class="text-lg font-extrabold text-white truncate">${state.user.name}</h1>
                 <span class="text-sm">${state.user.flag}</span>
@@ -2231,8 +2427,8 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
                 <span class="px-2 py-0.5 rounded-full bg-purple-950/80 border border-purple-400/40 text-[10px] font-bold text-purple-200">${state.user.role || "Member"}</span>
                 <span class="text-[11px] text-[#d4af37] font-medium">ID: ${state.user.id}</span>
               </div>
-              <p class="text-[11px] text-slate-300 mt-1.5 line-clamp-1">${state.user.bio}</p>
-            </div>
+              <p class="text-[11px] text-slate-300 mt-1.5 line-clamp-1">${state.user.bio} <span class="text-[#fde68a] underline ml-1">View Profile →</span></p>
+            </button>
           </div>
 
           <div class="grid grid-cols-4 gap-2 mt-5 pt-4 border-t border-white/10 text-center">
@@ -2289,6 +2485,14 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
 
           <!-- Menu List -->
           <section class="luxury-card rounded-2xl divide-y divide-white/10">
+            <button data-action="toggle-notifications" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-white/5">
+              <span class="flex items-center gap-3 text-xs font-semibold text-[#fde68a]"><span>🔔</span> Allow Notifications</span>
+              <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${state.notificationsEnabled ? 'bg-emerald-950 text-emerald-300 border border-emerald-400/40' : 'bg-white/10 text-slate-400'}">${state.notificationsEnabled ? 'ON ✓' : 'OFF'}</span>
+            </button>
+            <button data-action="toggle-floating-window" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-white/5">
+              <span class="flex items-center gap-3 text-xs font-semibold text-sky-200"><span>🪟</span> Allow Floating Windows</span>
+              <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${state.floatingWindowEnabled ? 'bg-emerald-950 text-emerald-300 border border-emerald-400/40' : 'bg-white/10 text-slate-400'}">${state.floatingWindowEnabled ? 'ON ✓' : 'OFF'}</span>
+            </button>
             <button data-action="install-android" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-white/5">
               <span class="flex items-center gap-3 text-xs font-bold text-emerald-300"><span>📲</span> Install Android App (PWA)</span>
               <i data-lucide="download" class="w-4 h-4 text-emerald-300"></i>
@@ -2372,16 +2576,20 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
 
           <!-- Top Room Bar -->
           <header class="relative z-10 px-4 pt-3 pb-2 flex items-center justify-between">
-            <div class="flex items-center gap-2.5 min-w-0">
-              <img src="${room.cover}" class="w-10 h-10 rounded-xl object-cover border border-[#d4af37]/60" />
+            <button data-action="click-room-cover" class="flex items-center gap-2.5 min-w-0 text-left group">
+              <div class="relative shrink-0">
+                <img src="${room.cover}" class="w-10 h-10 rounded-xl object-cover border border-[#d4af37]/75 group-hover:scale-105 transition" />
+                <span class="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-black/85 border border-[#d4af37] text-[8px] flex items-center justify-center">⚙️</span>
+              </div>
               <div class="min-w-0">
                 <h1 class="text-xs font-bold text-white truncate">${room.title}</h1>
-                <p class="text-[10px] text-[#fde68a]">ID: ${room.id} • Contrib: 🪙 ${formatCoins(room.weeklyContribution || totalCoins)}</p>
+                <p class="text-[10px] text-[#fde68a]">ID: ${room.id} • ${room.micMode || 'Open Mic'} • 🪙 ${formatCoins(room.weeklyContribution || totalCoins)}</p>
               </div>
-            </div>
+            </button>
             <div class="flex items-center gap-1.5">
               <button data-action="open-room-yt" class="px-3 h-8 rounded-full bg-gradient-to-b from-red-500 to-red-800 border border-[#fde68a]/70 text-[10px] font-extrabold text-white flex items-center gap-1 shadow-[0_0_12px_rgba(220,38,38,0.45)]">▶ YouTube</button>
               <button data-action="open-room-rewards" class="px-2.5 h-8 rounded-full bg-gradient-to-b from-[#2b220d] to-[#120e05] border border-[#d4af37]/75 text-[10px] font-extrabold text-[#fde68a] flex items-center gap-1 shadow">🏆 10%</button>
+              ${state.floatingWindowEnabled ? `<button data-action="minimize-room" title="Floating Window" class="w-8 h-8 rounded-full bg-black/55 border border-[#d4af37]/55 flex items-center justify-center text-[#fde68a]"><i data-lucide="picture-in-picture-2" class="w-4 h-4"></i></button>` : ''}
               <button data-action="share-room" class="w-8 h-8 rounded-full bg-black/55 border border-[#d4af37]/55 flex items-center justify-center text-[#fde68a]"><i data-lucide="share-2" class="w-4 h-4"></i></button>
               <button data-action="open-exit-dialog" class="w-8 h-8 rounded-full bg-black/55 border border-[#d4af37]/55 flex items-center justify-center text-[#fde68a]"><i data-lucide="power" class="w-4 h-4"></i></button>
             </div>
@@ -2390,6 +2598,7 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
           <!-- 8-Seat Mic Grid -->
           <section class="relative z-10 px-4 py-3 grid grid-cols-4 gap-3">
             ${room.seats.map(s => `
+              <div class="flex flex-col items-center">
               <button data-action="toggle-seat" data-idx="${s.index}" class="flex flex-col items-center">
                 <div class="relative w-14 h-14 rounded-full flex items-center justify-center transition ${s.occupiedBy ? 'p-0.5 lux-seat-occupied pulse-gold' : 'lux-seat-empty hover:border-[#fde68a]'}">
                   ${s.occupiedBy ? `
@@ -2399,10 +2608,10 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
                     <i data-lucide="mic" class="w-5 h-5 text-[#d4af37]/85"></i>
                   `}
                 </div>
-                <span class="text-[10px] mt-1.5 truncate max-w-[64px] ${s.occupiedBy ? 'text-[#fde68a] font-semibold' : 'text-slate-400'}">
-                  ${s.occupiedBy ? s.occupiedBy.name : `Seat ${s.index + 1}`}
-                </span>
               </button>
+              ${s.occupiedBy ? `
+                <button data-action="view-seat-profile" data-id="${s.occupiedBy.id}" data-name="${s.occupiedBy.name}" data-avatar="${s.occupiedBy.avatar}" class="text-[10px] mt-1 truncate max-w-[68px] text-[#fde68a] font-semibold underline">${s.occupiedBy.name}</button>
+              ` : `<span class="text-[10px] mt-1 text-slate-400">Seat ${s.index + 1}</span>`}</div>
             `).join('')}
           </section>
 
@@ -2480,16 +2689,19 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
 
     // ==================== FLOATING MINI ROOM ====================
     function renderFloatingMiniRoom() {
-      if (!state.minimizedRoomId || state.activeRoomId) return '';
+      if (!state.floatingWindowEnabled || !state.minimizedRoomId || state.activeRoomId) return '';
       const room = state.rooms.find(r => r.id === state.minimizedRoomId);
       if (!room) return '';
       return `
-        <div class="fixed bottom-24 right-4 z-40 flex items-center gap-1 bg-[#141622]/95 border-2 border-[#d4af37] rounded-full p-1 pr-2 shadow-2xl pulse-gold">
-          <button data-action="enter-room" data-id="${room.id}" class="flex items-center gap-2">
-            <img src="${room.cover}" class="w-10 h-10 rounded-full object-cover" />
-            <span class="text-[10px] font-bold text-[#fde68a] max-w-[70px] truncate">${room.title}</span>
+        <div id="floating-room-win" style="right:${state.miniRoomPos.right}px;bottom:${state.miniRoomPos.bottom}px;" class="fixed z-40 flex items-center gap-2 luxury-card border-2 border-[#d4af37] rounded-2xl p-1.5 pr-2.5 shadow-2xl pulse-gold cursor-move select-none">
+          <button data-action="enter-room" data-id="${room.id}" class="flex items-center gap-2 text-left">
+            <img src="${room.cover}" class="w-10 h-10 rounded-xl object-cover border border-[#fde68a]/60" />
+            <div>
+              <p class="text-[10px] font-extrabold text-[#fde68a] max-w-[85px] truncate">${room.title}</p>
+              <p class="text-[9px] text-emerald-300">🔊 Live • Tap to open</p>
+            </div>
           </button>
-          <button data-action="close-mini-room" class="w-5 h-5 rounded-full bg-white/10 flex items-center justify-center text-white text-[10px]">✕</button>
+          <button data-action="close-mini-room" class="w-6 h-6 rounded-full bg-white/10 flex items-center justify-center text-white text-[10px]">✕</button>
         </div>
       `;
     }
@@ -2862,6 +3074,57 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
         `;
       }
 
+      if (state.activeThirdPartyGame) {
+        const g = state.activeThirdPartyGame;
+        const b = state.mlbbBattle;
+        html += `
+          <div class="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-3">
+            <div class="w-full max-w-[400px] rounded-3xl luxury-card border-2 border-[#d4af37] text-white p-4 space-y-3 shadow-2xl">
+              <div class="flex items-center justify-between border-b border-white/10 pb-2">
+                <h3 class="font-royal text-sm font-bold gold-text">${g === 'mlbb' ? '⚔️ MOBILE LEGENDS: BANG BANG' : g === 'pool' ? '🎱 8-BALL ROYAL BILLIARDS' : '♟️ GRANDMASTER VIP CHESS'}</h3>
+                <button data-action="close-modals" class="w-7 h-7 rounded-full bg-white/10 text-xs text-white">✕</button>
+              </div>
+              ${g === 'mlbb' ? `
+                <div class="space-y-2.5">
+                  <div class="p-3 rounded-2xl bg-gradient-to-br from-blue-950 via-indigo-950 to-black border border-blue-400/40 space-y-2">
+                    <div class="flex items-center justify-between text-xs">
+                      <span class="font-extrabold text-[#fde68a]">Hero: ${b.hero}</span>
+                      <span class="text-amber-300 font-bold">🪙 ${b.gold} Gold • ${b.kills} Kills</span>
+                    </div>
+                    <div class="space-y-1 text-[10px]">
+                      <div class="flex justify-between"><span>Your HP</span><span>${b.hp}%</span></div>
+                      <div class="h-2 rounded-full bg-black/60 overflow-hidden"><div class="h-full bg-emerald-400" style="width:${b.hp}%"></div></div>
+                      <div class="flex justify-between"><span>Enemy Hero HP</span><span>${b.enemyHp}%</span></div>
+                      <div class="h-2 rounded-full bg-black/60 overflow-hidden"><div class="h-full bg-red-500" style="width:${b.enemyHp}%"></div></div>
+                      <div class="flex justify-between"><span>Enemy Turret</span><span>${b.turretHp}%</span></div>
+                      <div class="h-2 rounded-full bg-black/60 overflow-hidden"><div class="h-full bg-amber-400" style="width:${b.turretHp}%"></div></div>
+                    </div>
+                    <p class="text-[11px] text-sky-200 bg-black/45 p-2 rounded-xl border border-white/10">${b.log}</p>
+                  </div>
+                  <div class="flex gap-1.5 overflow-x-auto no-scrollbar">
+                    ${['Tigreal', 'Miya', 'Alucard', 'Layla', 'Eudora'].map(h => `
+                      <button data-action="mlbb-hero" data-hero="${h}" class="px-2.5 py-1 rounded-full text-[10px] font-bold shrink-0 ${b.hero === h ? 'gold-btn' : 'bg-white/10 text-slate-300'}">${h}</button>
+                    `).join('')}
+                  </div>
+                  <div class="grid grid-cols-3 gap-2">
+                    <button data-action="mlbb-act" data-move="attack" class="py-2 rounded-xl bg-blue-600 text-xs font-extrabold">⚔️ Attack</button>
+                    <button data-action="mlbb-act" data-move="ult" class="py-2 rounded-xl gold-btn text-xs font-extrabold">💥 Ultimate</button>
+                    <button data-action="mlbb-act" data-move="recall" class="py-2 rounded-xl bg-emerald-600 text-xs font-extrabold">💚 Recall</button>
+                  </div>
+                  <a href="https://m.mobilelegends.com/" target="_blank" rel="noopener noreferrer" class="block text-center py-2 rounded-xl bg-white/10 border border-white/15 text-[11px] font-semibold text-sky-300">Open Official Mobile Legends Portal ↗</a>
+                </div>
+              ` : `
+                <div class="p-4 rounded-2xl bg-black/50 border border-white/10 text-center space-y-3">
+                  <div class="text-4xl">${g === 'pool' ? '🎱' : '♟️'}</div>
+                  <p class="text-xs text-slate-300">${g === 'pool' ? 'Line up your shot and sink the 8-Ball to win VIP Coins!' : 'Checkmate the Royal AI to earn VIP Arena points!'}</p>
+                  <button data-action="play-arcade-match" data-game="${g}" class="w-full py-2.5 rounded-xl gold-btn text-xs font-extrabold">Play Match (25% RTP Win)</button>
+                </div>
+              `}
+            </div>
+          </div>
+        `;
+      }
+
       if (state.showRoomYtModal && state.activeRoomId) {
         html += `
           <div class="fixed inset-0 z-50 bg-black/80 flex items-end sm:items-center justify-center p-4">
@@ -3050,6 +3313,7 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
             state.qrPayPkg = null;
             state.qrReceiptImgTemp = null;
             state.showRoomYtModal = false;
+            state.activeThirdPartyGame = null;
             if (state.luckyAutoTimer) { clearInterval(state.luckyAutoTimer); state.luckyAutoTimer = null; }
             state.luckyAutoCombo = false;
             state.showPrivacyModal = false;
@@ -3153,6 +3417,163 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
               saveState(); render();
               showToast(`Receipt ${rec.refNum} rejected.`, 'error');
             }
+          }
+          else if (action === 'open-own-profile') {
+            state.viewedProfile = { ...state.user };
+            state.profileReturnRoomId = null;
+            state.subPage = 'user_profile';
+            render();
+          }
+          else if (action === 'view-seat-profile') {
+            const acc = state.accounts.find(a => a.id === el.dataset.id);
+            state.viewedProfile = acc ? { ...acc } : { id: el.dataset.id, name: el.dataset.name, avatar: el.dataset.avatar, flag: '🌐', vipLevel: 1, role: 'Speaker', bio: 'Active Voice Room Speaker' };
+            state.profileReturnRoomId = state.activeRoomId;
+            state.activeRoomId = null;
+            state.subPage = 'user_profile';
+            render();
+          }
+          else if (action === 'click-room-cover') {
+            const rm = state.rooms.find(r => r.id === state.activeRoomId);
+            if (!rm) return;
+            const isOwner = rm.isMine || rm.ownerId === state.user.id || (state.user.email || '').toLowerCase() === CEO_EMAIL;
+            if (isOwner) {
+              state.settingsReturnRoomId = rm.id;
+              state.activeRoomId = null;
+              state.subPage = 'room_settings';
+              render();
+            } else {
+              const ownerAcc = state.accounts.find(a => a.id === rm.ownerId || a.name === rm.hostName);
+              state.viewedProfile = ownerAcc ? { ...ownerAcc } : { id: rm.ownerId || 'HOST-' + rm.id, name: rm.hostName || rm.title, avatar: rm.cover, flag: rm.flag || '🌐', vipLevel: 5, role: 'Room Owner', bio: rm.subtitle };
+              state.profileReturnRoomId = rm.id;
+              state.activeRoomId = null;
+              state.subPage = 'user_profile';
+              render();
+            }
+          }
+          else if (action === 'close-profile-page') {
+            state.subPage = null;
+            if (state.profileReturnRoomId) { state.activeRoomId = state.profileReturnRoomId; state.profileReturnRoomId = null; }
+            render();
+          }
+          else if (action === 'back-to-settings-room') {
+            state.subPage = null;
+            if (state.settingsReturnRoomId) { state.activeRoomId = state.settingsReturnRoomId; state.settingsReturnRoomId = null; }
+            render();
+          }
+          else if (action === 'toggle-follow-user') {
+            state.followedUserIds = state.followedUserIds || [];
+            const uid = el.dataset.id;
+            if (state.followedUserIds.includes(uid)) {
+              state.followedUserIds = state.followedUserIds.filter(x => x !== uid);
+              state.user.following = Math.max(0, (state.user.following || 0) - 1);
+            } else {
+              state.followedUserIds.push(uid);
+              state.user.following = (state.user.following || 0) + 1;
+            }
+            saveState(); render();
+          }
+          else if (action === 'copy-profile-invite') {
+            copyTextToClipboard(el.dataset.id, 'User ID copied!');
+          }
+          else if (action === 'set-room-cover-preset') {
+            const rm = state.rooms.find(r => r.id === state.settingsReturnRoomId);
+            if (rm) { rm.cover = el.dataset.cover; saveState(); render(); showToast('Room cover updated!'); }
+          }
+          else if (action === 'save-room-title') {
+            const rm = state.rooms.find(r => r.id === state.settingsReturnRoomId);
+            const inp = document.getElementById('rs-room-title');
+            if (rm && inp && inp.value.trim()) { rm.title = inp.value.trim(); saveState(); render(); showToast('Room title saved!'); }
+          }
+          else if (action === 'set-room-mic-mode') {
+            const rm = state.rooms.find(r => r.id === state.settingsReturnRoomId);
+            if (rm) { rm.micMode = el.dataset.mode; saveState(); render(); showToast(`Mic Mode set to ${rm.micMode}`); }
+          }
+          else if (action === 'set-room-seat-count') {
+            const rm = state.rooms.find(r => r.id === state.settingsReturnRoomId);
+            const cnt = Number(el.dataset.count);
+            if (rm && cnt) {
+              const oldSeats = rm.seats || [];
+              rm.seats = Array.from({ length: cnt }, (_, i) => oldSeats[i] || { index: i, occupiedBy: null, locked: false, muted: false, coins: 0 });
+              saveState(); render(); showToast(`Seat count updated to ${cnt} Seats!`);
+            }
+          }
+          else if (action === 'kick-room-user') {
+            const rm = state.rooms.find(r => r.id === (state.settingsReturnRoomId || state.profileReturnRoomId || state.activeRoomId));
+            if (rm) {
+              rm.seats.forEach(s => { if (s.occupiedBy && s.occupiedBy.id === el.dataset.id) s.occupiedBy = null; });
+              rm.messages.push({ type: 'notice', sender: 'System', text: `👢 ${el.dataset.name} was kicked from the room.` });
+              saveState(); render(); showToast(`Kicked ${el.dataset.name}`);
+            }
+          }
+          else if (action === 'ban-room-user') {
+            const rm = state.rooms.find(r => r.id === (state.settingsReturnRoomId || state.profileReturnRoomId || state.activeRoomId));
+            if (rm) {
+              rm.bannedUsers = rm.bannedUsers || [];
+              if (!rm.bannedUsers.some(b => b.id === el.dataset.id)) rm.bannedUsers.push({ id: el.dataset.id, name: el.dataset.name });
+              rm.seats.forEach(s => { if (s.occupiedBy && s.occupiedBy.id === el.dataset.id) s.occupiedBy = null; });
+              rm.messages.push({ type: 'notice', sender: 'System', text: `🚫 ${el.dataset.name} was banned from the room.` });
+              saveState(); render(); showToast(`Banned ${el.dataset.name} from room`);
+            }
+          }
+          else if (action === 'unban-room-user') {
+            const rm = state.rooms.find(r => r.id === state.settingsReturnRoomId);
+            if (rm) {
+              rm.bannedUsers = (rm.bannedUsers || []).filter(b => b.id !== el.dataset.id);
+              saveState(); render(); showToast('User unbanned');
+            }
+          }
+          else if (action === 'toggle-notifications') {
+            if (!state.notificationsEnabled && 'Notification' in window && Notification.permission !== 'granted') {
+              Notification.requestPermission().then(perm => {
+                state.notificationsEnabled = (perm === 'granted' || perm === 'default');
+                saveState(); render();
+                showToast(state.notificationsEnabled ? 'Notifications enabled!' : 'Notification permission denied', state.notificationsEnabled ? 'success' : 'error');
+                if (perm === 'granted') sendAppNotification('LUX VOICE CHAT ROOM', 'Notifications are now active!');
+              }).catch(() => { state.notificationsEnabled = true; saveState(); render(); });
+            } else {
+              state.notificationsEnabled = !state.notificationsEnabled;
+              saveState(); render();
+              showToast(state.notificationsEnabled ? 'Notifications ON' : 'Notifications OFF');
+            }
+          }
+          else if (action === 'toggle-floating-window') {
+            state.floatingWindowEnabled = !state.floatingWindowEnabled;
+            if (!state.floatingWindowEnabled) state.minimizedRoomId = null;
+            saveState(); render();
+            showToast(state.floatingWindowEnabled ? 'Floating Windows Allowed ✓' : 'Floating Windows Disabled');
+          }
+          else if (action === 'launch-thirdparty-game') {
+            state.activeThirdPartyGame = el.dataset.game;
+            render();
+          }
+          else if (action === 'mlbb-hero') {
+            state.mlbbBattle.hero = el.dataset.hero;
+            state.mlbbBattle.log = `Selected ${el.dataset.hero}! Ready to battle.`;
+            render();
+          }
+          else if (action === 'mlbb-act') {
+            const b = state.mlbbBattle;
+            const mv = el.dataset.move;
+            if (mv === 'recall') { b.hp = 100; b.log = `${b.hero} recalled to base and restored 100% HP!`; }
+            else {
+              const dmg = mv === 'ult' ? 45 : 25;
+              b.enemyHp = Math.max(0, b.enemyHp - dmg);
+              b.hp = Math.max(10, b.hp - 12);
+              if (b.enemyHp === 0) {
+                b.kills += 1; b.gold += 350; b.enemyHp = 100;
+                b.turretHp = Math.max(0, b.turretHp - 35);
+                b.log = `SLAYED! ${b.hero} eliminated enemy & pushed turret (-35%)!`;
+                if (b.turretHp === 0) { b.turretHp = 100; b.log = `🏆 VICTORY! ${b.hero} destroyed the turret!`; if (window.confetti) confetti({ particleCount: 50, spread: 70 }); }
+              } else {
+                b.log = `${b.hero} used ${mv === 'ult' ? 'Ultimate' : 'Basic Attack'} for ${dmg} DMG!`;
+              }
+            }
+            render();
+          }
+          else if (action === 'play-arcade-match') {
+            const won = Math.random() < 0.25;
+            showToast(won ? '🏆 Match Victory (25% RTP)! +50,000 Bonus Coins!' : 'Good match! Try again!', won ? 'success' : 'error');
+            if (won) { state.user.coins += 50000; saveState(); render(); }
           }
           else if (action === 'open-room-yt') { state.showRoomYtModal = true; render(); }
           else if (action === 'close-room-yt') {
@@ -3349,6 +3770,11 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
             render();
           }
           else if (action === 'enter-room') {
+            const targetRm = state.rooms.find(r => r.id === el.dataset.id);
+            if (targetRm && (targetRm.bannedUsers || []).some(b => b.id === state.user.id)) {
+              showToast('You are banned from entering this room.', 'error');
+              return;
+            }
             state.activeRoomId = el.dataset.id;
             state.minimizedRoomId = null;
             state.subPage = null;
@@ -3697,6 +4123,55 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
           saveState(); render();
           showToast('Coin Seller application ($300+ QR) submitted! Awaiting Admin/CEO approval.');
         });
+      }
+
+      const rsCoverUpload = document.getElementById('rs-cover-upload');
+      if (rsCoverUpload) {
+        rsCoverUpload.addEventListener('change', (e) => {
+          const f = e.target.files && e.target.files[0];
+          if (!f) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            const rm = state.rooms.find(r => r.id === state.settingsReturnRoomId);
+            if (rm) { rm.cover = reader.result; saveState(); render(); showToast('Room cover uploaded!'); }
+          };
+          reader.readAsDataURL(f);
+        });
+      }
+
+      const roomBanForm = document.getElementById('room-ban-form');
+      if (roomBanForm) {
+        roomBanForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const rm = state.rooms.find(r => r.id === state.settingsReturnRoomId);
+          const q = document.getElementById('ban-user-input').value.trim();
+          if (rm && q) {
+            rm.bannedUsers = rm.bannedUsers || [];
+            if (!rm.bannedUsers.some(b => b.id.toLowerCase() === q.toLowerCase())) {
+              rm.bannedUsers.push({ id: q, name: q });
+            }
+            rm.seats.forEach(s => { if (s.occupiedBy && (s.occupiedBy.id.toLowerCase() === q.toLowerCase() || s.occupiedBy.name.toLowerCase() === q.toLowerCase())) s.occupiedBy = null; });
+            saveState(); render(); showToast(`Banned ${q} from room`);
+          }
+        });
+      }
+
+      const floatWin = document.getElementById('floating-room-win');
+      if (floatWin) {
+        let dragging = false, startX = 0, startY = 0, startR = state.miniRoomPos.right, startB = state.miniRoomPos.bottom;
+        floatWin.addEventListener('pointerdown', (e) => {
+          if (e.target.closest('button')) return;
+          dragging = true; startX = e.clientX; startY = e.clientY;
+          startR = state.miniRoomPos.right; startB = state.miniRoomPos.bottom;
+        });
+        window.addEventListener('pointermove', (e) => {
+          if (!dragging) return;
+          state.miniRoomPos.right = Math.max(8, startR - (e.clientX - startX));
+          state.miniRoomPos.bottom = Math.max(70, startB - (e.clientY - startY));
+          floatWin.style.right = state.miniRoomPos.right + 'px';
+          floatWin.style.bottom = state.miniRoomPos.bottom + 'px';
+        }, { passive: true });
+        window.addEventListener('pointerup', () => { dragging = false; }, { passive: true });
       }
 
       const roomYtForm = document.getElementById('room-yt-form');
