@@ -524,7 +524,7 @@
       showRedPocketModal: false,
       showInboxRedPocketModal: false,
       rocketExplosionBanner: null,
-      firebaseConfig: saved?.firebaseConfig || { databaseURL: '', enabled: false },
+      firebaseConfig: (saved?.firebaseConfig && saved.firebaseConfig.databaseURL) ? saved.firebaseConfig : { databaseURL: 'https://luxvoice-77903-default-rtdb.firebaseio.com', enabled: true },
       showLiveSyncModal: false,
       syncStatus: (saved?.firebaseConfig?.enabled && saved?.firebaseConfig?.databaseURL) ? 'connected' : 'local',
       showExitDialog: false,
@@ -861,7 +861,16 @@
             });
           }
         }
-        state.syncStatus = 'connected';
+        if (inboxRes.status === 404 && base.includes('.firebaseio.com')) {
+          const asiaUrl = base.replace('.firebaseio.com', '.asia-southeast1.firebasedatabase.app');
+          const testAsia = await fetch(`${asiaUrl}/lux_inbox.json`);
+          if (testAsia.ok) {
+            state.firebaseConfig.databaseURL = asiaUrl;
+            saveState();
+            return pullLiveSync();
+          }
+        }
+        state.syncStatus = inboxRes.ok ? 'connected' : 'error';
         if (changed) { saveState(); render(); }
       } catch (e) {
         state.syncStatus = 'error';
