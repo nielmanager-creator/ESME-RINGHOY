@@ -265,6 +265,7 @@
           withdrawHistory: state.withdrawHistory,
           mayaConfig: state.mayaConfig,
           gcashConfig: state.gcashConfig,
+          gpayConfig: state.gpayConfig,
           ageVerified21: state.ageVerified21,
           ageBlockedUnder21: state.ageBlockedUnder21,
           referrals: state.referrals,
@@ -470,7 +471,8 @@
       mayaModalPkg: null,
       mayaConfig: saved?.mayaConfig || { env: 'sandbox', publicKey: '', merchantName: 'LUX VOICE CHAT ROOM' },
       gcashModalPkg: null,
-      gcashConfig: saved?.gcashConfig || { env: 'sandbox', publicKey: '', merchantName: 'LUX VOICE CHAT ROOM', gcashNumber: '0917-000-0000' },
+      gcashConfig: saved?.gcashConfig || { env: 'production', publicKey: '', merchantName: 'LUX VOICE CHAT ROOM', gcashNumber: '0917-000-0000' },
+      gpayConfig: saved?.gpayConfig || { env: 'PRODUCTION', merchantId: '', merchantName: 'LUX VOICE CHAT ROOM', gateway: 'paymongo', gatewayMerchantId: '' },
       ageVerified21: saved?.ageVerified21 || false,
       ageBlockedUnder21: saved?.ageBlockedUnder21 || false,
       showPrivacyModal: false,
@@ -1585,6 +1587,35 @@
                 <button type="submit" class="w-full py-2.5 rounded-xl bg-sky-500 text-white text-xs font-extrabold">Save GCash Gateway</button>
               </form>
             </section>
+
+            <!-- 6. Google Pay Live Gateway Config -->
+            <section class="luxury-card rounded-2xl p-4">
+              <h3 class="text-xs font-bold text-white uppercase mb-2.5">G Google Pay Live Gateway</h3>
+              <form id="ceo-gpay-form" class="space-y-2.5">
+                <div>
+                  <label class="block text-[10px] text-slate-400 mb-1">Environment</label>
+                  <select id="gpay-env" class="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/15 text-xs text-white">
+                    <option value="PRODUCTION" ${state.gpayConfig.env === 'PRODUCTION' ? 'selected' : ''}>PRODUCTION (Live Cards)</option>
+                    <option value="TEST" ${state.gpayConfig.env === 'TEST' ? 'selected' : ''}>TEST (Sandbox)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-[10px] text-slate-400 mb-1">Google Pay Merchant ID (from Google Pay Console)</label>
+                  <input type="text" id="gpay-merchant-id" value="${state.gpayConfig.merchantId || ''}" placeholder="BCR2DN..." class="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/15 text-xs text-white font-mono" />
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                  <div>
+                    <label class="block text-[10px] text-slate-400 mb-1">Processor Gateway</label>
+                    <input type="text" id="gpay-gateway" value="${state.gpayConfig.gateway || 'paymongo'}" placeholder="paymongo / stripe" class="w-full px-2.5 py-2 rounded-xl bg-black/50 border border-white/15 text-xs text-white" />
+                  </div>
+                  <div>
+                    <label class="block text-[10px] text-slate-400 mb-1">Gateway Merchant ID</label>
+                    <input type="text" id="gpay-gw-merchant-id" value="${state.gpayConfig.gatewayMerchantId || ''}" placeholder="pk_live_..." class="w-full px-2.5 py-2 rounded-xl bg-black/50 border border-white/15 text-xs text-white font-mono" />
+                  </div>
+                </div>
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-white text-black text-xs font-extrabold">Save Google Pay Live</button>
+              </form>
+            </section>
           </main>
         `;
       }
@@ -1942,6 +1973,10 @@
               </div>
             ` : state.topupMethod === 'google_pay' ? `
               <div class="space-y-2.5">
+                <div class="px-3 py-2 rounded-xl bg-white/10 border border-white/25 flex items-center justify-between text-[11px]">
+                  <span class="text-white font-bold">G Google Pay (${state.gpayConfig.env})</span>
+                  <span class="text-[10px] ${state.gpayConfig.merchantId && state.gpayConfig.gatewayMerchantId ? 'text-emerald-300 font-bold' : 'text-amber-300'}">${state.gpayConfig.merchantId && state.gpayConfig.gatewayMerchantId ? 'Live Ready' : 'Set Merchant ID in CEO Panel'}</span>
+                </div>
                 ${packs.map(p => `
                   <div class="luxury-card rounded-xl p-3.5 flex items-center justify-between">
                     <div class="flex items-center gap-2.5">
@@ -2992,15 +3027,26 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
             const coins = Number(el.dataset.coins);
             try {
               if (window.google && google.payments && google.payments.api) {
-                const client = new google.payments.api.PaymentsClient({ environment: 'TEST' });
+                const gEnv = state.gpayConfig.env === 'PRODUCTION' ? 'PRODUCTION' : 'TEST';
+                const client = new google.payments.api.PaymentsClient({ environment: gEnv });
+                const merchantInfo = { merchantName: state.gpayConfig.merchantName || 'LUX VOICE CHAT ROOM' };
+                if (gEnv === 'PRODUCTION' && state.gpayConfig.merchantId) {
+                  merchantInfo.merchantId = state.gpayConfig.merchantId;
+                }
                 const req = {
                   apiVersion: 2, apiVersionMinor: 0,
                   allowedPaymentMethods: [{
                     type: 'CARD',
                     parameters: { allowedAuthMethods: ['PAN_ONLY', 'CRYPTOGRAM_3DS'], allowedCardNetworks: ['MASTERCARD', 'VISA'] },
-                    tokenizationSpecification: { type: 'PAYMENT_GATEWAY', parameters: { gateway: 'example', gatewayMerchantId: 'exampleGatewayMerchantId' } }
+                    tokenizationSpecification: {
+                      type: 'PAYMENT_GATEWAY',
+                      parameters: {
+                        gateway: state.gpayConfig.gateway || 'paymongo',
+                        gatewayMerchantId: state.gpayConfig.gatewayMerchantId || 'exampleGatewayMerchantId'
+                      }
+                    }
                   }],
-                  merchantInfo: { merchantName: 'LUX VOICE CHAT ROOM' },
+                  merchantInfo,
                   transactionInfo: { totalPriceStatus: 'FINAL', totalPrice: usd, currencyCode: 'USD' }
                 };
                 client.loadPaymentData(req).then(() => {
@@ -3560,6 +3606,22 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
           state.ageBlockedUnder21 = false;
           saveState(); render();
           showToast('21+ Age Verified! Welcome to LUX VOICE CHAT ROOM.');
+        });
+      }
+
+      const ceoGpayForm = document.getElementById('ceo-gpay-form');
+      if (ceoGpayForm) {
+        ceoGpayForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          state.gpayConfig = {
+            env: document.getElementById('gpay-env').value,
+            merchantId: document.getElementById('gpay-merchant-id').value.trim(),
+            merchantName: 'LUX VOICE CHAT ROOM',
+            gateway: document.getElementById('gpay-gateway').value.trim() || 'paymongo',
+            gatewayMerchantId: document.getElementById('gpay-gw-merchant-id').value.trim()
+          };
+          saveState(); render();
+          showToast('Google Pay Live settings saved!');
         });
       }
 
