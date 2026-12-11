@@ -270,6 +270,7 @@
           ageVerified21: state.ageVerified21,
           ageBlockedUnder21: state.ageBlockedUnder21,
           referrals: state.referrals,
+          qrReceipts: state.qrReceipts,
           rooms: state.rooms,
           moments: state.moments,
           appliedManager: state.appliedManager,
@@ -467,6 +468,14 @@
       positionInvites: saved?.positionInvites || [],
       topupMethod: 'instapay_qr',
       qrPayPkg: null,
+      qrReceiptImgTemp: null,
+      qrReceipts: saved?.qrReceipts || [],
+      giftTab: 'normal',       // 'normal' | 'lucky'
+      luckyAutoCombo: false,
+      luckyComboCount: 0,
+      luckyAutoTimer: null,
+      luckySelectedId: 'lucky_clover',
+      showRoomYtModal: false,
       withdrawHistory: saved?.withdrawHistory || [],
       agencyCalcDiamonds: 100000000,
       gpayModalPkg: null,
@@ -639,6 +648,14 @@
       const m = today.getMonth() - dob.getMonth();
       if (m < 0 || (m === 0 && today.getDate() < dob.getDate())) age--;
       return age;
+    }
+
+    function extractYoutubeId(input) {
+      if (!input) return null;
+      const s = input.trim();
+      if (/^[a-zA-Z0-9_-]{11}$/.test(s)) return s;
+      const m = s.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+      return m ? m[1] : null;
     }
 
     function buildDeepLink(roomId = null) {
@@ -1544,79 +1561,28 @@
               </form>
             </section>
 
-            <!-- 4. Maya Business Payment Gateway Config -->
-            <section class="luxury-card rounded-2xl p-4">
-              <h3 class="text-xs font-bold text-emerald-300 uppercase mb-2.5">💚 Maya Business Payment Gateway</h3>
-              <form id="ceo-maya-form" class="space-y-2.5">
-                <div>
-                  <label class="block text-[10px] text-slate-400 mb-1">Environment</label>
-                  <select id="maya-env" class="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/15 text-xs text-white">
-                    <option value="sandbox" ${state.mayaConfig.env === 'sandbox' ? 'selected' : ''}>Sandbox (pg-sandbox.paymaya.com)</option>
-                    <option value="production" ${state.mayaConfig.env === 'production' ? 'selected' : ''}>Production (pg.paymaya.com)</option>
-                  </select>
-                </div>
-                <div>
-                  <label class="block text-[10px] text-slate-400 mb-1">Maya Business Public API Key (pk-...)</label>
-                  <input type="text" id="maya-pk" value="${state.mayaConfig.publicKey || ''}" placeholder="pk-Z0OSzLvIcOI2UIvDhdTG..." class="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/15 text-xs text-white font-mono" />
-                </div>
-                <div>
-                  <label class="block text-[10px] text-slate-400 mb-1">Merchant Display Name</label>
-                  <input type="text" id="maya-merchant" value="${state.mayaConfig.merchantName || 'LUX VOICE CHAT ROOM'}" class="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/15 text-xs text-white" />
-                </div>
-                <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-500 text-black text-xs font-extrabold">Save Maya Gateway</button>
-              </form>
-            </section>
-
-            <!-- 5. GCash Payment Gateway Config -->
-            <section class="luxury-card rounded-2xl p-4">
-              <h3 class="text-xs font-bold text-sky-300 uppercase mb-2.5">💙 GCash Payment Gateway</h3>
-              <form id="ceo-gcash-form" class="space-y-2.5">
-                <div>
-                  <label class="block text-[10px] text-slate-400 mb-1">Environment</label>
-                  <select id="gcash-env" class="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/15 text-xs text-white">
-                    <option value="sandbox" ${state.gcashConfig.env === 'sandbox' ? 'selected' : ''}>Sandbox (GCash Test Checkout)</option>
-                    <option value="production" ${state.gcashConfig.env === 'production' ? 'selected' : ''}>Production (PayMongo / GCash Live)</option>
-                  </select>
-                </div>
-                <div>
-                  <label class="block text-[10px] text-slate-400 mb-1">GCash / PayMongo Public Key (pk_...)</label>
-                  <input type="text" id="gcash-pk" value="${state.gcashConfig.publicKey || ''}" placeholder="pk_live_... or pk_test_..." class="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/15 text-xs text-white font-mono" />
-                </div>
-                <div>
-                  <label class="block text-[10px] text-slate-400 mb-1">Merchant GCash Number</label>
-                  <input type="text" id="gcash-merchant-num" value="${state.gcashConfig.gcashNumber || '0917-000-0000'}" class="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/15 text-xs text-white" />
-                </div>
-                <button type="submit" class="w-full py-2.5 rounded-xl bg-sky-500 text-white text-xs font-extrabold">Save GCash Gateway</button>
-              </form>
-            </section>
-
-            <!-- 6. Google Pay Live Gateway Config -->
-            <section class="luxury-card rounded-2xl p-4">
-              <h3 class="text-xs font-bold text-white uppercase mb-2.5">G Google Pay Live Gateway</h3>
-              <form id="ceo-gpay-form" class="space-y-2.5">
-                <div>
-                  <label class="block text-[10px] text-slate-400 mb-1">Environment</label>
-                  <select id="gpay-env" class="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/15 text-xs text-white">
-                    <option value="PRODUCTION" ${state.gpayConfig.env === 'PRODUCTION' ? 'selected' : ''}>PRODUCTION (Live Cards)</option>
-                    <option value="TEST" ${state.gpayConfig.env === 'TEST' ? 'selected' : ''}>TEST (Sandbox)</option>
-                  </select>
-                </div>
-                <div>
-                  <label class="block text-[10px] text-slate-400 mb-1">Google Pay Merchant ID (from Google Pay Console)</label>
-                  <input type="text" id="gpay-merchant-id" value="${state.gpayConfig.merchantId || ''}" placeholder="BCR2DN..." class="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/15 text-xs text-white font-mono" />
-                </div>
-                <div class="grid grid-cols-2 gap-2">
-                  <div>
-                    <label class="block text-[10px] text-slate-400 mb-1">Processor Gateway</label>
-                    <input type="text" id="gpay-gateway" value="${state.gpayConfig.gateway || 'paymongo'}" placeholder="paymongo / stripe" class="w-full px-2.5 py-2 rounded-xl bg-black/50 border border-white/15 text-xs text-white" />
+            <!-- 4. Pending QR Receipts Approval (Top Up & $300+ Seller Applications) -->
+            <section class="luxury-card rounded-2xl p-4 space-y-2.5 border border-[#d4af37]/40">
+              <div class="flex items-center justify-between">
+                <h3 class="text-xs font-bold text-[#fde68a] uppercase">📲 QR Receipt Approvals (${state.qrReceipts.filter(r => r.status === 'pending').length} Pending)</h3>
+              </div>
+              ${state.qrReceipts.length === 0 ? `<p class="text-[11px] text-slate-400">No QR payment receipts submitted yet.</p>` : state.qrReceipts.map(rec => `
+                <div class="p-3 rounded-xl bg-black/55 border border-white/10 space-y-2">
+                  <div class="flex items-center justify-between text-xs">
+                    <strong class="text-white">${rec.userName} (${rec.userId})</strong>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${rec.status === 'approved' ? 'bg-emerald-950 text-emerald-300' : rec.status === 'rejected' ? 'bg-red-950 text-red-300' : 'bg-amber-950 text-amber-300'}">${rec.status.toUpperCase()}</span>
                   </div>
-                  <div>
-                    <label class="block text-[10px] text-slate-400 mb-1">Gateway Merchant ID</label>
-                    <input type="text" id="gpay-gw-merchant-id" value="${state.gpayConfig.gatewayMerchantId || ''}" placeholder="pk_live_..." class="w-full px-2.5 py-2 rounded-xl bg-black/50 border border-white/15 text-xs text-white font-mono" />
-                  </div>
+                  <p class="text-[11px] text-[#fde68a]">${rec.type === 'seller_apply' ? '💸 Coin Seller Application ($300+)' : '🪙 Coin Top Up'} • $${rec.usd} → 🪙 ${Number(rec.coins).toLocaleString()}</p>
+                  <p class="text-[10px] text-slate-300 font-mono">Ref #: ${rec.refNum} • ${rec.time}</p>
+                  ${rec.receiptImg ? `<img src="${rec.receiptImg}" class="w-full max-h-36 object-contain rounded-lg bg-black/60 border border-white/10" />` : ''}
+                  ${rec.status === 'pending' ? `
+                    <div class="grid grid-cols-2 gap-2">
+                      <button data-action="approve-qr-receipt" data-id="${rec.id}" class="py-1.5 rounded-lg bg-emerald-600 text-[11px] font-bold text-white">Approve & Credit</button>
+                      <button data-action="reject-qr-receipt" data-id="${rec.id}" class="py-1.5 rounded-lg bg-red-900/70 text-[11px] font-bold text-red-200">Reject</button>
+                    </div>
+                  ` : ''}
                 </div>
-                <button type="submit" class="w-full py-2.5 rounded-xl bg-white text-black text-xs font-extrabold">Save Google Pay Live</button>
-              </form>
+              `).join('')}
             </section>
           </main>
         `;
@@ -1646,6 +1612,26 @@
               <p>• <strong>BD</strong> invites <strong>Agencies</strong></p>
               <p>• <strong>Agency</strong> invites <strong>Hosts</strong></p>
             </div>
+
+            ${isUnlocked && (role === 'Admin' || role === 'CEO') ? `
+              <div class="luxury-card rounded-2xl p-4 space-y-2.5 border border-[#d4af37]/40">
+                <h3 class="text-xs font-bold text-[#fde68a] uppercase">📲 Admin QR Receipt Approvals (${state.qrReceipts.filter(r => r.status === 'pending').length} Pending)</h3>
+                ${state.qrReceipts.filter(r => r.status === 'pending').length === 0 ? `<p class="text-[11px] text-slate-400">No pending QR receipts.</p>` : state.qrReceipts.filter(r => r.status === 'pending').map(rec => `
+                  <div class="p-3 rounded-xl bg-black/50 border border-white/10 space-y-2">
+                    <div class="flex items-center justify-between text-xs">
+                      <strong class="text-white">${rec.userName} (${rec.userId})</strong>
+                      <span class="text-[10px] text-amber-300 font-bold">$${rec.usd} • ${Number(rec.coins).toLocaleString()}</span>
+                    </div>
+                    <p class="text-[10px] text-slate-300 font-mono">Ref #: ${rec.refNum}</p>
+                    ${rec.receiptImg ? `<img src="${rec.receiptImg}" class="w-full max-h-32 object-contain rounded-lg bg-black/60" />` : ''}
+                    <div class="grid grid-cols-2 gap-2">
+                      <button data-action="approve-qr-receipt" data-id="${rec.id}" class="py-1.5 rounded-lg bg-emerald-600 text-[11px] font-bold text-white">Approve & Credit</button>
+                      <button data-action="reject-qr-receipt" data-id="${rec.id}" class="py-1.5 rounded-lg bg-red-900/70 text-[11px] font-bold text-red-200">Reject</button>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            ` : ''}
 
             ${isUnlocked && rule.next ? `
               <div class="luxury-card rounded-2xl p-4">
@@ -1915,136 +1901,50 @@
               <span class="px-3 py-1 rounded-full bg-[#d4af37]/20 border border-[#d4af37]/40 text-xs font-bold text-[#fde68a]">VIP ${state.user.vipLevel}</span>
             </div>
 
-            <!-- Top Up Method Switcher -->
-            <button data-action="set-topup-method" data-method="instapay_qr" class="w-full p-3 rounded-2xl border text-left transition flex items-center justify-between ${state.topupMethod === 'instapay_qr' ? 'bg-gradient-to-r from-blue-600 via-sky-500 to-rose-500 text-white border-white/60 shadow-lg' : 'luxury-card text-white border-[#d4af37]/30'}">
-              <div>
-                <p class="text-xs font-extrabold flex items-center gap-1.5"><span>📲</span> InstaPay QR Payment (Recommended)</p>
-                <p class="text-[10px] opacity-90 mt-0.5">Scan with GCash, Maya, BDO, BPI, UnionBank & any PH Bank</p>
+            <!-- Official InstaPay QR Payment Only -->
+            <div class="space-y-3">
+              <div class="luxury-card rounded-2xl p-4 text-center space-y-2.5 border border-[#d4af37]/50">
+                <span class="inline-block px-3 py-0.5 rounded-full bg-amber-950/70 border border-[#d4af37]/40 text-[10px] font-bold text-[#fde68a]">OFFICIAL INSTAPAY QR PAYMENT ONLY</span>
+                <p class="text-xs font-bold text-white">Scan QR & Submit Receipt for Admin Approval</p>
+                <div class="w-44 h-44 mx-auto p-2 rounded-2xl bg-white shadow-xl">
+                  <img src="${ASSETS.paymentQr}" alt="InstaPay Payment QR" class="w-full h-full object-contain" />
+                </div>
+                <p class="text-[10px] text-slate-300">Rate: <strong class="text-[#fde68a]">$1.00 (≈ ₱58) = 1,000,000 Coins</strong> • Coins credit after Admin approval</p>
               </div>
-              <span class="px-2.5 py-1 rounded-full bg-black/30 text-[10px] font-bold">$1 = 1M</span>
-            </button>
-            <div class="grid grid-cols-2 gap-2">
-              <button data-action="set-topup-method" data-method="gcash" class="p-2.5 rounded-2xl border text-left transition ${state.topupMethod === 'gcash' ? 'bg-[#007DFE] text-white border-sky-300' : 'luxury-card text-white border-white/15'}">
-                <p class="text-[11px] font-extrabold flex items-center gap-1"><span>💙</span> GCash</p>
-                <p class="text-[9px] opacity-85 mt-0.5">GCash E-Wallet</p>
-              </button>
-              <button data-action="set-topup-method" data-method="maya" class="p-2.5 rounded-2xl border text-left transition ${state.topupMethod === 'maya' ? 'bg-emerald-500 text-black border-emerald-300' : 'luxury-card text-white border-white/15'}">
-                <p class="text-[11px] font-extrabold flex items-center gap-1"><span>💚</span> Maya</p>
-                <p class="text-[9px] opacity-80 mt-0.5">Maya Business</p>
-              </button>
-              <button data-action="set-topup-method" data-method="google_pay" class="p-2.5 rounded-2xl border text-left transition ${state.topupMethod === 'google_pay' ? 'bg-white text-black border-[#fde68a]' : 'luxury-card text-white border-white/15'}">
-                <p class="text-[11px] font-extrabold flex items-center gap-1"><span>G</span> Google Pay</p>
-                <p class="text-[9px] opacity-75 mt-0.5">Instant top up</p>
-              </button>
-              <button data-action="set-topup-method" data-method="coin_seller" class="p-2.5 rounded-2xl border text-left transition ${state.topupMethod === 'coin_seller' ? 'gold-btn border-[#fde68a]' : 'luxury-card text-white border-white/15'}">
-                <p class="text-[11px] font-extrabold flex items-center gap-1"><span>💸</span> Seller</p>
-                <p class="text-[9px] opacity-80 mt-0.5">Coin Seller</p>
-              </button>
-            </div>
 
-            ${state.topupMethod === 'instapay_qr' ? `
-              <div class="space-y-3">
-                <div class="luxury-card rounded-2xl p-4 text-center space-y-2.5 border border-[#d4af37]/40">
-                  <p class="text-xs font-extrabold text-[#fde68a]">Tap a Coin Package Below to Pay via InstaPay QR</p>
-                  <div class="w-40 h-40 mx-auto p-2 rounded-2xl bg-white shadow-xl">
-                    <img src="${ASSETS.paymentQr}" alt="InstaPay Payment QR" class="w-full h-full object-contain" />
-                  </div>
-                  <p class="text-[10px] text-slate-300">Rate: <strong class="text-white">$1.00 (≈ ₱58) = 1,000,000 Coins</strong></p>
-                </div>
-                ${packs.map(p => `
-                  <div class="luxury-card rounded-xl p-3.5 flex items-center justify-between">
-                    <div class="flex items-center gap-2.5">
-                      <span class="text-xl">🪙</span>
-                      <div>
-                        <p class="text-sm font-bold text-white">${p.coins.toLocaleString()}</p>
-                        <p class="text-[10px] text-sky-300">InstaPay QR • ≈ ₱${(p.usd * 58).toLocaleString()} PHP</p>
-                      </div>
+              ${[
+                { coins: 1000000, usd: '1.00' },
+                { coins: 5000000, usd: '5.00' },
+                { coins: 10000000, usd: '10.00' },
+                { coins: 50000000, usd: '50.00' },
+                { coins: 100000000, usd: '100.00' },
+                { coins: 300000000, usd: '300.00' }
+              ].map(p => `
+                <div class="luxury-card rounded-xl p-3.5 flex items-center justify-between">
+                  <div class="flex items-center gap-2.5">
+                    <span class="text-xl">🪙</span>
+                    <div>
+                      <p class="text-sm font-bold text-white">${p.coins.toLocaleString()}</p>
+                      <p class="text-[10px] text-sky-300">InstaPay QR • ≈ ₱${(Number(p.usd) * 58).toLocaleString()} PHP</p>
                     </div>
-                    <button data-action="open-qr-pay" data-usd="${p.usd}" data-coins="${p.coins}" class="px-4 py-1.5 rounded-full gold-btn text-xs font-extrabold shadow">Pay QR • $${p.usd}</button>
+                  </div>
+                  <button data-action="open-qr-pay" data-usd="${p.usd}" data-coins="${p.coins}" class="px-4 py-1.5 rounded-full gold-btn text-xs font-extrabold shadow">Pay QR • $${p.usd}</button>
+                </div>
+              `).join('')}
+
+              <div class="luxury-card rounded-2xl p-4 space-y-2">
+                <h3 class="text-xs font-bold text-[#fde68a]">Your Submitted QR Receipts</h3>
+                ${state.qrReceipts.filter(r => r.userId === state.user.id).length === 0 ? `<p class="text-[11px] text-slate-400">No receipts submitted yet.</p>` : state.qrReceipts.filter(r => r.userId === state.user.id).slice(0, 6).map(r => `
+                  <div class="p-2.5 rounded-xl bg-black/45 border border-white/10 flex items-center justify-between text-xs">
+                    <div>
+                      <p class="font-bold text-white">🪙 ${Number(r.coins).toLocaleString()} ($${r.usd})</p>
+                      <p class="text-[10px] text-slate-400">Ref: ${r.refNum} • ${r.time}</p>
+                    </div>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${r.status === 'approved' ? 'bg-emerald-950 text-emerald-300' : r.status === 'rejected' ? 'bg-red-950 text-red-300' : 'bg-amber-950 text-amber-300'}">${r.status.toUpperCase()}</span>
                   </div>
                 `).join('')}
               </div>
-            ` : state.topupMethod === 'gcash' ? `
-              <div class="space-y-2.5">
-                <div class="px-3 py-2 rounded-xl bg-sky-950/70 border border-sky-400/40 flex items-center justify-between text-[11px]">
-                  <span class="text-sky-200 font-bold">💙 GCash Gateway (${state.gcashConfig.env.toUpperCase()})</span>
-                  <span class="text-[10px] text-slate-300">${state.gcashConfig.publicKey ? 'Live Key Connected' : 'Sandbox Mode'}</span>
-                </div>
-                ${packs.map(p => `
-                  <div class="luxury-card rounded-xl p-3.5 flex items-center justify-between">
-                    <div class="flex items-center gap-2.5">
-                      <span class="text-xl">🪙</span>
-                      <div>
-                        <p class="text-sm font-bold text-white">${p.coins.toLocaleString()}</p>
-                        <p class="text-[10px] text-sky-300">GCash Wallet • ≈ ₱${(p.usd * 58).toLocaleString()} PHP</p>
-                      </div>
-                    </div>
-                    <button data-action="gcash-buy" data-usd="${p.usd}" data-coins="${p.coins}" class="px-4 py-1.5 rounded-full bg-[#007DFE] text-white text-xs font-extrabold shadow">GCash • $${p.usd}</button>
-                  </div>
-                `).join('')}
-              </div>
-            ` : state.topupMethod === 'maya' ? `
-              <div class="space-y-2.5">
-                <div class="px-3 py-2 rounded-xl bg-emerald-950/60 border border-emerald-400/40 flex items-center justify-between text-[11px]">
-                  <span class="text-emerald-200 font-bold">💚 Maya Business Gateway (${state.mayaConfig.env.toUpperCase()})</span>
-                  <span class="text-[10px] text-slate-300">${state.mayaConfig.publicKey ? 'Live Key Connected' : 'Sandbox Mode'}</span>
-                </div>
-                ${packs.map(p => `
-                  <div class="luxury-card rounded-xl p-3.5 flex items-center justify-between">
-                    <div class="flex items-center gap-2.5">
-                      <span class="text-xl">🪙</span>
-                      <div>
-                        <p class="text-sm font-bold text-white">${p.coins.toLocaleString()}</p>
-                        <p class="text-[10px] text-emerald-300">Maya Wallet • QR Ph • Card</p>
-                      </div>
-                    </div>
-                    <button data-action="maya-buy" data-usd="${p.usd}" data-coins="${p.coins}" class="px-4 py-1.5 rounded-full bg-emerald-500 text-black text-xs font-extrabold shadow">Maya • $${p.usd}</button>
-                  </div>
-                `).join('')}
-              </div>
-            ` : state.topupMethod === 'google_pay' ? `
-              <div class="space-y-2.5">
-                <div class="px-3 py-2 rounded-xl bg-white/10 border border-white/25 flex items-center justify-between text-[11px]">
-                  <span class="text-white font-bold">G Google Pay (${state.gpayConfig.env})</span>
-                  <span class="text-[10px] ${state.gpayConfig.merchantId && state.gpayConfig.gatewayMerchantId ? 'text-emerald-300 font-bold' : 'text-amber-300'}">${state.gpayConfig.merchantId && state.gpayConfig.gatewayMerchantId ? 'Live Ready' : 'Set Merchant ID in CEO Panel'}</span>
-                </div>
-                ${packs.map(p => `
-                  <div class="luxury-card rounded-xl p-3.5 flex items-center justify-between">
-                    <div class="flex items-center gap-2.5">
-                      <span class="text-xl">🪙</span>
-                      <div>
-                        <p class="text-sm font-bold text-white">${p.coins.toLocaleString()}</p>
-                        <p class="text-[10px] text-slate-400">Google Pay Checkout</p>
-                      </div>
-                    </div>
-                    <button data-action="gpay-buy" data-usd="${p.usd}" data-coins="${p.coins}" class="px-4 py-1.5 rounded-full bg-white text-black text-xs font-extrabold shadow flex items-center gap-1.5"><span class="font-black text-blue-600">G</span> Pay • $${p.usd}</button>
-                  </div>
-                `).join('')}
-              </div>
-            ` : `
-              <div class="luxury-card rounded-2xl p-4 space-y-3">
-                <h3 class="text-xs font-bold text-[#fde68a]">Top Up via Official Coin Seller</h3>
-                <p class="text-[11px] text-slate-400">Share your User ID (<strong class="text-white">${state.user.id}</strong>) with an authorized Coin Seller, or request a transfer below:</p>
-                <form id="user-seller-req-form" class="space-y-2.5">
-                  <div>
-                    <label class="block text-[11px] text-slate-400 mb-1">Select Coin Seller / Merchant</label>
-                    <select id="req-seller-id" class="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/15 text-xs text-white">
-                      ${sellers.length ? sellers.map(s => `<option value="${s.id}">${s.name} (${s.id})</option>`).join('') : `<option value="CEO">Nielmanager@gmail.com (CEO Treasury)</option>`}
-                    </select>
-                  </div>
-                  <div>
-                    <label class="block text-[11px] text-slate-400 mb-1">Coins Amount Requested</label>
-                    <select id="req-seller-amt" class="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/15 text-xs text-white">
-                      <option value="1000000">1,000,000 Coins ($1.00)</option>
-                      <option value="5000000">5,000,000 Coins ($5.00)</option>
-                      <option value="10000000">10,000,000 Coins ($10.00)</option>
-                      <option value="50000000">50,000,000 Coins ($50.00)</option>
-                    </select>
-                  </div>
-                  <button type="submit" class="w-full py-2.5 rounded-xl gold-btn text-xs font-bold">Request Coin Seller Top Up</button>
-                </form>
-              </div>
-            `}
+            </div>
           </main>
         `;
       }
@@ -2089,6 +1989,42 @@
                 </div>
               `).join('')}
             </div>
+          </main>
+        `;
+      }
+
+      if (page === 'apply_seller') {
+        return `
+          <header class="sticky top-0 z-30 px-4 py-3 bg-[#0b0c14]/95 border-b border-[#d4af37]/20 flex items-center gap-3">
+            <button data-action="close-subpage" class="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center"><i data-lucide="chevron-left" class="w-5 h-5"></i></button>
+            <h1 class="font-royal text-sm font-bold gold-text">APPLY COIN SELLER ($300 MIN)</h1>
+          </header>
+          <main class="p-4 space-y-4 pb-12">
+            <div class="luxury-card rounded-2xl p-4 text-center space-y-3 border border-[#d4af37]/50 bg-gradient-to-b from-[#2b2009]/70 to-black/70">
+              <span class="inline-block px-3 py-0.5 rounded-full gold-btn text-[10px] font-extrabold">OFFICIAL COIN SELLER APPLICATION</span>
+              <h2 class="font-royal text-base font-bold text-white">Scan InstaPay QR • Minimum Top Up $300</h2>
+              <div class="w-48 h-48 mx-auto p-2.5 rounded-2xl bg-white shadow-2xl">
+                <img src="${ASSETS.paymentQr}" alt="Seller InstaPay QR" class="w-full h-full object-contain" />
+              </div>
+              <p class="text-[11px] text-[#fde68a] font-bold">Minimum: $300.00 (≈ ₱17,400 PHP) = 300,000,000 Coins</p>
+              <a href="${ASSETS.paymentQr}" download="lux-seller-instapay-qr.jpg" class="inline-block text-[11px] text-sky-300 underline font-semibold">Save / Download QR Banner</a>
+            </div>
+
+            <form id="seller-apply-qr-form" class="luxury-card rounded-2xl p-4 space-y-3">
+              <div>
+                <label class="block text-[11px] text-slate-300 mb-1">Top Up Amount USD (Minimum $300)</label>
+                <input type="number" id="seller-apply-usd" value="300" min="300" step="1" class="w-full px-3 py-2.5 rounded-xl bg-black/50 border border-white/15 text-xs text-white" required />
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-300 mb-1">InstaPay Reference Number</label>
+                <input type="text" id="seller-apply-ref" placeholder="Enter InstaPay Ref #" class="w-full px-3 py-2.5 rounded-xl bg-black/50 border border-white/15 text-xs text-white" required />
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-300 mb-1">Upload Payment Receipt Screenshot (Optional)</label>
+                <input type="file" id="seller-apply-receipt-file" accept="image/*" class="w-full text-[11px] text-slate-300" />
+              </div>
+              <button type="submit" class="w-full py-3 rounded-xl gold-btn text-xs font-extrabold">Submit $300+ Seller Application for Admin Approval</button>
+            </form>
           </main>
         `;
       }
@@ -2378,6 +2314,10 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
               <span class="flex items-center gap-3 text-xs font-semibold text-[#fde68a]"><span>🛡️</span> Account Safety & PIN Protection</span>
               <i data-lucide="chevron-right" class="w-4 h-4 text-[#d4af37]"></i>
             </button>
+            <button data-action="open-subpage" data-page="apply_seller" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-white/5">
+              <span class="flex items-center gap-3 text-xs font-semibold text-amber-200"><span>🏪</span> Apply: Coin Seller ($300 Min QR)</span>
+              <i data-lucide="chevron-right" class="w-4 h-4 text-[#d4af37]"></i>
+            </button>
             ${((state.user.email || '').toLowerCase() === CEO_EMAIL || state.user.role === 'Merchant') ? `
               <button data-action="open-subpage" data-page="seller" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-white/5">
                 <span class="flex items-center gap-3 text-xs font-semibold text-amber-200"><span>💸</span> Coin Seller Portal (All Countries)</span>
@@ -2430,8 +2370,9 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
                 <p class="text-[10px] text-[#fde68a]">ID: ${room.id} • Contrib: 🪙 ${formatCoins(room.weeklyContribution || totalCoins)}</p>
               </div>
             </div>
-            <div class="flex items-center gap-2">
-              <button data-action="open-room-rewards" class="px-2.5 h-8 rounded-full bg-amber-950/70 border border-[#d4af37]/50 text-[10px] font-bold text-[#fde68a] flex items-center gap-1">🏆 10% Reward</button>
+            <div class="flex items-center gap-1.5">
+              <button data-action="open-room-yt" class="px-2.5 h-8 rounded-full bg-red-600/85 border border-red-400/50 text-[10px] font-bold text-white flex items-center gap-1">▶ YouTube</button>
+              <button data-action="open-room-rewards" class="px-2 h-8 rounded-full bg-amber-950/70 border border-[#d4af37]/50 text-[10px] font-bold text-[#fde68a] flex items-center gap-1">🏆 10%</button>
               <button data-action="share-room" class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-white"><i data-lucide="share-2" class="w-4 h-4"></i></button>
               <button data-action="open-exit-dialog" class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-white"><i data-lucide="power" class="w-4 h-4"></i></button>
             </div>
@@ -2455,6 +2396,23 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
               </button>
             `).join('')}
           </section>
+
+          ${room.youtubeVideoId ? `
+            <div class="relative z-10 px-4 mb-2">
+              <div class="rounded-2xl overflow-hidden border border-red-500/50 bg-black/85 shadow-xl">
+                <div class="px-3 py-1.5 flex items-center justify-between bg-red-950/60 border-b border-white/10">
+                  <span class="text-[10px] font-bold text-red-200 flex items-center gap-1.5">🎬 Room YouTube Player</span>
+                  <div class="flex items-center gap-2">
+                    <button data-action="open-room-yt" class="text-[10px] text-[#fde68a] font-semibold">Change</button>
+                    <button data-action="close-room-yt" class="text-[10px] text-slate-300 font-bold">✕</button>
+                  </div>
+                </div>
+                <div class="aspect-video w-full bg-black">
+                  <iframe class="w-full h-full" src="https://www.youtube.com/embed/${room.youtubeVideoId}?autoplay=1&rel=0" title="Room YouTube Player" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+                </div>
+              </div>
+            </div>
+          ` : ''}
 
           <!-- In-Room Game Banner Widget -->
           <div class="relative z-10 px-4 mb-2">
@@ -2676,60 +2634,81 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
                   <button data-action="close-modals" class="w-7 h-7 rounded-full bg-white/10 text-xs text-white">✕</button>
                 </div>
               </div>
-              <div class="flex gap-2 mb-3">
-                ${[1, 7, 30].map(mult => `
-                  <button data-action="set-mult" data-val="${mult}" class="px-3 py-1 rounded-full text-xs font-bold ${state.giftMultiplier === mult ? 'gold-btn' : 'bg-white/10 text-slate-300'}">x${mult}</button>
-                `).join('')}
+
+              <!-- Separated Gift Category Tabs -->
+              <div class="grid grid-cols-2 gap-2 mb-3">
+                <button data-action="set-gift-tab" data-tab="normal" class="py-2 rounded-xl text-xs font-extrabold transition ${state.giftTab === 'normal' ? 'gold-btn' : 'bg-white/10 text-slate-300'}">🎁 Normal Gifts (100%)</button>
+                <button data-action="set-gift-tab" data-tab="lucky" class="py-2 rounded-xl text-xs font-extrabold transition ${state.giftTab === 'lucky' ? 'bg-emerald-500 text-black' : 'bg-white/10 text-emerald-200'}">🍀 Lucky Gifts (25% RTP)</button>
               </div>
+
+              ${state.giftTab === 'lucky' ? `
+                <div class="mb-3 p-2.5 rounded-xl bg-emerald-950/60 border border-emerald-400/35 space-y-2">
+                  <div class="flex items-center justify-between text-[10px]">
+                    <span class="text-emerald-200 font-bold">⚡ Lucky Combo & Auto Send • 25% RTP</span>
+                    <span class="text-slate-300">10% Charm & Target</span>
+                  </div>
+                  <div class="flex items-center justify-between gap-1.5">
+                    <div class="flex gap-1">
+                      ${[1, 10, 50, 99].map(mult => `
+                        <button data-action="set-mult" data-val="${mult}" class="px-2.5 py-1 rounded-full text-[11px] font-bold ${state.giftMultiplier === mult ? 'bg-emerald-400 text-black' : 'bg-black/40 text-slate-300'}">x${mult}</button>
+                      `).join('')}
+                    </div>
+                    <button data-action="toggle-lucky-auto" class="px-3 py-1 rounded-full text-[11px] font-extrabold ${state.luckyAutoCombo ? 'bg-red-500 text-white animate-pulse' : 'bg-amber-400 text-black'}">
+                      ${state.luckyAutoCombo ? `⏹ Stop Auto (Combo ${state.luckyComboCount})` : '⚡ Auto Combo'}
+                    </button>
+                  </div>
+                </div>
+              ` : `
+                <div class="flex items-center justify-between mb-3">
+                  <div class="flex gap-2">
+                    ${[1, 7, 30].map(mult => `
+                      <button data-action="set-mult" data-val="${mult}" class="px-3 py-1 rounded-full text-xs font-bold ${state.giftMultiplier === mult ? 'gold-btn' : 'bg-white/10 text-slate-300'}">x${mult}</button>
+                    `).join('')}
+                  </div>
+                  <span class="text-[10px] text-[#fde68a] font-semibold">100% Charm & Target</span>
+                </div>
+              `}
+
               <div class="max-h-72 overflow-y-auto no-scrollbar space-y-3">
-                <div>
-                  <div class="flex items-center justify-between mb-1.5">
-                    <span class="text-[10px] font-bold uppercase tracking-wider text-[#fde68a]">🎬 Luxury Animated Gifts</span>
-                    <button data-action="add-demo-coins" class="px-2 py-0.5 rounded-full bg-[#d4af37]/20 border border-[#d4af37]/50 text-[9px] font-bold text-[#fde68a]">+5M Coins</button>
-                  </div>
-                  <div class="grid grid-cols-3 gap-2">
-                    ${GIFTS.filter(g => g.luxury).map(g => `
-                      <button data-action="send-gift" data-id="${g.id}" class="relative p-1.5 pb-2 rounded-2xl bg-gradient-to-b from-[#2b2009]/80 to-black/70 border border-[#d4af37]/60 hover:border-[#fde68a] text-center transition active:scale-95 shimmer-sweep overflow-hidden">
-                        <div class="relative w-full aspect-[4/3] rounded-xl overflow-hidden mb-1.5 border border-white/10">
-                          <img src="${g.cover}" alt="${g.name}" class="w-full h-full object-cover" />
-                          <span class="absolute top-1 right-1 px-1 rounded bg-pink-600 text-[8px] font-black text-white shadow">FX</span>
-                        </div>
-                        <p class="text-[10px] font-bold text-white truncate px-1">${g.name}</p>
-                        <p class="text-[9px] text-[#fde68a] font-semibold">🪙 ${(g.price * state.giftMultiplier).toLocaleString()}</p>
-                      </button>
-                    `).join('')}
-                  </div>
-                </div>
-                <div>
-                  <div class="flex items-center justify-between mb-1.5">
-                    <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-300">🍀 Lucky Gifts (Win up to x500)</span>
-                    <span class="text-[9px] text-slate-400">10% Charm & Target</span>
-                  </div>
-                  <div class="grid grid-cols-4 gap-1.5">
+                ${state.giftTab === 'lucky' ? `
+                  <div class="grid grid-cols-2 gap-2">
                     ${GIFTS.filter(g => g.lucky).map(g => `
-                      <button data-action="send-gift" data-id="${g.id}" class="p-2 rounded-2xl bg-gradient-to-b from-emerald-950/80 to-black/70 border border-emerald-400/40 hover:border-emerald-300 text-center transition active:scale-95">
-                        <div class="text-xl mb-0.5">${g.icon}</div>
-                        <p class="text-[9px] font-bold text-white truncate">${g.name}</p>
-                        <p class="text-[9px] text-emerald-300 font-semibold">🪙 ${formatCoins(g.price * state.giftMultiplier)}</p>
-                      </button>
-                    `).join('')}
-                  </div>
-                </div>
-                <div>
-                  <div class="flex items-center justify-between mb-1.5">
-                    <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Normal Gifts</span>
-                    <span class="text-[9px] text-[#fde68a]">100% Charm & Target</span>
-                  </div>
-                  <div class="grid grid-cols-3 gap-2">
-                    ${GIFTS.filter(g => !g.luxury && !g.lucky).map(g => `
-                      <button data-action="send-gift" data-id="${g.id}" class="p-2.5 rounded-2xl bg-black/50 border border-white/10 hover:border-[#fde68a] text-center transition active:scale-95">
+                      <button data-action="send-gift" data-id="${g.id}" class="p-3 rounded-2xl bg-gradient-to-b from-emerald-950/85 to-black/75 border ${state.luckySelectedId === g.id ? 'border-emerald-300 ring-1 ring-emerald-300' : 'border-emerald-400/35'} text-center transition active:scale-95">
                         <div class="text-2xl mb-1">${g.icon}</div>
-                        <p class="text-[10px] font-bold text-white truncate">${g.name}</p>
-                        <p class="text-[9px] text-[#fde68a]">🪙 ${(g.price * state.giftMultiplier).toLocaleString()}</p>
+                        <p class="text-xs font-bold text-white truncate">${g.name}</p>
+                        <p class="text-[10px] text-emerald-300 font-semibold">🪙 ${formatCoins(g.price * state.giftMultiplier)} (x${state.giftMultiplier})</p>
                       </button>
                     `).join('')}
                   </div>
-                </div>
+                ` : `
+                  <div>
+                    <p class="text-[10px] font-bold uppercase tracking-wider text-[#fde68a] mb-1.5">🎬 Luxury Animated Gifts (100% Charm & Target)</p>
+                    <div class="grid grid-cols-3 gap-2">
+                      ${GIFTS.filter(g => g.luxury).map(g => `
+                        <button data-action="send-gift" data-id="${g.id}" class="relative p-1.5 pb-2 rounded-2xl bg-gradient-to-b from-[#2b2009]/80 to-black/70 border border-[#d4af37]/60 hover:border-[#fde68a] text-center transition active:scale-95 shimmer-sweep overflow-hidden">
+                          <div class="relative w-full aspect-[4/3] rounded-xl overflow-hidden mb-1.5 border border-white/10">
+                            <img src="${g.cover}" alt="${g.name}" class="w-full h-full object-cover" />
+                            <span class="absolute top-1 right-1 px-1 rounded bg-pink-600 text-[8px] font-black text-white shadow">FX</span>
+                          </div>
+                          <p class="text-[10px] font-bold text-white truncate px-1">${g.name}</p>
+                          <p class="text-[9px] text-[#fde68a] font-semibold">🪙 ${(g.price * state.giftMultiplier).toLocaleString()}</p>
+                        </button>
+                      `).join('')}
+                    </div>
+                  </div>
+                  <div>
+                    <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Classic Normal Gifts</p>
+                    <div class="grid grid-cols-3 gap-2">
+                      ${GIFTS.filter(g => !g.luxury && !g.lucky).map(g => `
+                        <button data-action="send-gift" data-id="${g.id}" class="p-2.5 rounded-2xl bg-black/50 border border-white/10 hover:border-[#fde68a] text-center transition active:scale-95">
+                          <div class="text-2xl mb-1">${g.icon}</div>
+                          <p class="text-[10px] font-bold text-white truncate">${g.name}</p>
+                          <p class="text-[9px] text-[#fde68a]">🪙 ${(g.price * state.giftMultiplier).toLocaleString()}</p>
+                        </button>
+                      `).join('')}
+                    </div>
+                  </div>
+                `}
               </div>
             </div>
           </div>
@@ -2841,14 +2820,14 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
         const phpEst = (Number(state.qrPayPkg.usd) * 58).toFixed(2);
         html += `
           <div class="fixed inset-0 z-50 bg-black/85 flex items-end sm:items-center justify-center p-4">
-            <div class="w-full max-w-[380px] rounded-3xl luxury-card border-2 border-[#d4af37] text-white p-5 space-y-3.5 shadow-2xl">
+            <div class="w-full max-w-[380px] rounded-3xl luxury-card border-2 border-[#d4af37] text-white p-5 space-y-3 shadow-2xl">
               <div class="flex items-center justify-between border-b border-white/10 pb-2.5">
                 <span class="text-sm font-black gold-text">📲 InstaPay QR Checkout</span>
                 <button data-action="close-modals" class="text-xs font-bold text-slate-300">✕</button>
               </div>
               <div class="flex items-center justify-between">
                 <div>
-                  <p class="text-[11px] text-slate-400">Buying Package</p>
+                  <p class="text-[11px] text-slate-400">Package (Admin Approval Required)</p>
                   <p class="text-sm font-extrabold text-white">🪙 ${Number(state.qrPayPkg.coins).toLocaleString()} Coins</p>
                 </div>
                 <div class="text-right">
@@ -2857,43 +2836,42 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
                 </div>
               </div>
               <div class="bg-white rounded-2xl p-3 flex flex-col items-center">
-                <img src="${ASSETS.paymentQr}" alt="InstaPay QR Code" class="w-56 h-56 object-contain" />
-                <a href="${ASSETS.paymentQr}" download="lux-instapay-qr.jpg" class="mt-2 text-[11px] font-bold text-blue-600 underline">Save / Download QR Image</a>
+                <img src="${ASSETS.paymentQr}" alt="InstaPay QR Code" class="w-48 h-48 object-contain" />
+                <a href="${ASSETS.paymentQr}" download="lux-instapay-qr.jpg" class="mt-1.5 text-[11px] font-bold text-blue-600 underline">Save / Download QR Image</a>
               </div>
               <div>
-                <label class="block text-[10px] text-slate-300 mb-1">InstaPay Reference Number (after paying)</label>
+                <label class="block text-[10px] text-slate-300 mb-1">InstaPay Reference Number</label>
                 <input type="text" id="qr-ref-number" placeholder="e.g. IP-9048123456" class="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/15 text-xs text-white" />
               </div>
-              <button data-action="confirm-qr-pay" class="w-full py-3 rounded-full gold-btn text-xs font-extrabold shadow-lg">I Have Paid • Credit ${Number(state.qrPayPkg.coins).toLocaleString()} Coins</button>
+              <div>
+                <label class="block text-[10px] text-slate-300 mb-1">Upload Receipt Screenshot (Optional)</label>
+                <input type="file" id="qr-receipt-file" accept="image/*" class="w-full text-[11px] text-slate-300" />
+              </div>
+              <button data-action="confirm-qr-pay" class="w-full py-3 rounded-full gold-btn text-xs font-extrabold shadow-lg">Submit Receipt for Admin Approval</button>
             </div>
           </div>
         `;
       }
 
-      if (state.gcashModalPkg) {
-        const phpEst = (Number(state.gcashModalPkg.usd) * 58).toFixed(2);
+      if (state.showRoomYtModal && state.activeRoomId) {
         html += `
           <div class="fixed inset-0 z-50 bg-black/80 flex items-end sm:items-center justify-center p-4">
-            <div class="w-full max-w-[380px] rounded-3xl bg-[#04162e] border-2 border-[#007DFE] text-white p-5 space-y-4 shadow-2xl">
-              <div class="flex items-center justify-between border-b border-sky-400/25 pb-3">
-                <span class="text-base font-black text-sky-400 tracking-tight">💙 GCash E-Wallet Checkout</span>
+            <div class="w-full max-w-[380px] rounded-3xl luxury-card border border-red-500/40 text-white p-5 space-y-3">
+              <div class="flex items-center justify-between border-b border-white/10 pb-2">
+                <h3 class="text-sm font-extrabold text-red-300">▶ Room YouTube Player</h3>
                 <button data-action="close-modals" class="text-xs font-bold text-slate-300">✕</button>
               </div>
-              <div class="flex items-center justify-between">
-                <div>
-                  <p class="text-[11px] text-sky-200">${state.gcashConfig.merchantName} (${state.gcashConfig.gcashNumber})</p>
-                  <p class="text-sm font-extrabold text-white">🪙 ${Number(state.gcashModalPkg.coins).toLocaleString()} Coins</p>
-                </div>
-                <div class="text-right">
-                  <p class="text-lg font-black text-sky-300">$${state.gcashModalPkg.usd}</p>
-                  <p class="text-[10px] text-slate-300">≈ ₱${phpEst} PHP</p>
+              <form id="room-yt-form" class="space-y-2.5">
+                <input type="text" id="room-yt-url" placeholder="Paste YouTube URL or Video ID (e.g. jfKfPfyJRdk)" class="w-full px-3 py-2.5 rounded-xl bg-black/50 border border-white/15 text-xs text-white" required />
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-red-600 text-white text-xs font-extrabold">Play in Room</button>
+              </form>
+              <div class="pt-1 space-y-1.5">
+                <p class="text-[10px] text-slate-400">Quick Room Presets:</p>
+                <div class="grid grid-cols-2 gap-2">
+                  <button data-action="play-yt-preset" data-vid="jfKfPfyJRdk" class="py-2 rounded-xl bg-white/10 text-[11px] font-semibold">🎧 Lofi Chill Radio</button>
+                  <button data-action="play-yt-preset" data-vid="5qap5aO4i9A" class="py-2 rounded-xl bg-white/10 text-[11px] font-semibold">✨ VIP Lounge Beats</button>
                 </div>
               </div>
-              <div>
-                <label class="block text-[10px] text-sky-200 mb-1">Your GCash Mobile Number</label>
-                <input type="tel" id="gcash-user-mobile" value="0917-123-4567" placeholder="09XX-XXX-XXXX" class="w-full px-3 py-2 rounded-xl bg-black/50 border border-sky-400/40 text-xs text-white" />
-              </div>
-              <button data-action="confirm-gcash" class="w-full py-3 rounded-full bg-[#007DFE] text-white text-xs font-extrabold shadow-lg">Pay with GCash ($${state.gcashModalPkg.usd} / ₱${phpEst})</button>
             </div>
           </div>
         `;
@@ -2947,26 +2925,7 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
         `;
       }
 
-      if (state.gpayModalPkg) {
-        html += `
-          <div class="fixed inset-0 z-50 bg-black/80 flex items-end sm:items-center justify-center p-4">
-            <div class="w-full max-w-[380px] rounded-3xl bg-white text-slate-900 p-5 space-y-4 shadow-2xl">
-              <div class="flex items-center justify-between border-b pb-3">
-                <span class="text-base font-black tracking-tight"><span class="text-blue-600">G</span> Pay</span>
-                <button data-action="close-modals" class="text-xs font-bold text-slate-500">✕</button>
-              </div>
-              <div class="flex items-center justify-between">
-                <div>
-                  <p class="text-xs text-slate-500">LUX VOICE CHAT ROOM Coins</p>
-                  <p class="text-sm font-extrabold">🪙 ${Number(state.gpayModalPkg.coins).toLocaleString()} Coins</p>
-                </div>
-                <p class="text-lg font-black">$${state.gpayModalPkg.usd}</p>
-              </div>
-              <button data-action="confirm-gpay" class="w-full py-3 rounded-full bg-black text-white text-xs font-bold shadow-lg">Pay $${state.gpayModalPkg.usd} with Google Pay</button>
-            </div>
-          </div>
-        `;
-      }
+
 
       if (state.showRoomRewardsModal && state.activeRoomId) {
         const rm = state.rooms.find(r => r.id === state.activeRoomId);
@@ -3080,6 +3039,10 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
               state.mayaModalPkg = null;
             state.gcashModalPkg = null;
             state.qrPayPkg = null;
+            state.qrReceiptImgTemp = null;
+            state.showRoomYtModal = false;
+            if (state.luckyAutoTimer) { clearInterval(state.luckyAutoTimer); state.luckyAutoTimer = null; }
+            state.luckyAutoCombo = false;
             state.showPrivacyModal = false;
             state.showInviteModal = false;
               saveState(); render();
@@ -3140,13 +3103,88 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
               return;
             }
             if (state.qrPayPkg) {
-              const amt = Number(state.qrPayPkg.coins);
-              state.user.coins += amt;
-              state.user.rechargedUsd += Number(state.qrPayPkg.usd);
+              state.qrReceipts.unshift({
+                id: 'QR-' + Date.now(),
+                userId: state.user.id,
+                userName: state.user.name,
+                usd: state.qrPayPkg.usd,
+                coins: Number(state.qrPayPkg.coins),
+                refNum,
+                receiptImg: state.qrReceiptImgTemp || null,
+                type: 'topup',
+                status: 'pending',
+                time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+              });
               state.qrPayPkg = null;
+              state.qrReceiptImgTemp = null;
               saveState(); render();
-              showToast(`InstaPay QR Confirmed (Ref: ${refNum}): +🪙 ${amt.toLocaleString()}!`);
-              if (window.confetti) confetti({ particleCount: 65, spread: 75 });
+              showToast('Receipt submitted! Pending Admin/CEO approval before coins credit.');
+            }
+          }
+          else if (action === 'approve-qr-receipt') {
+            const rec = state.qrReceipts.find(r => r.id === el.dataset.id);
+            if (rec && rec.status === 'pending') {
+              rec.status = 'approved';
+              const acc = state.accounts.find(a => a.id === rec.userId);
+              if (acc) {
+                acc.coins = (acc.coins || 0) + Number(rec.coins);
+                acc.rechargedUsd = (acc.rechargedUsd || 0) + Number(rec.usd);
+                if (rec.type === 'seller_apply') { acc.role = 'Merchant'; acc.approved = true; }
+                if (acc.id === state.user.id) state.user = { ...acc };
+              }
+              saveState(); render();
+              showToast(`Approved ${rec.refNum}: +🪙 ${Number(rec.coins).toLocaleString()} credited to ${rec.userName}!`);
+              if (window.confetti) confetti({ particleCount: 55, spread: 70 });
+            }
+          }
+          else if (action === 'reject-qr-receipt') {
+            const rec = state.qrReceipts.find(r => r.id === el.dataset.id);
+            if (rec && rec.status === 'pending') {
+              rec.status = 'rejected';
+              saveState(); render();
+              showToast(`Receipt ${rec.refNum} rejected.`, 'error');
+            }
+          }
+          else if (action === 'open-room-yt') { state.showRoomYtModal = true; render(); }
+          else if (action === 'close-room-yt') {
+            const rm = state.rooms.find(r => r.id === state.activeRoomId);
+            if (rm) rm.youtubeVideoId = null;
+            saveState(); render();
+          }
+          else if (action === 'play-yt-preset') {
+            const rm = state.rooms.find(r => r.id === state.activeRoomId);
+            if (rm) {
+              rm.youtubeVideoId = el.dataset.vid;
+              rm.messages.push({ type: 'notice', sender: 'Room', text: `🎬 ${state.user.name} started YouTube Player in the room.` });
+              state.showRoomYtModal = false;
+              saveState(); render();
+            }
+          }
+          else if (action === 'set-gift-tab') {
+            state.giftTab = el.dataset.tab;
+            if (state.giftTab !== 'lucky' && state.luckyAutoTimer) {
+              clearInterval(state.luckyAutoTimer); state.luckyAutoTimer = null; state.luckyAutoCombo = false;
+            }
+            render();
+          }
+          else if (action === 'toggle-lucky-auto') {
+            if (state.luckyAutoCombo) {
+              if (state.luckyAutoTimer) clearInterval(state.luckyAutoTimer);
+              state.luckyAutoTimer = null;
+              state.luckyAutoCombo = false;
+              render();
+            } else {
+              state.luckyAutoCombo = true;
+              state.luckyComboCount = 0;
+              const fireLucky = () => {
+                if (!state.luckyAutoCombo || !state.activeRoomId) {
+                  clearInterval(state.luckyAutoTimer); state.luckyAutoTimer = null; state.luckyAutoCombo = false; return;
+                }
+                const btn = document.querySelector(`[data-action="send-gift"][data-id="${state.luckySelectedId || 'lucky_clover'}"]`);
+                if (btn) btn.click();
+              };
+              render();
+              state.luckyAutoTimer = setInterval(fireLucky, 950);
             }
           }
           else if (action === 'gcash-buy') {
@@ -3291,7 +3329,7 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
             state.showLogoutConfirm = false;
             state.showCreateRoom = false;
             state.showCreateMoment = false;
-            state.showGiftDrawer = false;
+            if (!state.luckyAutoCombo) state.showGiftDrawer = false;
             state.showExitDialog = false;
             state.showRuleModal = false;
             state.showRoomGamesModal = false;
@@ -3381,10 +3419,13 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
 
             let luckyWinText = '';
             if (gift.lucky) {
+              state.luckySelectedId = gift.id;
+              state.luckyComboCount = (state.luckyComboCount || 0) + 1;
+              // Calibrated 25% RTP: 5% * 2.0 + 10% * 1.5 = 0.25 (25% RTP)
               const roll = Math.random();
-              const winMult = roll < 0.03 ? 50 : roll < 0.12 ? 10 : roll < 0.30 ? 5 : roll < 0.55 ? 2 : 0;
+              const winMult = roll < 0.05 ? 2 : roll < 0.15 ? 1.5 : 0;
               if (winMult > 0) {
-                const winCoins = cost * winMult;
+                const winCoins = Math.round(cost * winMult);
                 state.user.coins += winCoins;
                 luckyWinText = ` 🍀 LUCKY WIN x${winMult} (+${winCoins.toLocaleString()} Coins)!`;
                 showToast(`🍀 LUCKY x${winMult}! Won ${winCoins.toLocaleString()} Coins!`);
@@ -3599,6 +3640,73 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
         });
       }
 
+      const qrReceiptFile = document.getElementById('qr-receipt-file');
+      if (qrReceiptFile) {
+        qrReceiptFile.addEventListener('change', (e) => {
+          const f = e.target.files && e.target.files[0];
+          if (!f) return;
+          const reader = new FileReader();
+          reader.onload = () => { state.qrReceiptImgTemp = reader.result; showToast('Receipt screenshot attached!'); };
+          reader.readAsDataURL(f);
+        });
+      }
+
+      const sellerApplyFile = document.getElementById('seller-apply-receipt-file');
+      if (sellerApplyFile) {
+        sellerApplyFile.addEventListener('change', (e) => {
+          const f = e.target.files && e.target.files[0];
+          if (!f) return;
+          const reader = new FileReader();
+          reader.onload = () => { state.qrReceiptImgTemp = reader.result; showToast('Seller receipt attached!'); };
+          reader.readAsDataURL(f);
+        });
+      }
+
+      const sellerApplyForm = document.getElementById('seller-apply-qr-form');
+      if (sellerApplyForm) {
+        sellerApplyForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const usd = Number(document.getElementById('seller-apply-usd').value);
+          const refNum = document.getElementById('seller-apply-ref').value.trim();
+          if (usd < 300) {
+            showToast('Minimum top up for Coin Seller application is $300.00!', 'error');
+            return;
+          }
+          state.qrReceipts.unshift({
+            id: 'QR-' + Date.now(),
+            userId: state.user.id,
+            userName: state.user.name,
+            usd: usd.toFixed(2),
+            coins: usd * 1000000,
+            refNum,
+            receiptImg: state.qrReceiptImgTemp || null,
+            type: 'seller_apply',
+            status: 'pending',
+            time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+          });
+          state.qrReceiptImgTemp = null;
+          saveState(); render();
+          showToast('Coin Seller application ($300+ QR) submitted! Awaiting Admin/CEO approval.');
+        });
+      }
+
+      const roomYtForm = document.getElementById('room-yt-form');
+      if (roomYtForm) {
+        roomYtForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const vid = extractYoutubeId(document.getElementById('room-yt-url').value);
+          if (!vid) { showToast('Invalid YouTube URL or Video ID.', 'error'); return; }
+          const rm = state.rooms.find(r => r.id === state.activeRoomId);
+          if (rm) {
+            rm.youtubeVideoId = vid;
+            rm.messages.push({ type: 'notice', sender: 'Room', text: `🎬 ${state.user.name} started a YouTube video in the room.` });
+            state.showRoomYtModal = false;
+            saveState(); render();
+            showToast('YouTube Player started in room!');
+          }
+        });
+      }
+
       const safetyForm = document.getElementById('safety-form');
       if (safetyForm) {
         safetyForm.addEventListener('submit', (e) => {
@@ -3695,51 +3803,6 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
         });
       }
 
-      const ceoGpayForm = document.getElementById('ceo-gpay-form');
-      if (ceoGpayForm) {
-        ceoGpayForm.addEventListener('submit', (e) => {
-          e.preventDefault();
-          state.gpayConfig = {
-            env: document.getElementById('gpay-env').value,
-            merchantId: document.getElementById('gpay-merchant-id').value.trim(),
-            merchantName: 'LUX VOICE CHAT ROOM',
-            gateway: document.getElementById('gpay-gateway').value.trim() || 'paymongo',
-            gatewayMerchantId: document.getElementById('gpay-gw-merchant-id').value.trim()
-          };
-          saveState(); render();
-          showToast('Google Pay Live settings saved!');
-        });
-      }
-
-      const ceoGcashForm = document.getElementById('ceo-gcash-form');
-      if (ceoGcashForm) {
-        ceoGcashForm.addEventListener('submit', (e) => {
-          e.preventDefault();
-          state.gcashConfig = {
-            env: document.getElementById('gcash-env').value,
-            publicKey: document.getElementById('gcash-pk').value.trim(),
-            merchantName: 'LUX VOICE CHAT ROOM',
-            gcashNumber: document.getElementById('gcash-merchant-num').value.trim() || '0917-000-0000'
-          };
-          saveState(); render();
-          showToast('GCash Payment Gateway settings saved!');
-        });
-      }
-
-      const ceoMayaForm = document.getElementById('ceo-maya-form');
-      if (ceoMayaForm) {
-        ceoMayaForm.addEventListener('submit', (e) => {
-          e.preventDefault();
-          state.mayaConfig = {
-            env: document.getElementById('maya-env').value,
-            publicKey: document.getElementById('maya-pk').value.trim(),
-            merchantName: document.getElementById('maya-merchant').value.trim() || 'LUX VOICE CHAT ROOM'
-          };
-          saveState(); render();
-          showToast('Maya Business Gateway settings saved!');
-        });
-      }
-
       const ceoGrantForm = document.getElementById('ceo-grant-form');
       if (ceoGrantForm) {
         ceoGrantForm.addEventListener('submit', (e) => {
@@ -3806,19 +3869,6 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
           });
           saveState(); render();
           showToast(`Withdrawal submitted: $${(amt / 2000000).toFixed(2)} via ${method}!`);
-        });
-      }
-
-      const userSellerReqForm = document.getElementById('user-seller-req-form');
-      if (userSellerReqForm) {
-        userSellerReqForm.addEventListener('submit', (e) => {
-          e.preventDefault();
-          const amt = Number(document.getElementById('req-seller-amt').value);
-          state.user.coins += amt;
-          saveState();
-          render();
-          showToast(`Coin Seller Top Up: +🪙 ${amt.toLocaleString()} credited!`);
-          if (window.confetti) confetti({ particleCount: 50, spread: 70 });
         });
       }
 
@@ -4043,7 +4093,16 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
 
       const delay = state.pinataTurbo ? 260 : 620;
       setTimeout(() => {
-        state.pinataGrid = generatePinataGrid();
+        let grid = generatePinataGrid();
+        // Enforce 25% RTP win-rate gate on paid spins
+        if (!isFree && Math.random() >= 0.25) {
+          for (let tries = 0; tries < 25; tries++) {
+            const ev = evaluatePinataGrid(grid);
+            if (ev.baseWin === 0) break;
+            grid = generatePinataGrid();
+          }
+        }
+        state.pinataGrid = grid;
         resolveCascade(bet, isFree, 0);
       }, delay);
     }
