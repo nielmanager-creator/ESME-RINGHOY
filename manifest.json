@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "Aurelia Voice — Luxury Social & Voice Lounge",
-  "short_name": "Aurelia Voice",
-  "description": "Private Luxury Voice Lounges, Games & Global VIP Network",
+  "name": "LUX VOICE CHAT ROOM",
+  "short_name": "LUX VOICE",
+  "description": "Luxury Voice Chat Rooms, Games & Global VIP Network",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
