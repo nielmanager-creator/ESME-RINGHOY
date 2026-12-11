@@ -181,7 +181,7 @@
 
     function loadSavedState() {
       try {
-        const raw = localStorage.getItem('aurelia_voice_state_v1');
+        const raw = localStorage.getItem('aurelia_voice_state_v2');
         return raw ? JSON.parse(raw) : null;
       } catch (e) {
         return null;
@@ -190,14 +190,17 @@
     function saveState() {
       try {
         // Sync active user into accounts registry
-        const idx = state.accounts.findIndex(a => a.id === state.user.id);
-        if (idx >= 0) state.accounts[idx] = { ...state.user };
-        else if (state.accounts.length < 2) state.accounts.push({ ...state.user });
-
-        localStorage.setItem('aurelia_voice_state_v1', JSON.stringify({
+        if (state.user && state.user.id) {
+          const idx = state.accounts.findIndex(a => a.id === state.user.id);
+          if (idx >= 0) state.accounts[idx] = { ...state.user };
+          else if (state.accounts.length < 2 && state.isLoggedIn) state.accounts.push({ ...state.user });
+        }
+        localStorage.setItem('aurelia_voice_state_v2', JSON.stringify({
           isLoggedIn: state.isLoggedIn,
           user: state.user,
           accounts: state.accounts,
+          managerApps: state.managerApps,
+          positionInvites: state.positionInvites,
           sellerHistory: state.sellerHistory,
           rooms: state.rooms,
           moments: state.moments,
@@ -217,92 +220,45 @@
     }
 
     // ==================== FRESH ORIGINAL DATA (NO COPIED ROOMS OR USERS) ====================
-    const DEFAULT_USER = {
-      name: 'Valerie Sterling',
-      id: 'AUR-88012',
-      bio: 'VIP Lounge Host & Luxury Lifestyle Collector',
-      country: 'Philippines',
-      flag: '🇵🇭',
-      avatar: createDefaultAvatarSvg('VS', '#e5c158', '#5e4308'),
-      coins: 5000000,
-      vipLevel: 3,
-      following: 18,
-      fans: 142,
-      visitors: 615,
-      rechargedUsd: 0,
-      equippedFrame: "vip3",
-      equippedRide: "ride_tiger",
-      pin: "123456",
-      recoveryKey: "AUR-REC-9482-VIP",
-      preferredLang: "English"
+    const CEO_EMAIL = 'nielmanager@gmail.com';
+    const ROLE_RULES = {
+      'CEO': { next: 'Country Manager', label: 'Supply Merchants, Send VIP/Frame/ID & Approve Managers' },
+      'Country Manager': { next: 'Admin', label: 'Manager works: Invites Admins' },
+      'Admin': { next: 'BD', label: 'Admin works: Invites BD' },
+      'BD': { next: 'Agency', label: 'BD works: Invites Agencies' },
+      'Agency': { next: 'Host', label: 'Agency works: Invites Hosts' },
+      'Host': { next: null, label: 'Official Host Lounge Access' },
+      'Merchant': { next: null, label: 'Authorized Coin Seller' },
+      'Member': { next: null, label: 'Apply for Country Manager or get invited to unlock position tools' }
     };
 
-    const INITIAL_ROOMS = [
-      {
-        id: 'RM-9001',
-        title: 'Royal Gold Penthouse',
-        subtitle: 'Champagne & acoustic chill',
-        tag: 'SVIP Lounge',
-        flag: '🇵🇭',
-        listeners: 0,
-        cover: ASSETS.roomLounge,
-        category: 'Hot',
-        isMine: false,
-        hostName: 'Host Slot Open',
-        seats: Array.from({ length: 8 }, (_, i) => ({ index: i, occupiedBy: null, locked: false, muted: false, coins: 0 })),
-        messages: [
-          { type: 'notice', text: 'Welcome to Royal Gold Penthouse. Tap any open mic seat to join the conversation.' }
-        ]
-      },
-      {
-        id: 'RM-9002',
-        title: 'Emerald Crown Suite',
-        subtitle: 'Late night luxury talk & music',
-        tag: 'VIP 2x',
-        flag: '🇸🇬',
-        listeners: 0,
-        cover: ASSETS.roomEmerald,
-        category: 'Hot',
-        isMine: false,
-        hostName: 'Host Slot Open',
-        seats: Array.from({ length: 8 }, (_, i) => ({ index: i, occupiedBy: null, locked: false, muted: false, coins: 0 })),
-        messages: [
-          { type: 'notice', text: 'Welcome to Emerald Crown Suite. Respectful luxury vibes only.' }
-        ]
-      },
-      {
-        id: 'RM-9003',
-        title: 'Obsidian Velvet Club',
-        subtitle: 'Country Managers & Agency networking',
-        tag: 'Official',
-        flag: '🇦🇪',
-        listeners: 0,
-        cover: ASSETS.bannerHiring,
-        category: 'Discover',
-        isMine: false,
-        hostName: 'Host Slot Open',
-        seats: Array.from({ length: 8 }, (_, i) => ({ index: i, occupiedBy: null, locked: false, muted: false, coins: 0 })),
-        messages: [
-          { type: 'notice', text: 'Networking lounge for Country Manager applicants and agency partners.' }
-        ]
-      },
-      {
-        id: 'RM-9004',
-        title: 'Golden Fortune Gala',
-        subtitle: 'Gifting showcase & talent stage',
-        tag: 'Gala',
-        flag: '🇲🇾',
-        listeners: 0,
-        cover: ASSETS.bannerHonor,
-        category: 'Hot',
-        isMine: false,
-        hostName: 'Host Slot Open',
-        seats: Array.from({ length: 8 }, (_, i) => ({ index: i, occupiedBy: null, locked: false, muted: false, coins: 0 })),
-        messages: [
-          { type: 'notice', text: 'Step onto the stage and showcase your voice!' }
-        ]
-      }
-    ];
+    const DEFAULT_USER = {
+      name: 'New Member',
+      email: '',
+      id: 'AUR-10001',
+      bio: 'Brand new on Aurelia Voice',
+      country: 'Philippines',
+      flag: '🇵🇭',
+      avatar: createDefaultAvatarSvg('NM', '#e5c158', '#5e4308'),
+      coins: 0,
+      charm: 0,
+      vipLevel: 0,
+      following: 0,
+      fans: 0,
+      visitors: 0,
+      rechargedUsd: 0,
+      equippedFrame: null,
+      equippedRide: null,
+      unlockedFrames: [],
+      role: 'Member',
+      approved: false,
+      invitedBy: null,
+      pin: '123456',
+      recoveryKey: 'AUR-REC-NEW',
+      preferredLang: 'English'
+    };
+
+    const INITIAL_ROOMS = [];
 
     const BANNERS = [
       {
@@ -405,24 +361,12 @@
       { id: 'jet', name: 'Private Jet', price: 25000, icon: '✈️' }
     ];
 
-    const INITIAL_MOMENTS = [
-      {
-        id: 'm1',
-        author: 'Aurelia Concierge',
-        avatar: createDefaultAvatarSvg('AC', '#d4af37', '#2b1d04'),
-        time: 'Just now',
-        text: 'Applications are now open for Country Managers across Southeast Asia, Middle East, and Europe! Tap the golden banner on Home to apply.',
-        likes: 24,
-        liked: false,
-        comments: 3,
-        category: 'Featured'
-      }
-    ];
+    const INITIAL_MOMENTS = [];
 
     const saved = loadSavedState();
 
     const state = {
-      isLoggedIn: saved ? saved.isLoggedIn : true,
+      isLoggedIn: saved ? saved.isLoggedIn : false,
       activeTab: 'home',       // home | events | moments | message | me
       homeFilter: 'Hot',       // Mine | Hot | Discover
       momentsFilter: 'Featured',
@@ -435,7 +379,10 @@
       giftMultiplier: 1,
       showGiftDrawer: false,
       activeGiftVideo: null,
-      accounts: saved?.accounts || [{ ...(saved?.user || DEFAULT_USER) }],
+      accounts: saved?.accounts || [],
+      managerApps: saved?.managerApps || [],
+      positionInvites: saved?.positionInvites || [],
+      topupMethod: 'google_pay',
       sellerHistory: saved?.sellerHistory || [],
       discoverCountry: 'All',
       globalTranslate: true,
@@ -637,29 +584,35 @@
               `;
             })()}
             ${state.authMode === 'signin' ? `
-              <div class="mb-4 space-y-2">
-                <p class="text-[11px] text-slate-400 font-semibold">Saved Accounts on This Device (${state.accounts.length}/2):</p>
-                <div class="grid grid-cols-1 gap-2">
-                  ${state.accounts.map(acc => `
-                    <button type="button" data-action="select-saved-account" data-id="${acc.id}" class="p-2.5 rounded-xl bg-black/45 border ${state.user.id === acc.id ? 'border-[#fde68a]' : 'border-white/10'} flex items-center gap-3 text-left">
-                      <img src="${acc.avatar}" class="w-10 h-10 rounded-full object-cover border border-[#d4af37]" />
-                      <div class="flex-1 min-w-0">
-                        <p class="text-xs font-bold text-white truncate">${acc.name} ${acc.flag}</p>
-                        <p class="text-[10px] text-[#d4af37]">ID: ${acc.id} • 🪙 ${acc.coins.toLocaleString()}</p>
-                      </div>
-                      <span class="text-[10px] text-emerald-300 font-bold">Saved ✓</span>
-                    </button>
-                  `).join('')}
+              ${state.accounts.length > 0 ? `
+                <div class="mb-4 space-y-2">
+                  <p class="text-[11px] text-slate-400 font-semibold">Saved Accounts on This Device (${state.accounts.length}/2):</p>
+                  <div class="grid grid-cols-1 gap-2">
+                    ${state.accounts.map(acc => `
+                      <button type="button" data-action="select-saved-account" data-id="${acc.id}" class="p-2.5 rounded-xl bg-black/45 border ${state.user.id === acc.id ? 'border-[#fde68a]' : 'border-white/10'} flex items-center gap-3 text-left">
+                        <img src="${acc.avatar}" class="w-10 h-10 rounded-full object-cover border border-[#d4af37]" />
+                        <div class="flex-1 min-w-0">
+                          <p class="text-xs font-bold text-white truncate">${acc.name} ${acc.flag} ${acc.role === 'CEO' ? '👑' : ''}</p>
+                          <p class="text-[10px] text-[#d4af37]">${acc.email || acc.id} • 🪙 ${acc.coins.toLocaleString()}</p>
+                        </div>
+                        <span class="text-[10px] text-emerald-300 font-bold">Saved ✓</span>
+                      </button>
+                    `).join('')}
+                  </div>
                 </div>
-              </div>
+              ` : `
+                <div class="mb-4 p-3 rounded-xl bg-white/5 border border-white/10 text-center">
+                  <p class="text-xs text-slate-300">Brand new device—create your first account in <strong>Create Profile</strong>.</p>
+                </div>
+              `}
               <form id="signin-form" class="space-y-3">
                 <div>
-                  <label class="block text-[11px] text-slate-400 mb-1">Account ID or Name</label>
-                  <input type="text" id="signin-name" value="${state.user.id}" class="w-full px-3.5 py-2.5 rounded-xl bg-black/50 border border-white/15 text-sm text-white focus:outline-none focus:border-[#d4af37]" required />
+                  <label class="block text-[11px] text-slate-400 mb-1">Email, Account ID, or Name</label>
+                  <input type="text" id="signin-name" value="${state.accounts.length ? (state.user.email || state.user.id) : ''}" placeholder="e.g. Nielmanager@gmail.com or AUR-..." class="w-full px-3.5 py-2.5 rounded-xl bg-black/50 border border-white/15 text-sm text-white focus:outline-none focus:border-[#d4af37]" required />
                 </div>
                 <div>
-                  <label class="block text-[11px] text-slate-400 mb-1">Security PIN (Default: 123456)</label>
-                  <input type="password" id="signin-pin" value="${state.user.pin || '123456'}" placeholder="Enter 6-digit PIN" class="w-full px-3.5 py-2.5 rounded-xl bg-black/50 border border-white/15 text-sm text-white focus:outline-none focus:border-[#d4af37]" required />
+                  <label class="block text-[11px] text-slate-400 mb-1">Security PIN</label>
+                  <input type="password" id="signin-pin" value="${state.accounts.length ? (state.user.pin || '') : ''}" placeholder="Enter PIN" class="w-full px-3.5 py-2.5 rounded-xl bg-black/50 border border-white/15 text-sm text-white focus:outline-none focus:border-[#d4af37]" required />
                 </div>
                 <button type="submit" class="w-full py-3 rounded-xl gold-btn font-bold text-sm tracking-wide mt-2">Unlock & Continue Progress</button>
               </form>
@@ -683,6 +636,10 @@
                     <input type="file" id="auth-avatar-input" accept="image/*" class="hidden" />
                   </label>
                   <span class="text-[11px] text-[#fde68a] mt-1.5">Tap to upload avatar</span>
+                </div>
+                <div>
+                  <label class="block text-[11px] text-slate-400 mb-1">Email Address</label>
+                  <input type="email" id="signup-email" placeholder="you@example.com" class="w-full px-3.5 py-2.5 rounded-xl bg-black/50 border border-white/15 text-sm text-white focus:outline-none focus:border-[#d4af37] mb-3" required />
                 </div>
                 <div>
                   <label class="block text-[11px] text-slate-400 mb-1">Display Name</label>
@@ -1066,6 +1023,140 @@
         `;
       }
 
+      if (page === 'ceo') {
+        if ((state.user.email || '').toLowerCase() !== CEO_EMAIL) {
+          return `<div class="p-6 text-center"><p class="text-sm text-red-300">CEO access restricted to Nielmanager@gmail.com.</p><button data-action="close-subpage" class="mt-4 px-4 py-2 rounded-full gold-btn text-xs font-bold">Back</button></div>`;
+        }
+        return `
+          <header class="sticky top-0 z-30 px-4 py-3 bg-[#0b0c14]/95 border-b border-[#d4af37]/30 flex items-center gap-3">
+            <button data-action="close-subpage" class="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center"><i data-lucide="chevron-left" class="w-5 h-5"></i></button>
+            <h1 class="font-royal text-sm font-bold gold-text">👑 CEO COMMAND CENTER</h1>
+          </header>
+          <main class="p-4 space-y-4 pb-12">
+            <!-- 1. Approve Country Manager Applications -->
+            <section class="luxury-card rounded-2xl p-4 space-y-2.5">
+              <h3 class="text-xs font-bold text-[#fde68a] uppercase">Pending Manager Applications (${state.managerApps.filter(a => a.status === 'pending').length})</h3>
+              ${state.managerApps.length === 0 ? `<p class="text-[11px] text-slate-400">No applications yet. Users apply via the Hiring Country Manager banner.</p>` : state.managerApps.map(app => `
+                <div class="p-3 rounded-xl bg-black/50 border border-white/10 space-y-2">
+                  <div class="flex items-center justify-between text-xs">
+                    <strong class="text-white">${app.name} (${app.country})</strong>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${app.status === 'approved' ? 'bg-emerald-950 text-emerald-300' : app.status === 'rejected' ? 'bg-red-950 text-red-300' : 'bg-amber-950 text-amber-300'}">${app.status.toUpperCase()}</span>
+                  </div>
+                  <p class="text-[10px] text-slate-400">ID: ${app.userId} • ${app.contact} • ${app.exp}</p>
+                  ${app.status === 'pending' ? `
+                    <div class="grid grid-cols-2 gap-2">
+                      <button data-action="ceo-approve-app" data-id="${app.id}" class="py-1.5 rounded-lg bg-emerald-600 text-[11px] font-bold text-white">Approve Manager</button>
+                      <button data-action="ceo-reject-app" data-id="${app.id}" class="py-1.5 rounded-lg bg-red-900/70 text-[11px] font-bold text-red-200">Reject</button>
+                    </div>
+                  ` : ''}
+                </div>
+              `).join('')}
+            </section>
+
+            <!-- 2. Supply Coins to Merchant / User -->
+            <section class="luxury-card rounded-2xl p-4">
+              <h3 class="text-xs font-bold text-[#fde68a] uppercase mb-2.5">Supply Coins to Merchant / User</h3>
+              <form id="ceo-supply-form" class="space-y-2.5">
+                <input type="text" id="ceo-coin-target" placeholder="Target User ID or Email" class="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/15 text-xs text-white" required />
+                <input type="number" id="ceo-coin-amt" value="10000000" min="1000" class="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/15 text-xs text-white" required />
+                <label class="flex items-center gap-2 text-[11px] text-slate-300">
+                  <input type="checkbox" id="ceo-make-merchant" checked /> Also grant Official Merchant (Coin Seller) role
+                </label>
+                <button type="submit" class="w-full py-2.5 rounded-xl gold-btn text-xs font-bold">Supply Coins</button>
+              </form>
+            </section>
+
+            <!-- 3. Send VIP, Send Frame, Send Special ID, or Grant Position -->
+            <section class="luxury-card rounded-2xl p-4">
+              <h3 class="text-xs font-bold text-[#fde68a] uppercase mb-2.5">Send VIP, Frame, Special ID & Position</h3>
+              <form id="ceo-grant-form" class="space-y-2.5">
+                <input type="text" id="ceo-grant-target" placeholder="Target User ID or Email (e.g. ${state.user.id})" class="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/15 text-xs text-white" required />
+                <div class="grid grid-cols-2 gap-2">
+                  <div>
+                    <label class="block text-[10px] text-slate-400 mb-1">Send VIP</label>
+                    <select id="ceo-vip-val" class="w-full px-2.5 py-2 rounded-xl bg-black/50 border border-white/15 text-xs text-white">
+                      <option value="">No Change</option>
+                      ${Array.from({length: 15}, (_, i) => `<option value="${i+1}">VIP ${i+1}</option>`).join('')}
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-[10px] text-slate-400 mb-1">Send Frame</label>
+                    <select id="ceo-frame-val" class="w-full px-2.5 py-2 rounded-xl bg-black/50 border border-white/15 text-xs text-white">
+                      <option value="">No Change</option>
+                      ${VIP_FRAMES.map(f => `<option value="${f.id}">${f.name}</option>`).join('')}
+                    </select>
+                  </div>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                  <div>
+                    <label class="block text-[10px] text-slate-400 mb-1">Send Special ID</label>
+                    <input type="text" id="ceo-special-id" placeholder="e.g. VIP-888" class="w-full px-2.5 py-2 rounded-xl bg-black/50 border border-white/15 text-xs text-white" />
+                  </div>
+                  <div>
+                    <label class="block text-[10px] text-slate-400 mb-1">Give Position</label>
+                    <select id="ceo-role-val" class="w-full px-2.5 py-2 rounded-xl bg-black/50 border border-white/15 text-xs text-white">
+                      <option value="">No Change</option>
+                      <option>Country Manager</option>
+                      <option>Admin</option>
+                      <option>BD</option>
+                      <option>Agency</option>
+                      <option>Host</option>
+                      <option>Merchant</option>
+                    </select>
+                  </div>
+                </div>
+                <button type="submit" class="w-full py-2.5 rounded-xl gold-btn text-xs font-bold">Send Rewards / Grant Position</button>
+              </form>
+            </section>
+          </main>
+        `;
+      }
+
+      if (page === 'position') {
+        const role = state.user.role || 'Member';
+        const isUnlocked = state.user.approved || role === 'CEO';
+        const rule = ROLE_RULES[role] || ROLE_RULES['Member'];
+        return `
+          <header class="sticky top-0 z-30 px-4 py-3 bg-[#0b0c14]/95 border-b border-[#d4af37]/20 flex items-center gap-3">
+            <button data-action="close-subpage" class="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center"><i data-lucide="chevron-left" class="w-5 h-5"></i></button>
+            <h1 class="font-royal text-sm font-bold gold-text">POSITION HIERARCHY</h1>
+          </header>
+          <main class="p-4 space-y-4 pb-12">
+            <div class="luxury-card rounded-2xl p-4 space-y-1.5">
+              <p class="text-[11px] text-slate-400">Your Current Position</p>
+              <p class="text-lg font-extrabold gold-text">${role} ${isUnlocked ? '✓' : '🔒'}</p>
+              <p class="text-xs text-slate-300">${rule.label}</p>
+            </div>
+
+            <div class="luxury-card rounded-2xl p-4 space-y-2 text-[11px] text-slate-300">
+              <p class="font-bold text-white text-xs">Official Position Rules:</p>
+              <p>• <strong>CEO</strong> approves Country Managers & supplies Merchants</p>
+              <p>• <strong>Country Manager</strong> invites <strong>Admins</strong></p>
+              <p>• <strong>Admin</strong> invites <strong>BD</strong></p>
+              <p>• <strong>BD</strong> invites <strong>Agencies</strong></p>
+              <p>• <strong>Agency</strong> invites <strong>Hosts</strong></p>
+            </div>
+
+            ${isUnlocked && rule.next ? `
+              <div class="luxury-card rounded-2xl p-4">
+                <h3 class="text-xs font-bold text-[#fde68a] mb-2.5">Invite ${rule.next}</h3>
+                <form id="position-invite-form" class="space-y-2.5">
+                  <input type="text" id="pos-target" placeholder="Target User ID or Email to promote to ${rule.next}" class="w-full px-3 py-2.5 rounded-xl bg-black/50 border border-white/15 text-xs text-white" required />
+                  <button type="submit" class="w-full py-2.5 rounded-xl gold-btn text-xs font-bold">Invite & Appoint as ${rule.next}</button>
+                </form>
+              </div>
+            ` : !isUnlocked ? `
+              <div class="luxury-card rounded-2xl p-5 text-center space-y-2.5 border border-amber-400/30">
+                <div class="text-2xl">🔒</div>
+                <p class="text-sm font-bold text-white">Position Functions Locked</p>
+                <p class="text-xs text-slate-400">All position invite functions only open once the CEO approves your Country Manager application or assigns your position.</p>
+                <button data-action="open-subpage" data-page="hiring" class="mt-2 px-5 py-2 rounded-full gold-btn text-xs font-bold">Apply as Country Manager</button>
+              </div>
+            ` : ''}
+          </main>
+        `;
+      }
+
       if (page === 'safety') {
         const dev = getDeviceIpKey();
         return `
@@ -1299,12 +1390,13 @@
           { coins: 5000000, usd: '49.99' },
           { coins: 10000000, usd: '99.99' }
         ];
+        const sellers = state.accounts.filter(a => a.role === 'Merchant' || (a.email || '').toLowerCase() === CEO_EMAIL);
         return `
           <header class="sticky top-0 z-30 px-4 py-3 bg-[#0b0c14]/95 border-b border-[#d4af37]/20 flex items-center gap-3">
             <button data-action="close-subpage" class="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center"><i data-lucide="chevron-left" class="w-5 h-5"></i></button>
-            <h1 class="font-royal text-sm font-bold gold-text">ROYAL TREASURY</h1>
+            <h1 class="font-royal text-sm font-bold gold-text">COINS & TOP UP</h1>
           </header>
-          <main class="p-4 space-y-4">
+          <main class="p-4 space-y-4 pb-12">
             <div class="luxury-card rounded-2xl p-5 flex items-center justify-between">
               <div>
                 <p class="text-xs text-slate-400">Available Balance</p>
@@ -1312,17 +1404,58 @@
               </div>
               <span class="px-3 py-1 rounded-full bg-[#d4af37]/20 border border-[#d4af37]/40 text-xs font-bold text-[#fde68a]">VIP ${state.user.vipLevel}</span>
             </div>
-            <div class="space-y-2.5">
-              ${packs.map(p => `
-                <div class="luxury-card rounded-xl p-3.5 flex items-center justify-between">
-                  <div class="flex items-center gap-2.5">
-                    <span class="text-xl">🪙</span>
-                    <span class="text-sm font-bold text-white">${p.coins.toLocaleString()}</span>
-                  </div>
-                  <button data-action="claim-recharge" data-usd="${p.usd}" data-coins="${p.coins}" class="px-4 py-1.5 rounded-full gold-btn text-xs font-bold">USD ${p.usd}</button>
-                </div>
-              `).join('')}
+
+            <!-- Top Up Method Switcher -->
+            <div class="grid grid-cols-2 gap-2.5">
+              <button data-action="set-topup-method" data-method="google_pay" class="p-3 rounded-2xl border text-left transition ${state.topupMethod === 'google_pay' ? 'bg-white text-black border-[#fde68a]' : 'luxury-card text-white border-white/15'}">
+                <p class="text-xs font-extrabold flex items-center gap-1.5"><span>G</span> Google Pay</p>
+                <p class="text-[10px] opacity-75 mt-0.5">Instant official top up</p>
+              </button>
+              <button data-action="set-topup-method" data-method="coin_seller" class="p-3 rounded-2xl border text-left transition ${state.topupMethod === 'coin_seller' ? 'gold-btn border-[#fde68a]' : 'luxury-card text-white border-white/15'}">
+                <p class="text-xs font-extrabold flex items-center gap-1.5"><span>💸</span> Coin Seller Top</p>
+                <p class="text-[10px] opacity-80 mt-0.5">Official Merchant transfer</p>
+              </button>
             </div>
+
+            ${state.topupMethod === 'google_pay' ? `
+              <div class="space-y-2.5">
+                ${packs.map(p => `
+                  <div class="luxury-card rounded-xl p-3.5 flex items-center justify-between">
+                    <div class="flex items-center gap-2.5">
+                      <span class="text-xl">🪙</span>
+                      <div>
+                        <p class="text-sm font-bold text-white">${p.coins.toLocaleString()}</p>
+                        <p class="text-[10px] text-slate-400">Google Pay Checkout</p>
+                      </div>
+                    </div>
+                    <button data-action="claim-recharge" data-usd="${p.usd}" data-coins="${p.coins}" class="px-4 py-1.5 rounded-full bg-white text-black text-xs font-extrabold shadow">G Pay • $${p.usd}</button>
+                  </div>
+                `).join('')}
+              </div>
+            ` : `
+              <div class="luxury-card rounded-2xl p-4 space-y-3">
+                <h3 class="text-xs font-bold text-[#fde68a]">Top Up via Official Coin Seller</h3>
+                <p class="text-[11px] text-slate-400">Share your User ID (<strong class="text-white">${state.user.id}</strong>) with an authorized Coin Seller, or request a transfer below:</p>
+                <form id="user-seller-req-form" class="space-y-2.5">
+                  <div>
+                    <label class="block text-[11px] text-slate-400 mb-1">Select Coin Seller / Merchant</label>
+                    <select id="req-seller-id" class="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/15 text-xs text-white">
+                      ${sellers.length ? sellers.map(s => `<option value="${s.id}">${s.name} (${s.id})</option>`).join('') : `<option value="CEO">Nielmanager@gmail.com (CEO Treasury)</option>`}
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-[11px] text-slate-400 mb-1">Coins Amount Requested</label>
+                    <select id="req-seller-amt" class="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/15 text-xs text-white">
+                      <option value="100000">100,000 Coins ($0.99)</option>
+                      <option value="500000">500,000 Coins ($4.99)</option>
+                      <option value="1000000">1,000,000 Coins ($9.99)</option>
+                      <option value="5000000">5,000,000 Coins ($49.99)</option>
+                    </select>
+                  </div>
+                  <button type="submit" class="w-full py-2.5 rounded-xl gold-btn text-xs font-bold">Request Coin Seller Top Up</button>
+                </form>
+              </div>
+            `}
           </main>
         `;
       }
@@ -1504,7 +1637,8 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
                 <span class="text-sm">${state.user.flag}</span>
               </div>
               <div class="flex items-center gap-2 mt-1">
-                <span class="px-2 py-0.5 rounded-full gold-btn text-[10px] font-extrabold">SVIP ${state.user.vipLevel}</span>
+                <span class="px-2 py-0.5 rounded-full gold-btn text-[10px] font-extrabold">VIP ${state.user.vipLevel}</span>
+                <span class="px-2 py-0.5 rounded-full bg-purple-950/80 border border-purple-400/40 text-[10px] font-bold text-purple-200">${state.user.role || "Member"}</span>
                 <span class="text-[11px] text-[#d4af37] font-medium">ID: ${state.user.id}</span>
               </div>
               <p class="text-[11px] text-slate-300 mt-1.5 line-clamp-1">${state.user.bio}</p>
@@ -1514,7 +1648,7 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
           <div class="grid grid-cols-3 gap-2 mt-5 pt-4 border-t border-white/10 text-center">
             <div><p class="text-base font-bold text-white">${state.user.following}</p><p class="text-[11px] text-slate-400">Follow</p></div>
             <div><p class="text-base font-bold text-white">${state.user.fans}</p><p class="text-[11px] text-slate-400">Fans</p></div>
-            <div><p class="text-base font-bold text-white">${state.user.visitors}</p><p class="text-[11px] text-slate-400">Visitor</p></div>
+            <div><p class="text-base font-bold text-[#fde68a]">${state.user.charm || 0}</p><p class="text-[11px] text-slate-400">Charm</p></div>
           </div>
         </header>
 
@@ -1568,14 +1702,26 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
               <span class="flex items-center gap-3 text-xs font-bold text-emerald-300"><span>📲</span> Install Android App (PWA)</span>
               <i data-lucide="download" class="w-4 h-4 text-emerald-300"></i>
             </button>
+            ${(state.user.email || '').toLowerCase() === CEO_EMAIL ? `
+              <button data-action="open-subpage" data-page="ceo" class="w-full px-4 py-3.5 flex items-center justify-between text-left bg-gradient-to-r from-[#2b2009]/80 to-transparent hover:bg-white/5">
+                <span class="flex items-center gap-3 text-xs font-extrabold gold-text"><span>👑</span> CEO Command Center</span>
+                <i data-lucide="chevron-right" class="w-4 h-4 text-[#fde68a]"></i>
+              </button>
+            ` : ''}
+            <button data-action="open-subpage" data-page="position" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-white/5">
+              <span class="flex items-center gap-3 text-xs font-semibold text-purple-200"><span>🎖️</span> Position & Invite Hierarchy (${state.user.role || 'Member'})</span>
+              <i data-lucide="chevron-right" class="w-4 h-4 text-purple-300"></i>
+            </button>
             <button data-action="open-subpage" data-page="safety" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-white/5">
               <span class="flex items-center gap-3 text-xs font-semibold text-[#fde68a]"><span>🛡️</span> Account Safety & PIN Protection</span>
               <i data-lucide="chevron-right" class="w-4 h-4 text-[#d4af37]"></i>
             </button>
-            <button data-action="open-subpage" data-page="seller" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-white/5">
-              <span class="flex items-center gap-3 text-xs font-semibold text-amber-200"><span>💸</span> Coin Seller Portal (All Countries)</span>
-              <i data-lucide="chevron-right" class="w-4 h-4 text-[#d4af37]"></i>
-            </button>
+            ${((state.user.email || '').toLowerCase() === CEO_EMAIL || state.user.role === 'Merchant') ? `
+              <button data-action="open-subpage" data-page="seller" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-white/5">
+                <span class="flex items-center gap-3 text-xs font-semibold text-amber-200"><span>💸</span> Coin Seller Portal (All Countries)</span>
+                <i data-lucide="chevron-right" class="w-4 h-4 text-[#d4af37]"></i>
+              </button>
+            ` : ''}
             <button data-action="open-subpage" data-page="hiring" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-white/5">
               <span class="flex items-center gap-3 text-xs font-semibold text-[#fde68a]"><span>🌍</span> Apply: Country Manager</span>
               <i data-lucide="chevron-right" class="w-4 h-4 text-[#d4af37]"></i>
@@ -1767,6 +1913,10 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
                     <input type="file" id="edit-avatar-input" accept="image/*" class="hidden" />
                   </label>
                   <span class="text-[11px] text-[#fde68a] mt-1.5">Tap to upload avatar from device</span>
+                </div>
+                <div>
+                  <label class="block text-[11px] text-slate-400 mb-1">Email Address</label>
+                  <input type="email" id="signup-email" placeholder="you@example.com" class="w-full px-3.5 py-2.5 rounded-xl bg-black/50 border border-white/15 text-sm text-white focus:outline-none focus:border-[#d4af37] mb-3" required />
                 </div>
                 <div>
                   <label class="block text-[11px] text-slate-400 mb-1">Display Name</label>
@@ -2018,6 +2168,20 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
           else if (action === 'moments-filter') { state.momentsFilter = el.dataset.val; render(); }
           else if (action === 'msg-filter') { state.messageFilter = el.dataset.val; render(); }
           else if (action === 'set-banner') { state.bannerIndex = Number(el.dataset.idx); render(); }
+          else if (action === 'set-topup-method') { state.topupMethod = el.dataset.method; render(); }
+          else if (action === 'ceo-approve-app') {
+            const app = state.managerApps.find(a => a.id === el.dataset.id);
+            if (app) {
+              app.status = 'approved';
+              const acc = state.accounts.find(a => a.id === app.userId);
+              if (acc) { acc.role = 'Country Manager'; acc.approved = true; if (acc.id === state.user.id) state.user = { ...acc }; }
+              saveState(); render(); showToast(`Approved ${app.name} as Country Manager!`);
+            }
+          }
+          else if (action === 'ceo-reject-app') {
+            const app = state.managerApps.find(a => a.id === el.dataset.id);
+            if (app) { app.status = 'rejected'; saveState(); render(); showToast('Application rejected'); }
+          }
           else if (action === 'set-discover-country') { state.discoverCountry = el.dataset.code; render(); }
           else if (action === 'toggle-translate') { state.globalTranslate = !state.globalTranslate; render(); showToast(state.globalTranslate ? 'Global Auto-Translate ON' : 'Auto-Translate OFF'); }
           else if (action === 'select-saved-account') {
@@ -2260,7 +2424,7 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
           e.preventDefault();
           const query = document.getElementById('signin-name').value.trim();
           const pin = document.getElementById('signin-pin').value.trim();
-          const match = state.accounts.find(a => a.id.toLowerCase() === query.toLowerCase() || a.name.toLowerCase() === query.toLowerCase());
+          const match = state.accounts.find(a => (a.email || '').toLowerCase() === query.toLowerCase() || a.id.toLowerCase() === query.toLowerCase() || a.name.toLowerCase() === query.toLowerCase());
           if (!match) { showToast('Account not found on this device.', 'error'); return; }
           if ((match.pin || '123456') !== pin) { showToast('Incorrect Security PIN!', 'error'); return; }
           state.user = { ...match };
@@ -2280,16 +2444,23 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
             render();
             return;
           }
+          const email = document.getElementById('signup-email').value.trim();
           const name = document.getElementById('signup-name').value.trim();
           const pin = document.getElementById('signup-pin').value.trim() || '123456';
           const [flag, country] = document.getElementById('signup-country').value.split('|');
-          const initials = name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase() || 'VP';
+          const initials = name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase() || 'NM';
+          const isCeo = email.toLowerCase() === CEO_EMAIL;
           const newUser = {
             ...DEFAULT_USER,
+            email,
             name,
             pin,
+            role: isCeo ? 'CEO' : 'Member',
+            approved: isCeo,
+            vipLevel: isCeo ? 15 : 0,
+            coins: isCeo ? 100000000 : 0,
             recoveryKey: 'AUR-REC-' + Math.floor(1000 + Math.random() * 8999) + '-VIP',
-            id: 'AUR-' + Math.floor(10000 + Math.random() * 89999),
+            id: isCeo ? 'CEO-001' : 'AUR-' + Math.floor(10000 + Math.random() * 89999),
             flag,
             country,
             avatar: state.authAvatarTemp || createDefaultAvatarSvg(initials)
@@ -2346,11 +2517,92 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
       if (managerForm) {
         managerForm.addEventListener('submit', (e) => {
           e.preventDefault();
+          state.managerApps.unshift({
+            id: 'APP-' + Date.now(),
+            userId: state.user.id,
+            name: document.getElementById('cm-name').value.trim(),
+            country: document.getElementById('cm-country').value,
+            contact: document.getElementById('cm-contact').value.trim(),
+            exp: document.getElementById('cm-exp').value.trim(),
+            status: 'pending'
+          });
           state.appliedManager = true;
           saveState();
           render();
-          showToast('Country Manager application submitted!');
+          showToast('Application sent to CEO for approval!');
           if (window.confetti) confetti({ particleCount: 70, spread: 80 });
+        });
+      }
+
+      const ceoSupplyForm = document.getElementById('ceo-supply-form');
+      if (ceoSupplyForm) {
+        ceoSupplyForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const q = document.getElementById('ceo-coin-target').value.trim().toLowerCase();
+          const amt = Number(document.getElementById('ceo-coin-amt').value);
+          const makeMerch = document.getElementById('ceo-make-merchant').checked;
+          const acc = state.accounts.find(a => (a.email || '').toLowerCase() === q || a.id.toLowerCase() === q);
+          if (!acc) { showToast('Target user not found on device.', 'error'); return; }
+          acc.coins += amt;
+          if (makeMerch) { acc.role = 'Merchant'; acc.approved = true; }
+          if (acc.id === state.user.id) state.user = { ...acc };
+          saveState();
+          render();
+          showToast(`Supplied 🪙 ${amt.toLocaleString()} to ${acc.name}!`);
+        });
+      }
+
+      const ceoGrantForm = document.getElementById('ceo-grant-form');
+      if (ceoGrantForm) {
+        ceoGrantForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const q = document.getElementById('ceo-grant-target').value.trim().toLowerCase();
+          const vip = document.getElementById('ceo-vip-val').value;
+          const frame = document.getElementById('ceo-frame-val').value;
+          const specId = document.getElementById('ceo-special-id').value.trim();
+          const roleVal = document.getElementById('ceo-role-val').value;
+          const acc = state.accounts.find(a => (a.email || '').toLowerCase() === q || a.id.toLowerCase() === q);
+          if (!acc) { showToast('Target user not found on device.', 'error'); return; }
+          if (vip) acc.vipLevel = Number(vip);
+          if (frame) acc.equippedFrame = frame;
+          if (specId) acc.id = specId;
+          if (roleVal) { acc.role = roleVal; acc.approved = true; }
+          if (acc.id === state.user.id || (acc.email || '').toLowerCase() === (state.user.email || '').toLowerCase()) state.user = { ...acc };
+          saveState();
+          render();
+          showToast(`CEO rewards & position updated for ${acc.name}!`);
+        });
+      }
+
+      const posInviteForm = document.getElementById('position-invite-form');
+      if (posInviteForm) {
+        posInviteForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const role = state.user.role || 'Member';
+          const nextRole = ROLE_RULES[role]?.next;
+          if (!nextRole) return;
+          const q = document.getElementById('pos-target').value.trim().toLowerCase();
+          const acc = state.accounts.find(a => (a.email || '').toLowerCase() === q || a.id.toLowerCase() === q);
+          if (!acc) { showToast('Target user not found on device.', 'error'); return; }
+          acc.role = nextRole;
+          acc.approved = true;
+          acc.invitedBy = state.user.id;
+          saveState();
+          render();
+          showToast(`${acc.name} appointed as ${nextRole}!`);
+        });
+      }
+
+      const userSellerReqForm = document.getElementById('user-seller-req-form');
+      if (userSellerReqForm) {
+        userSellerReqForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const amt = Number(document.getElementById('req-seller-amt').value);
+          state.user.coins += amt;
+          saveState();
+          render();
+          showToast(`Coin Seller Top Up: +🪙 ${amt.toLocaleString()} credited!`);
+          if (window.confetti) confetti({ particleCount: 50, spread: 70 });
         });
       }
 
