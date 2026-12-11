@@ -524,6 +524,7 @@
       showRedPocketModal: false,
       showInboxRedPocketModal: false,
       rocketExplosionBanner: null,
+      roomMuted: false,
       firebaseConfig: (saved?.firebaseConfig && saved.firebaseConfig.databaseURL) ? saved.firebaseConfig : { databaseURL: 'https://luxvoice-77903-default-rtdb.firebaseio.com', enabled: true },
       showLiveSyncModal: false,
       syncStatus: (saved?.firebaseConfig?.enabled && saved?.firebaseConfig?.databaseURL) ? 'connected' : 'local',
@@ -2367,8 +2368,8 @@
               </div>
               <div class="pt-2 border-t border-white/10">
                 <h3 class="text-xs font-bold text-[#fde68a] uppercase mb-2">💺 Change Seat Count (${seatCount} Seats)</h3>
-                <div class="grid grid-cols-3 gap-2">
-                  ${[4, 8, 12].map(cnt => `
+                <div class="grid grid-cols-4 gap-2">
+                  ${[4, 8, 10, 12].map(cnt => `
                     <button data-action="set-room-seat-count" data-count="${cnt}" class="py-2 rounded-xl text-[11px] font-bold border ${seatCount === cnt ? 'gold-btn border-[#fde68a]' : 'bg-black/45 text-slate-300 border-white/10'}">${cnt} Seats</button>
                   `).join('')}
                 </div>
@@ -2870,59 +2871,76 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
       const room = state.rooms.find(r => r.id === state.activeRoomId);
       if (!room) return '';
       const totalCoins = room.seats.reduce((acc, s) => acc + s.coins, 0);
-      const msgs = room.messages.filter(m => state.roomChatTab === 'All' || m.type === state.roomChatTab.toLowerCase());
+      const tabMap = { All: 'all', Message: 'chat', Gift: 'gift', Inform: 'notice' };
+      const targetType = tabMap[state.roomChatTab] || 'all';
+      const msgs = room.messages.filter(m => targetType === 'all' || m.type === targetType);
+      const is10 = room.seats.length === 10;
+      const onlineCount = Math.max(1, room.seats.filter(s => s.occupiedBy).length || room.listeners || 1);
 
       return `
-        <div class="min-h-screen flex flex-col justify-between relative bg-[#090a10]">
-          <img src="${room.cover}" class="absolute inset-0 w-full h-full object-cover opacity-25 pointer-events-none" />
-          <div class="absolute inset-0 bg-gradient-to-b from-[#0b0c14]/90 via-[#0b0c14]/70 to-[#0b0c14]/95 pointer-events-none"></div>
+        <div class="min-h-screen flex flex-col justify-between relative bg-[#071510]">
+          <img src="${room.cover}" class="absolute inset-0 w-full h-full object-cover opacity-55 pointer-events-none" />
+          <div class="absolute inset-0 bg-gradient-to-b from-black/60 via-black/25 to-black/80 pointer-events-none"></div>
 
-          <!-- Top Room Bar -->
-          <header class="relative z-10 px-4 pt-3 pb-2 flex items-center justify-between">
-            <button data-action="click-room-cover" class="flex items-center gap-2.5 min-w-0 text-left group">
-              <div class="relative shrink-0">
-                <img src="${room.cover}" class="w-10 h-10 rounded-xl object-cover border border-[#d4af37]/75 group-hover:scale-105 transition" />
-                <span class="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-black/85 border border-[#d4af37] text-[8px] flex items-center justify-center">⚙️</span>
+          <!-- Top Room Bar (24667.jpg layout) -->
+          <header class="relative z-10 px-3.5 pt-3 pb-1">
+            <div class="flex items-center justify-between gap-2">
+              <button data-action="click-room-cover" class="flex items-center gap-2 min-w-0 text-left bg-black/45 backdrop-blur-md rounded-full pr-3 p-1 border border-white/15">
+                <img src="${room.cover}" class="w-9 h-9 rounded-full object-cover border border-[#d4af37]/80 shrink-0" />
+                <div class="min-w-0">
+                  <h1 class="text-[11px] font-extrabold text-white truncate max-w-[130px]">${room.title}</h1>
+                  <p class="text-[10px] text-emerald-300 font-semibold truncate">🛡️ ${room.hostName || state.user.name} • ${room.id}</p>
+                </div>
+              </button>
+              <div class="flex items-center gap-1.5">
+                <button data-action="open-room-yt" class="px-2.5 h-8 rounded-full bg-red-600/90 border border-[#fde68a]/60 text-[10px] font-extrabold text-white flex items-center gap-1 shadow">▶ YT</button>
+                <div class="flex items-center gap-1 bg-black/50 backdrop-blur-md rounded-full pl-1 pr-2 py-0.5 border border-white/15">
+                  <img src="${state.user.avatar}" class="w-6 h-6 rounded-full object-cover" />
+                  <span class="text-[11px] font-bold text-white">${onlineCount}</span>
+                </div>
+                ${state.floatingWindowEnabled ? `<button data-action="minimize-room" title="Floating Window" class="w-8 h-8 rounded-full bg-black/50 border border-white/20 flex items-center justify-center text-white"><i data-lucide="picture-in-picture-2" class="w-4 h-4"></i></button>` : ''}
+                <button data-action="share-room" class="w-8 h-8 rounded-full bg-black/50 border border-white/20 flex items-center justify-center text-white"><i data-lucide="share-2" class="w-4 h-4"></i></button>
+                <button data-action="open-exit-dialog" class="w-8 h-8 rounded-full bg-black/50 border border-white/20 flex items-center justify-center text-white"><i data-lucide="power" class="w-4 h-4"></i></button>
               </div>
-              <div class="min-w-0">
-                <h1 class="text-xs font-bold text-white truncate">${room.title}</h1>
-                <p class="text-[10px] text-[#fde68a]">ID: ${room.id} • ${room.micMode || 'Open Mic'} • 🪙 ${formatCoins(room.weeklyContribution || totalCoins)}</p>
-              </div>
-            </button>
-            <div class="flex items-center gap-1.5">
-              <button data-action="open-room-yt" class="px-3 h-8 rounded-full bg-gradient-to-b from-red-500 to-red-800 border border-[#fde68a]/70 text-[10px] font-extrabold text-white flex items-center gap-1 shadow-[0_0_12px_rgba(220,38,38,0.45)]">▶ YouTube</button>
-              <button data-action="open-room-rewards" class="px-2.5 h-8 rounded-full bg-gradient-to-b from-[#2b220d] to-[#120e05] border border-[#d4af37]/75 text-[10px] font-extrabold text-[#fde68a] flex items-center gap-1 shadow">🏆 10%</button>
-              ${state.floatingWindowEnabled ? `<button data-action="minimize-room" title="Floating Window" class="w-8 h-8 rounded-full bg-black/55 border border-[#d4af37]/55 flex items-center justify-center text-[#fde68a]"><i data-lucide="picture-in-picture-2" class="w-4 h-4"></i></button>` : ''}
-              <button data-action="share-room" class="w-8 h-8 rounded-full bg-black/55 border border-[#d4af37]/55 flex items-center justify-center text-[#fde68a]"><i data-lucide="share-2" class="w-4 h-4"></i></button>
-              <button data-action="open-exit-dialog" class="w-8 h-8 rounded-full bg-black/55 border border-[#d4af37]/55 flex items-center justify-center text-[#fde68a]"><i data-lucide="power" class="w-4 h-4"></i></button>
+            </div>
+            <!-- Contribution Pill -->
+            <div class="mt-2 flex items-center justify-between">
+              <button data-action="open-room-rewards" class="px-3 py-1 rounded-full bg-black/55 backdrop-blur-md border border-[#d4af37]/60 text-[11px] font-extrabold text-[#fde68a] flex items-center gap-1.5 shadow">
+                <span>👑</span> ${formatCoins(room.weeklyContribution || totalCoins)} <span class="text-white/70">›</span>
+              </button>
+              <button data-action="toggle-translate" class="px-2.5 py-1 rounded-full text-[10px] font-bold border ${state.globalTranslate ? 'bg-emerald-950/80 border-emerald-400/50 text-emerald-200' : 'bg-black/50 border-white/15 text-slate-300'}">
+                🌐 ${state.globalTranslate ? 'Translate ON' : 'Translate OFF'}
+              </button>
             </div>
           </header>
 
-          <!-- 8-Seat Mic Grid -->
-          <section class="relative z-10 px-4 py-3 grid grid-cols-4 gap-3">
+          <!-- 10-Seat (5x2) Mic Grid -->
+          <section class="relative z-10 px-3 py-2 grid ${is10 ? 'grid-cols-5 gap-2' : 'grid-cols-4 gap-3'}">
             ${room.seats.map(s => `
               <div class="flex flex-col items-center">
-              <button data-action="toggle-seat" data-idx="${s.index}" class="flex flex-col items-center">
-                <div class="relative w-14 h-14 rounded-full flex items-center justify-center transition ${s.occupiedBy ? 'p-0.5 lux-seat-occupied pulse-gold' : 'lux-seat-empty hover:border-[#fde68a]'}">
-                  ${s.occupiedBy ? `
-                    ${renderFramedAvatar(s.occupiedBy.avatar, s.occupiedBy.id === state.user.id ? state.user.equippedFrame : null, 'w-14 h-14', 'p-2')}
-                    <span class="absolute -bottom-1.5 px-2 py-0.2 rounded-full bg-black/90 border border-[#d4af37]/80 text-[9px] text-[#fde68a] font-extrabold shadow">🪙 ${s.coins}</span>
-                  ` : `
-                    <i data-lucide="mic" class="w-5 h-5 text-[#d4af37]/85"></i>
-                  `}
-                </div>
-              </button>
-              ${s.occupiedBy ? `
-                <button data-action="view-seat-profile" data-id="${s.occupiedBy.id}" data-name="${s.occupiedBy.name}" data-avatar="${s.occupiedBy.avatar}" class="text-[10px] mt-1 truncate max-w-[68px] text-[#fde68a] font-semibold underline">${s.occupiedBy.name}</button>
-              ` : `<span class="text-[10px] mt-1 text-slate-400">Seat ${s.index + 1}</span>`}</div>
+                <button data-action="toggle-seat" data-idx="${s.index}" class="flex flex-col items-center">
+                  <div class="relative ${is10 ? 'w-12 h-12' : 'w-14 h-14'} rounded-full flex items-center justify-center transition ${s.occupiedBy ? 'p-0.5 bg-gradient-to-b from-[#fde68a] to-[#b45309] shadow-[0_0_12px_rgba(245,208,97,0.5)]' : 'bg-black/35 backdrop-blur-sm border border-white/25 hover:border-[#fde68a]'}">
+                    ${s.occupiedBy ? `
+                      ${renderFramedAvatar(s.occupiedBy.avatar, s.occupiedBy.id === state.user.id ? state.user.equippedFrame : null, is10 ? 'w-11 h-11' : 'w-13 h-13', 'p-1.5')}
+                      <span class="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-sky-500 border border-white text-[8px] flex items-center justify-center text-white">🎙️</span>
+                    ` : `
+                      <span class="text-base opacity-80">${s.index === 0 ? '🔒' : '🛋️'}</span>
+                      ${s.index === 0 ? `<span class="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-sky-500 border border-white text-[8px] flex items-center justify-center text-white">🎙️</span>` : ''}
+                    `}
+                  </div>
+                </button>
+                ${s.occupiedBy ? `
+                  <button data-action="view-seat-profile" data-id="${s.occupiedBy.id}" data-name="${s.occupiedBy.name}" data-avatar="${s.occupiedBy.avatar}" class="text-[10px] mt-1 truncate max-w-[58px] text-[#fde68a] font-semibold">${s.occupiedBy.name}</button>
+                ` : `<span class="text-[10px] mt-1 text-white/85 font-semibold">${s.index + 1}</span>`}
+              </div>
             `).join('')}
           </section>
 
           ${room.youtubeVideoId ? `
-            <div class="relative z-10 px-4 mb-2">
+            <div class="relative z-10 px-3 mb-2">
               <div class="rounded-2xl overflow-hidden border border-red-500/50 bg-black/85 shadow-xl">
-                <div class="px-3 py-1.5 flex items-center justify-between bg-red-950/60 border-b border-white/10">
-                  <span class="text-[10px] font-bold text-red-200 flex items-center gap-1.5">🎬 Room YouTube Player</span>
+                <div class="px-3 py-1 flex items-center justify-between bg-red-950/60 border-b border-white/10">
+                  <span class="text-[10px] font-bold text-red-200">🎬 Room YouTube Player</span>
                   <div class="flex items-center gap-2">
                     <button data-action="open-room-yt" class="text-[10px] text-[#fde68a] font-semibold">Change</button>
                     <button data-action="close-room-yt" class="text-[10px] text-slate-300 font-bold">✕</button>
@@ -2935,87 +2953,75 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
             </div>
           ` : ''}
 
-          <!-- Room Rocket Lv.1-5 Progress Bar -->
+          <!-- Compact Rocket Lv.1-5 Progress Bar -->
           ${(() => {
             const rLvl = Math.min(5, Math.max(1, room.rocketLevel || 1));
             const rObj = ROCKET_LEVELS.find(x => x.level === rLvl) || ROCKET_LEVELS[0];
             const rCoins = room.rocketCoins || 0;
             const pct = Math.min(100, Math.round((rCoins / rObj.req) * 100));
             return `
-              <div class="relative z-10 px-4 mb-2">
-                <div class="rounded-2xl border border-[#d4af37]/50 bg-black/70 backdrop-blur-md px-3 py-2 flex items-center justify-between gap-3">
+              <div class="relative z-10 px-3 mb-1.5">
+                <div class="rounded-xl border border-[#d4af37]/45 bg-black/55 backdrop-blur-md px-3 py-1.5 flex items-center justify-between gap-2">
                   <div class="flex items-center gap-2 min-w-0 flex-1">
-                    <span class="text-xl">🚀</span>
+                    <span class="text-base">🚀</span>
                     <div class="min-w-0 flex-1">
                       <div class="flex items-center justify-between text-[10px] font-bold">
                         <span class="text-[#fde68a]">Rocket Lv.${rLvl}/5 • ${rObj.title}</span>
                         <span class="text-slate-300">${formatCoins(rCoins)} / ${formatCoins(rObj.req)}</span>
                       </div>
-                      <div class="w-full h-1.5 rounded-full bg-white/10 mt-1 overflow-hidden">
+                      <div class="w-full h-1 rounded-full bg-white/15 mt-0.5 overflow-hidden">
                         <div class="h-full bg-gradient-to-r from-amber-400 via-orange-500 to-red-500 transition-all" style="width:${pct}%"></div>
                       </div>
                     </div>
                   </div>
-                  <div class="text-right shrink-0">
-                    <p class="text-[9px] text-emerald-300 font-bold">💥 +${formatCoins(rObj.reward)}</p>
-                    <p class="text-[8px] text-slate-400">Gift to Explode</p>
-                  </div>
+                  <span class="text-[9px] text-emerald-300 font-bold shrink-0">💥 +${formatCoins(rObj.reward)}</span>
                 </div>
               </div>
             `;
           })()}
 
-          <!-- In-Room Game Banner Widget -->
-          <div class="relative z-10 px-4 mb-2">
-            <button data-action="open-room-games" class="w-full rounded-2xl overflow-hidden border-2 border-[#d4af37]/75 bg-gradient-to-r from-[#1a1409]/95 via-[#0f1018]/90 to-[#1a1409]/95 backdrop-blur-md flex items-center justify-between p-2 pr-3 shadow-[0_6px_22px_rgba(212,175,55,0.25)] shimmer-sweep">
-              <div class="flex items-center gap-2.5">
-                <img src="${ASSETS.pinataHeader}" alt="Pinata Wins" class="w-12 h-9 rounded-xl object-cover border border-[#d4af37]/60" />
-                <div class="text-left">
-                  <p class="text-[11px] font-extrabold text-[#fde68a] tracking-wide flex items-center gap-1">🪅 PINATA WINS <span class="px-1.5 py-0.2 rounded bg-pink-600 text-white text-[8px]">HOT</span></p>
-                  <p class="text-[9px] text-slate-300">Multipliers up to x100 • Win up to 5000x</p>
-                </div>
-              </div>
-              <span class="px-2.5 py-1 rounded-full gold-btn text-[10px] font-bold">Play</span>
-            </button>
-          </div>
-
           <!-- Floating Gift Stage -->
-          <div id="gift-stage" class="relative z-20 pointer-events-none h-16 flex items-center justify-center"></div>
+          <div id="gift-stage" class="relative z-20 pointer-events-none h-10 flex items-center justify-center"></div>
 
-          <!-- Room Chat Feed -->
-          <section class="relative z-10 flex-1 px-4 flex flex-col justify-end min-h-[180px] max-h-[260px]">
-            <div class="flex items-center justify-between mb-2">
-              <div class="flex gap-2 text-xs">
-              ${['All', 'Chat', 'Gift', 'Notice'].map(tab => `
-                <button data-action="room-chat-tab" data-val="${tab}" class="px-2.5 py-0.5 rounded-full ${state.roomChatTab === tab ? 'bg-[#d4af37]/25 text-[#fde68a] font-bold border border-[#d4af37]/40' : 'text-slate-400'}">${tab}</button>
-              `).join('')}
+          <!-- Chat Feed + Right-Side Floating Action Stack (24667.jpg layout) -->
+          <section class="relative z-10 flex-1 px-3 pb-2 flex items-end justify-between gap-2 min-h-[180px]">
+            <div class="flex-1 min-w-0 flex flex-col justify-end">
+              <!-- All | Message | Gift | Inform Tabs -->
+              <div class="flex gap-1.5 text-[11px] mb-2">
+                ${['All', 'Message', 'Gift', 'Inform'].map(tab => `
+                  <button data-action="room-chat-tab" data-val="${tab}" class="px-3 py-1 rounded-full backdrop-blur-md ${state.roomChatTab === tab ? 'bg-white/30 text-white font-bold border border-white/40' : 'bg-black/40 text-white/75'}">${tab}</button>
+                `).join('')}
               </div>
-              <button data-action="toggle-translate" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${state.globalTranslate ? 'bg-emerald-950/80 border-emerald-400/50 text-emerald-200' : 'bg-black/50 border-white/15 text-slate-400'}">
-                🌐 ${state.globalTranslate ? 'Auto-Translate ON' : 'Translate OFF'}
-              </button>
+              <div class="overflow-y-auto no-scrollbar space-y-1.5 pr-1 max-h-48">
+                ${msgs.map(m => `
+                  <div class="px-3 py-1.5 rounded-2xl bg-black/50 backdrop-blur-md text-[11px] leading-snug ${m.type === 'notice' ? 'text-[#fde68a]' : m.type === 'gift' ? 'text-amber-200' : 'text-white'}">
+                    ${m.sender ? `<span class="font-bold text-[#fde68a]">${m.flag || state.user.flag} ${m.sender} </span>` : ''}${m.text}
+                  </div>
+                `).join('')}
+              </div>
             </div>
-            <div class="overflow-y-auto no-scrollbar space-y-1.5 pr-1 max-h-44">
-              ${msgs.map(m => `
-                <div class="px-3 py-1.5 rounded-xl bg-black/60 backdrop-blur-md border text-[11px] leading-snug ${m.type === 'notice' ? 'text-[#fde68a] border-[#d4af37]/40' : m.type === 'gift' ? 'text-amber-200 border-amber-400/45' : 'text-slate-100 border-[#d4af37]/20'}">
-                  ${m.sender ? `<span class="font-bold text-[#f5d061]">${m.flag || state.user.flag} ${m.sender}: </span>` : ''}${m.text}${m.type === 'chat' && state.globalTranslate ? ` <span class="text-[9px] text-emerald-300/80 ml-1">[🌐 ${state.user.preferredLang || 'English'}]</span>` : ''}
-                </div>
-              `).join('')}
+
+            <!-- Right-Side Vertical Floating Buttons -->
+            <div class="flex flex-col items-center gap-2.5 shrink-0 pb-1">
+              <button data-action="open-room-rewards" class="w-11 h-11 rounded-full bg-black/55 border-2 border-[#fde68a]/80 flex flex-col items-center justify-center shadow-lg" title="Invite & Weekly Reward">
+                <span class="text-base leading-none">🏆</span>
+                <span class="text-[7px] font-extrabold text-[#fde68a] mt-0.5">REWARD</span>
+              </button>
+              <button data-action="open-red-pocket-modal" class="w-11 h-11 rounded-full bg-gradient-to-b from-red-600 to-red-900 border-2 border-[#fde68a] flex items-center justify-center text-xl shadow-lg" title="Send Red Pocket">🧧</button>
+              <button data-action="open-room-games" class="w-11 h-11 rounded-full bg-black/55 border-2 border-white/40 flex items-center justify-center text-xl shadow-lg" title="Room Games">🎮</button>
+              <button data-action="toggle-gift-drawer" class="w-11 h-11 rounded-full gold-btn border-2 border-[#fff3c4] flex items-center justify-center text-xl shadow-xl" title="Send Gift">🎁</button>
             </div>
           </section>
 
-          <!-- Bottom Room Controls -->
-          <footer class="relative z-10 px-4 py-3 bg-black/80 backdrop-blur-md border-t border-[#d4af37]/25 flex items-center gap-2">
-            <form id="room-chat-form" class="flex-1 flex gap-2">
-              <input id="room-chat-input" type="text" placeholder="Say something..." class="flex-1 px-3.5 py-2 rounded-full bg-black/60 border border-[#d4af37]/35 text-xs text-white focus:outline-none focus:border-[#fde68a]" />
-              <button type="submit" class="px-4 py-2 rounded-full gold-btn text-xs font-extrabold">Send</button>
+          <!-- Bottom Room Controls (24667.jpg layout) -->
+          <footer class="relative z-10 px-3 py-2.5 bg-black/55 backdrop-blur-md border-t border-white/10 flex items-center gap-2">
+            <form id="room-chat-form" class="flex-1 flex items-center gap-1.5">
+              <input id="room-chat-input" type="text" placeholder="Say Hi to..." class="w-full px-3.5 py-2 rounded-full bg-black/50 border border-white/20 text-xs text-white placeholder-white/70 focus:outline-none focus:border-[#fde68a]" />
             </form>
-            <button data-action="open-red-pocket-modal" class="w-10 h-10 rounded-full bg-gradient-to-b from-red-600 to-red-900 border-2 border-[#fde68a] text-lg flex items-center justify-center shrink-0 shadow" title="Send Red Pocket">🧧</button>
-            <button data-action="open-room-games" class="w-10 h-10 rounded-full bg-gradient-to-b from-purple-600 to-indigo-950 border-2 border-[#d4af37]/80 text-[#fde68a] flex items-center justify-center shrink-0 shadow" title="Room Games">
-              <i data-lucide="gamepad-2" class="w-5 h-5"></i>
-            </button>
-            <button data-action="toggle-gift-drawer" class="w-10 h-10 rounded-full gold-btn border border-[#fff3c4] flex items-center justify-center shrink-0 shadow-lg">
-              <i data-lucide="gift" class="w-5 h-5"></i>
-            </button>
+            <button data-action="quick-room-hi" class="w-9 h-9 rounded-full bg-emerald-800/80 border-2 border-[#fde68a]/80 flex items-center justify-center text-base shrink-0" title="Quick Hi">😊</button>
+            <button data-action="toggle-room-mute" class="w-9 h-9 rounded-full ${state.roomMuted ? 'bg-red-800/80' : 'bg-emerald-800/80'} border-2 border-[#fde68a]/80 flex items-center justify-center text-base shrink-0" title="Toggle Sound">${state.roomMuted ? '🔇' : '🔊'}</button>
+            <button data-action="focus-room-chat" class="w-9 h-9 rounded-full bg-emerald-800/80 border-2 border-[#fde68a]/80 flex items-center justify-center text-base shrink-0" title="Chat">💬</button>
+            <button data-action="click-room-cover" class="w-9 h-9 rounded-full bg-emerald-800/80 border-2 border-[#fde68a]/80 flex items-center justify-center text-base shrink-0" title="Room Settings / Info">⊞</button>
           </footer>
         </div>
       `;
@@ -4315,6 +4321,22 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
             render();
           }
           else if (action === 'room-chat-tab') { state.roomChatTab = el.dataset.val; render(); }
+          else if (action === 'quick-room-hi') {
+            const rm = state.rooms.find(r => r.id === state.activeRoomId);
+            if (rm) {
+              rm.messages.push({ type: 'chat', sender: state.user.name, flag: state.user.flag, text: 'Hi everyone! 👋' });
+              saveState(); render();
+            }
+          }
+          else if (action === 'toggle-room-mute') {
+            state.roomMuted = !state.roomMuted;
+            render();
+            showToast(state.roomMuted ? 'Room audio muted' : 'Room audio unmuted');
+          }
+          else if (action === 'focus-room-chat') {
+            const inp = document.getElementById('room-chat-input');
+            if (inp) inp.focus();
+          }
           else if (action === 'toggle-gift-drawer') { state.showGiftDrawer = !state.showGiftDrawer; render(); }
           else if (action === 'set-mult') { state.giftMultiplier = Number(el.dataset.val); render(); }
           else if (action === 'send-gift') {
@@ -4878,7 +4900,7 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
             category: 'Hot',
             isMine: true,
             hostName: state.user.name,
-            seats: Array.from({ length: 8 }, (_, i) => ({
+            seats: Array.from({ length: 10 }, (_, i) => ({
               index: i,
               occupiedBy: i === 0 ? { id: state.user.id, name: state.user.name, avatar: state.user.avatar } : null,
               locked: false,
