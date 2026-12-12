@@ -280,6 +280,9 @@
           globalRedPockets: state.globalRedPockets,
           inboxMessages: state.inboxMessages,
           firebaseConfig: state.firebaseConfig,
+          agencyMembers: state.agencyMembers,
+          agencyLedger: state.agencyLedger,
+          aiSupportMessages: state.aiSupportMessages,
           floatingWindowEnabled: state.floatingWindowEnabled,
           notificationsEnabled: state.notificationsEnabled,
           rooms: state.rooms,
@@ -526,6 +529,44 @@
       rocketExplosionBanner: null,
       roomMuted: false,
       showRocketModal: false,
+      pendingAgencyInvite: null,
+      agencyMembers: saved?.agencyMembers || [],
+      agencyLedger: saved?.agencyLedger || [],
+      showAiSupportModal: false,
+      hoBetIndex: 1,
+      hoGrid: [
+        ['10','PUFFER','PUFFER','OCTOPUS','MONSTER'],
+        ['10','PUFFER','PUFFER','OCTOPUS','MONSTER'],
+        ['10','PUFFER','PUFFER','OCTOPUS','MONSTER']
+      ],
+      hoWin: 0,
+      hoWinCells: [],
+      hoSpinning: false,
+      hoTurbo: false,
+      hoAuto: false,
+      hoSound: true,
+      hoShowRules: false,
+      hoShowHistory: false,
+      hoHistory: [],
+      jhBetIndex: 4,
+      jhJackpot: 2076454650,
+      jhGrid: [
+        ['10','CROC','CROC','RHINO','ELEPHANT'],
+        ['10','CROC','CROC','RHINO','ELEPHANT'],
+        ['10','CROC','CROC','RHINO','ELEPHANT']
+      ],
+      jhWin: 0,
+      jhWinCells: [],
+      jhSpinning: false,
+      jhTurbo: false,
+      jhAuto: false,
+      jhSound: true,
+      jhShowRules: false,
+      jhShowHistory: false,
+      jhHistory: [],
+      aiSupportMessages: saved?.aiSupportMessages || [
+        { sender: 'ai', text: 'Hello! I am LUX AI Customer Service 🤖. Ask me about QR Top-Up, 18% Agency Host Invites, Diamond Withdrawals ($10 Min), Red Pockets, Rocket Lv.1–5, or 21+ Account Safety!', time: 'Now' }
+      ],
       firebaseConfig: (saved?.firebaseConfig && saved.firebaseConfig.databaseURL) ? saved.firebaseConfig : { databaseURL: 'https://luxvoice-77903-default-rtdb.firebaseio.com', enabled: true },
       showLiveSyncModal: false,
       syncStatus: (saved?.firebaseConfig?.enabled && saved?.firebaseConfig?.databaseURL) ? 'connected' : 'local',
@@ -664,6 +705,17 @@
         }
         if (inv) state.pendingInviteCode = inv.trim();
         if (rm) state.pendingRoomId = rm.trim();
+        const agId = params.get('agency_invite');
+        const agName = params.get('agency_name') || 'LUX Official Agency';
+        if (agId) {
+          state.pendingAgencyInvite = { agencyId: agId.trim(), agencyName: agName.trim() };
+          if (state.isLoggedIn && state.user && state.user.id !== agId.trim()) {
+            state.user.role = 'Host';
+            state.user.agencyId = agId.trim();
+            state.user.agencyName = agName.trim();
+            state.user.approved = true;
+          }
+        }
         if (state.isLoggedIn && state.ageVerified21 && state.pendingRoomId) {
           const found = state.rooms.find(r => r.id.toLowerCase() === state.pendingRoomId.toLowerCase());
           if (found) state.activeRoomId = found.id;
@@ -925,10 +977,6 @@
       if (pushRemote) pushFirebaseNode(`lux_inbox/${item.id}`, item);
       saveState();
       render();
-    if (state.firebaseConfig?.enabled && getCleanDbUrl()) pullLiveSync();
-    setInterval(() => {
-      if (state.isLoggedIn && state.firebaseConfig?.enabled && getCleanDbUrl()) pullLiveSync();
-    }, 3000);
     }
 
     function renderGlobalBanners() {
@@ -980,6 +1028,58 @@
       return html;
     }
 
+    function joinAgencyDirectly(agencyId, agencyName) {
+      if (!agencyId || agencyId === state.user.id) {
+        showToast('You cannot join your own agency as a host.', 'error');
+        return;
+      }
+      state.user.role = 'Host';
+      state.user.agencyId = agencyId;
+      state.user.agencyName = agencyName || 'LUX Official Agency';
+      state.user.approved = true;
+      const existing = (state.agencyMembers || []).find(m => m.hostId === state.user.id);
+      if (!existing) {
+        state.agencyMembers.unshift({
+          hostId: state.user.id,
+          hostName: state.user.name,
+          agencyId,
+          agencyName: state.user.agencyName,
+          totalTarget: state.user.target || 0,
+          agencyEarned18: 0,
+          joinedAt: new Date().toLocaleDateString()
+        });
+      } else {
+        existing.agencyId = agencyId;
+        existing.agencyName = state.user.agencyName;
+      }
+      pushFirebaseNode(`lux_agency_members/${state.user.id}`, {
+        hostId: state.user.id, hostName: state.user.name, agencyId, agencyName: state.user.agencyName, joinedAt: Date.now()
+      });
+      saveState();
+      render();
+      showToast(`🎉 You are now a Host under ${state.user.agencyName}! (18% automated agency cut active)`);
+    }
+
+    function generateAiSupportReply(qRaw) {
+      const q = (qRaw || '').toLowerCase();
+      if (q.includes('agency') || q.includes('host') || q.includes('18%') || q.includes('invite')) {
+        return '🏛️ Agency System: Share your Host Invite Link from Me → Agency 18% Fixed Commission. Any user who clicks your link immediately becomes a Host under your Agency, and 18% of all their gift Target is automatically cut and credited to your Agency Owner Diamonds!';
+      }
+      if (q.includes('qr') || q.includes('top up') || q.includes('coin') || q.includes('buy') || q.includes('seller')) {
+        return '💳 QR Top-Up: $1.00 = 1,000,000 Coins via InstaPay QR only. Upload your receipt & reference number; Admin/CEO approves it before coins credit. Coin Seller applications require a $300.00 minimum QR top-up.';
+      }
+      if (q.includes('withdraw') || q.includes('diamond') || q.includes('cash')) {
+        return '💎 Withdrawals: Minimum withdrawal is $10.00 USD (20,000,000 Diamonds). Open Me → Diamonds & Withdraw to submit your payout request.';
+      }
+      if (q.includes('red pocket') || q.includes('rocket') || q.includes('gift') || q.includes('rtp')) {
+        return '🧧🚀 Room Features: Send Red Pockets in rooms (floating banner visible across all rooms & countries) or via Inbox. Gifts charge the Room Rocket (Lv.1–5) for bonus coin explosions! Lucky Gifts & Games run at 25% RTP.';
+      }
+      if (q.includes('21') || q.includes('pin') || q.includes('safety') || q.includes('account') || q.includes('sync') || q.includes('message')) {
+        return '🛡️ Safety & Sync: LUX VOICE CHAT ROOM is strictly 21+ only and limited to 2 accounts per device/IP with PIN protection. Live multi-user messaging is synced via Firebase Realtime Database.';
+      }
+      return '🤖 LUX AI Support: I can help with QR Top-Ups ($1 = 1M Coins), Agency Host Invite Links (18% automated cut), Diamond Withdrawals ($10 Min), Red Pockets, Rocket Lv.1–5, and 21+ Account Safety. Tap a quick topic or ask your question!';
+    }
+
     // ==================== RENDER ENGINE ====================
     function render() {
       const root = document.getElementById('app');
@@ -1006,6 +1106,18 @@
         root.innerHTML = renderPinataGame();
         bindEvents();
         bindPinataEvents();
+        lucide.createIcons();
+        return;
+      }
+      if (state.activeGame === 'huntocean') {
+        root.innerHTML = renderHuntOceanGame();
+        bindEvents();
+        lucide.createIcons();
+        return;
+      }
+      if (state.activeGame === 'junglehunt') {
+        root.innerHTML = renderJungleHuntGame();
+        bindEvents();
         lucide.createIcons();
         return;
       }
@@ -1754,6 +1866,61 @@
                 </div>
                 <button data-action="open-subpage" data-page="position" class="w-full py-2.5 rounded-xl gold-btn text-xs font-bold">Open Position Hierarchy</button>
               </div>
+
+              <!-- Host Invite Link & Automated 18% Agency System -->
+              <div class="luxury-card rounded-2xl p-4 space-y-3 border border-emerald-400/40">
+                <div class="flex items-center justify-between">
+                  <h3 class="font-royal text-xs font-bold text-emerald-300 uppercase">🔗 Agency Host Invite Link</h3>
+                  <span class="px-2 py-0.5 rounded-full bg-emerald-950 text-emerald-300 text-[9px] font-bold">Auto 18% Cut</span>
+                </div>
+                <p class="text-[11px] text-slate-300 leading-relaxed">
+                  Share this link to recruit Hosts. Anyone who opens it becomes a <strong>Host directly under your Agency</strong>, and <strong>18%</strong> of their gift target is automatically credited to you.
+                </p>
+                ${(() => {
+                  const base = (window.location.href || '').split('?')[0].split('#')[0];
+                  const agLink = `${base}?agency_invite=${encodeURIComponent(state.user.id)}&agency_name=${encodeURIComponent(state.user.name + ' Agency')}`;
+                  return `
+                    <div class="p-2.5 rounded-xl bg-black/60 border border-[#d4af37]/30 text-[10px] text-[#fde68a] break-all font-mono">${agLink}</div>
+                    <div class="grid grid-cols-2 gap-2">
+                      <button data-action="copy-agency-link" data-link="${agLink}" class="py-2 rounded-xl gold-btn text-[11px] font-extrabold">📋 Copy Host Link</button>
+                      <button data-action="test-agency-join" class="py-2 rounded-xl bg-emerald-900/70 border border-emerald-400/50 text-[11px] font-bold text-emerald-200">⚡ Preview Join</button>
+                    </div>
+                  `;
+                })()}
+                ${state.user.agencyId ? `
+                  <div class="p-2.5 rounded-xl bg-purple-950/50 border border-purple-400/40 text-[11px] text-purple-200">
+                    🎙️ Your Status: <strong>${state.user.role}</strong> under <strong>${state.user.agencyName || state.user.agencyId}</strong> (18% automated cut active)
+                  </div>
+                ` : ''}
+              </div>
+
+              <!-- Agency Hosts Roster & Automated 18% Payouts -->
+              <div class="luxury-card rounded-2xl p-4 space-y-2.5">
+                <h3 class="font-royal text-xs font-bold gold-text uppercase">👥 My Agency Hosts (${(state.agencyMembers || []).filter(m => m.agencyId === state.user.id).length})</h3>
+                ${(state.agencyMembers || []).filter(m => m.agencyId === state.user.id).length === 0 ? `
+                  <p class="text-[11px] text-slate-400">No hosts joined under your link yet. Share your Host Invite Link above!</p>
+                ` : (state.agencyMembers || []).filter(m => m.agencyId === state.user.id).map(m => `
+                  <div class="p-2.5 rounded-xl bg-black/50 border border-white/10 flex items-center justify-between text-xs">
+                    <div>
+                      <p class="font-bold text-white">${m.hostName} <span class="text-[10px] text-[#d4af37]">(${m.hostId})</span></p>
+                      <p class="text-[10px] text-slate-400">Joined ${m.joinedAt} • Host Target: ${formatCoins(m.totalTarget || 0)}</p>
+                    </div>
+                    <span class="px-2 py-1 rounded-lg bg-emerald-950/70 border border-emerald-400/40 text-[10px] font-bold text-emerald-300">+💎 ${formatCoins(m.agencyEarned18 || 0)}</span>
+                  </div>
+                `).join('')}
+              </div>
+
+              ${(state.agencyLedger || []).length > 0 ? `
+                <div class="luxury-card rounded-2xl p-4 space-y-2">
+                  <h3 class="font-royal text-xs font-bold gold-text uppercase">📜 Automated 18% Agency Payout Log</h3>
+                  ${state.agencyLedger.slice(0, 8).map(l => `
+                    <div class="p-2 rounded-xl bg-black/45 border border-white/10 flex items-center justify-between text-[10px]">
+                      <span class="text-slate-300">${l.hostName} gift → ${l.agencyName}</span>
+                      <span class="text-emerald-300 font-bold">+💎 ${Number(l.cut18).toLocaleString()} (18%)</span>
+                    </div>
+                  `).join('')}
+                </div>
+              ` : ''}
             </div>
           </main>
         `;
@@ -2553,6 +2720,26 @@
               <span class="px-2 py-0.5 rounded-full bg-pink-600 text-[9px] font-extrabold text-white">25% RTP</span>
             </div>
             <div class="space-y-2.5">
+              <div class="luxury-card rounded-2xl p-4 flex items-center justify-between gap-3 border border-amber-400/50 bg-gradient-to-r from-[#2c1b0e]/90 via-[#14331b]/80 to-[#2c1b0e]/90">
+                <div class="flex items-center gap-3">
+                  <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-600 via-green-800 to-amber-700 flex items-center justify-center text-2xl border border-[#fde68a]/70 shadow-lg">🦁</div>
+                  <div>
+                    <h3 class="text-sm font-extrabold text-[#fde68a]">JUNGLE HUNT (Jackpot)</h3>
+                    <p class="text-[11px] text-emerald-200">5×3 Jungle Slot • 15 Paylines • 25% RTP</p>
+                  </div>
+                </div>
+                <button data-action="launch-junglehunt" class="px-4 py-2 rounded-full gold-btn text-xs font-extrabold shrink-0">Play</button>
+              </div>
+              <div class="luxury-card rounded-2xl p-4 flex items-center justify-between gap-3 border border-cyan-400/50 bg-gradient-to-r from-[#041e42]/90 via-[#0a3d62]/80 to-[#1e1b4b]/90">
+                <div class="flex items-center gap-3">
+                  <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-cyan-500 via-blue-700 to-purple-700 flex items-center justify-center text-2xl border border-[#fde68a]/70 shadow-lg">🐙</div>
+                  <div>
+                    <h3 class="text-sm font-extrabold text-[#fde68a]">HUNT OCEAN (Treasures)</h3>
+                    <p class="text-[11px] text-cyan-200">5×3 Ocean Slot • 12 Paylines • 25% RTP</p>
+                  </div>
+                </div>
+                <button data-action="launch-huntocean" class="px-4 py-2 rounded-full gold-btn text-xs font-extrabold shrink-0">Play</button>
+              </div>
               <div class="luxury-card rounded-2xl p-4 flex items-center justify-between gap-3 border border-[#d4af37]/45">
                 <div class="flex items-center gap-3">
                   <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-700 via-indigo-800 to-amber-500 flex items-center justify-center text-2xl border border-[#fde68a]/60 shadow-lg">⚔️</div>
@@ -2659,6 +2846,17 @@
               <button data-action="pull-sync-now" class="underline font-bold">Refresh</button>
             </div>
           `}
+
+          <button data-action="open-ai-support" class="w-full text-left rounded-2xl p-3.5 bg-gradient-to-r from-[#1e1607] via-[#121524] to-[#1e1607] border border-[#d4af37]/60 flex items-center justify-between gap-3 shadow-lg">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-11 h-11 rounded-full gold-btn flex items-center justify-center text-xl shrink-0">🤖</div>
+              <div class="min-w-0">
+                <p class="text-xs font-extrabold text-[#fde68a] flex items-center gap-1.5">LUX AI Customer Service <span class="px-1.5 py-0.2 rounded bg-emerald-600 text-white text-[8px]">24/7 AI</span></p>
+                <p class="text-[10px] text-slate-300 truncate">Instant help with QR Top-Up, 18% Agency, Withdrawals & Rules</p>
+              </div>
+            </div>
+            <span class="px-2.5 py-1 rounded-full gold-btn text-[10px] font-bold shrink-0">Chat</span>
+          </button>
 
           <form id="inbox-quick-msg-form" class="luxury-card rounded-2xl p-3 space-y-2">
             <div class="flex items-center gap-2">
@@ -3191,10 +3389,11 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
                 </div>
               </div>
 
-              <!-- Separated Gift Category Tabs -->
-              <div class="grid grid-cols-2 gap-2 mb-3">
-                <button data-action="set-gift-tab" data-tab="normal" class="py-2 rounded-xl text-xs font-extrabold transition ${state.giftTab === 'normal' ? 'gold-btn' : 'bg-white/10 text-slate-300'}">🎁 Normal Gifts (100%)</button>
-                <button data-action="set-gift-tab" data-tab="lucky" class="py-2 rounded-xl text-xs font-extrabold transition ${state.giftTab === 'lucky' ? 'bg-emerald-500 text-black' : 'bg-white/10 text-emerald-200'}">🍀 Lucky Gifts (25% RTP)</button>
+              <!-- Separated Gift Category Tabs + Game Section -->
+              <div class="grid grid-cols-3 gap-1.5 mb-3">
+                <button data-action="set-gift-tab" data-tab="normal" class="py-2 rounded-xl text-[11px] font-extrabold transition ${state.giftTab === 'normal' ? 'gold-btn' : 'bg-white/10 text-slate-300'}">🎁 Normal</button>
+                <button data-action="set-gift-tab" data-tab="lucky" class="py-2 rounded-xl text-[11px] font-extrabold transition ${state.giftTab === 'lucky' ? 'bg-emerald-500 text-black' : 'bg-white/10 text-emerald-200'}">🍀 Lucky</button>
+                <button data-action="set-gift-tab" data-tab="games" class="py-2 rounded-xl text-[11px] font-extrabold transition ${state.giftTab === 'games' ? 'bg-cyan-500 text-black' : 'bg-white/10 text-cyan-200'}">🎮 Games</button>
               </div>
 
               ${state.giftTab === 'lucky' ? `
@@ -3226,7 +3425,40 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
               `}
 
               <div class="max-h-72 overflow-y-auto no-scrollbar space-y-3">
-                ${state.giftTab === 'lucky' ? `
+                ${state.giftTab === 'games' ? `
+                  <div class="space-y-2 pb-2">
+                    <button data-action="launch-junglehunt" class="w-full p-3 rounded-2xl bg-gradient-to-r from-[#2c1b0e] via-[#14331b] to-[#2c1b0e] border-2 border-emerald-400/70 flex items-center justify-between text-left shadow-lg">
+                      <div class="flex items-center gap-3">
+                        <div class="w-11 h-11 rounded-xl bg-emerald-500/20 border border-[#fde68a] flex items-center justify-center text-2xl">🦁</div>
+                        <div>
+                          <p class="text-xs font-extrabold text-[#fde68a]">JUNGLE HUNT • Jackpot</p>
+                          <p class="text-[10px] text-emerald-200">5×3 Slot • 15 Paylines • 25% RTP</p>
+                        </div>
+                      </div>
+                      <span class="px-3 py-1.5 rounded-full gold-btn text-[11px] font-extrabold">Play</span>
+                    </button>
+                    <button data-action="launch-huntocean" class="w-full p-3 rounded-2xl bg-gradient-to-r from-[#041e42] via-[#0a3d62] to-[#1e1b4b] border-2 border-cyan-400/70 flex items-center justify-between text-left shadow-lg">
+                      <div class="flex items-center gap-3">
+                        <div class="w-11 h-11 rounded-xl bg-cyan-500/20 border border-[#fde68a] flex items-center justify-center text-2xl">🐙</div>
+                        <div>
+                          <p class="text-xs font-extrabold text-[#fde68a]">HUNT OCEAN • Treasures</p>
+                          <p class="text-[10px] text-cyan-200">5×3 Slot • 12 Paylines • 25% RTP</p>
+                        </div>
+                      </div>
+                      <span class="px-3 py-1.5 rounded-full gold-btn text-[11px] font-extrabold">Play</span>
+                    </button>
+                    <button data-action="launch-pinata" class="w-full p-3 rounded-2xl bg-gradient-to-r from-[#2a1521] to-[#140c12] border border-[#d4af37]/50 flex items-center justify-between text-left">
+                      <div class="flex items-center gap-3">
+                        <div class="w-11 h-11 rounded-xl bg-pink-500/20 border border-[#d4af37]/60 flex items-center justify-center text-2xl">🪅</div>
+                        <div>
+                          <p class="text-xs font-extrabold text-white">Piñata Wins</p>
+                          <p class="text-[10px] text-slate-300">Gold Framed Slot • 25% RTP</p>
+                        </div>
+                      </div>
+                      <span class="px-3 py-1.5 rounded-full bg-white/10 border border-[#d4af37]/40 text-[#fde68a] text-[11px] font-bold">Play</span>
+                    </button>
+                  </div>
+                ` : state.giftTab === 'lucky' ? `
                   <div class="grid grid-cols-2 gap-2">
                     ${GIFTS.filter(g => g.lucky).map(g => `
                       <button data-action="send-gift" data-id="${g.id}" class="p-3 rounded-2xl bg-gradient-to-b from-emerald-950/85 to-black/75 border ${state.luckySelectedId === g.id ? 'border-emerald-300 ring-1 ring-emerald-300' : 'border-emerald-400/35'} text-center transition active:scale-95">
@@ -3326,6 +3558,16 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
                 </div>
               </div>
               <div class="grid grid-cols-2 gap-2.5">
+                <button data-action="launch-junglehunt" class="p-3 rounded-2xl bg-gradient-to-br from-[#2c1b0e] to-[#14331b] border-2 border-emerald-400/70 text-left hover:border-[#fde68a]">
+                  <div class="text-xl mb-1">🦁</div>
+                  <p class="text-xs font-extrabold text-[#fde68a]">Jungle Hunt</p>
+                  <p class="text-[10px] text-emerald-200">15 Paylines • 25% RTP</p>
+                </button>
+                <button data-action="launch-huntocean" class="p-3 rounded-2xl bg-gradient-to-br from-[#041e42] to-[#1e1b4b] border-2 border-cyan-400/70 text-left hover:border-[#fde68a]">
+                  <div class="text-xl mb-1">🐙</div>
+                  <p class="text-xs font-extrabold text-[#fde68a]">Hunt Ocean</p>
+                  <p class="text-[10px] text-cyan-200">12 Paylines • 25% RTP</p>
+                </button>
                 <button data-action="launch-pinata" class="p-3 rounded-2xl bg-white/5 border border-white/10 text-left hover:border-[#d4af37]/50">
                   <div class="text-xl mb-1">🪅</div>
                   <p class="text-xs font-bold text-white">Piñata Wins</p>
@@ -3590,6 +3832,43 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
         `;
       }
 
+      if (state.showAiSupportModal) {
+        html += `
+          <div class="fixed inset-0 z-50 bg-black/85 flex items-end sm:items-center justify-center p-4">
+            <div class="luxury-card w-full max-w-[400px] rounded-3xl p-4 border-2 border-[#d4af37]/70 flex flex-col max-h-[80vh]">
+              <div class="flex items-center justify-between pb-3 border-b border-white/10">
+                <div class="flex items-center gap-2.5">
+                  <div class="w-9 h-9 rounded-full gold-btn flex items-center justify-center text-lg">🤖</div>
+                  <div>
+                    <h3 class="font-royal text-sm font-bold text-[#fde68a]">LUX AI Customer Service</h3>
+                    <p class="text-[10px] text-emerald-300">● Online 24/7 • Instant Concierge</p>
+                  </div>
+                </div>
+                <button data-action="close-modals" class="w-7 h-7 rounded-full bg-white/10 text-white text-xs">✕</button>
+              </div>
+              <div class="flex gap-1.5 flex-wrap py-2.5 border-b border-white/10">
+                ${['QR Top-Up', '18% Agency Host Link', 'Withdraw ($10 Min)', 'Red Pocket & Rocket', '21+ Safety'].map(q => `
+                  <button data-action="ai-quick-q" data-q="${q}" class="px-2.5 py-1 rounded-full bg-white/10 border border-[#d4af37]/30 text-[10px] text-[#fde68a] font-semibold">${q}</button>
+                `).join('')}
+              </div>
+              <div class="flex-1 overflow-y-auto no-scrollbar space-y-2 py-3 min-h-[180px] max-h-[300px]">
+                ${(state.aiSupportMessages || []).map(m => `
+                  <div class="flex ${m.sender === 'user' ? 'justify-end' : 'justify-start'}">
+                    <div class="max-w-[85%] px-3 py-2 rounded-2xl text-[11px] leading-relaxed ${m.sender === 'user' ? 'gold-btn font-semibold' : 'bg-black/60 border border-[#d4af37]/30 text-slate-100'}">
+                      ${m.text}
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+              <form id="ai-support-form" class="pt-2 border-t border-white/10 flex gap-2">
+                <input id="ai-support-input" type="text" placeholder="Ask AI Customer Service..." class="flex-1 px-3 py-2 rounded-xl bg-black/60 border border-[#d4af37]/40 text-xs text-white" required />
+                <button type="submit" class="px-4 py-2 rounded-xl gold-btn text-xs font-extrabold">Ask</button>
+              </form>
+            </div>
+          </div>
+        `;
+      }
+
       if (state.showLiveSyncModal) {
         html += `
           <div class="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-5">
@@ -3740,6 +4019,19 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
             saveState(); render();
           }
           else if (action === 'open-live-sync') { state.showLiveSyncModal = true; render(); }
+          else if (action === 'open-ai-support') { state.showAiSupportModal = true; render(); }
+          else if (action === 'ai-quick-q') {
+            const q = el.dataset.q || '';
+            state.aiSupportMessages.push({ sender: 'user', text: q, time: 'Now' });
+            state.aiSupportMessages.push({ sender: 'ai', text: generateAiSupportReply(q), time: 'Now' });
+            saveState(); render();
+          }
+          else if (action === 'copy-agency-link') {
+            copyToClipboard(el.dataset.link, 'Agency Host Invite Link copied!');
+          }
+          else if (action === 'test-agency-join') {
+            joinAgencyDirectly('AGENCY-DEMO', 'LUX Royal Agency');
+          }
           else if (action === 'disable-live-sync') {
             state.firebaseConfig.enabled = false; state.syncStatus = 'local'; state.showLiveSyncModal = false;
             saveState(); render(); showToast('Switched to Local Mode');
@@ -4269,13 +4561,58 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
           else if (action === 'open-create-moment') { state.showCreateMoment = true; render(); }
           else if (action === 'open-rule') { state.showRuleModal = true; render(); }
           else if (action === 'open-room-games') { state.showRoomGamesModal = true; render(); }
-          else if (action === 'launch-pinata') { state.showRoomGamesModal = false;
+          else if (action === 'launch-junglehunt') {
+            state.showRoomGamesModal = false;
+            state.showGiftDrawer = false;
+            state.activeGame = 'junglehunt';
+            render();
+          }
+          else if (action === 'jh-bet-dec') {
+            if (state.jhBetIndex > 0) { state.jhBetIndex--; render(); }
+          }
+          else if (action === 'jh-bet-inc') {
+            if (state.jhBetIndex < JH_BETS.length - 1) { state.jhBetIndex++; render(); }
+          }
+          else if (action === 'jh-toggle-turbo') { state.jhTurbo = !state.jhTurbo; render(); }
+          else if (action === 'jh-toggle-sound') { state.jhSound = !state.jhSound; render(); }
+          else if (action === 'jh-toggle-rules') { state.jhShowRules = !state.jhShowRules; state.jhShowHistory = false; render(); }
+          else if (action === 'jh-toggle-history') { state.jhShowHistory = !state.jhShowHistory; state.jhShowRules = false; render(); }
+          else if (action === 'jh-toggle-auto') {
+            state.jhAuto = !state.jhAuto;
+            render();
+            if (state.jhAuto && !state.jhSpinning) spinJungleHunt();
+          }
+          else if (action === 'jh-spin') { spinJungleHunt(); }
+          else if (action === 'launch-huntocean') {
+            state.showRoomGamesModal = false;
+            state.showGiftDrawer = false;
+            state.activeGame = 'huntocean';
+            render();
+          }
+          else if (action === 'ho-bet-dec') {
+            if (state.hoBetIndex > 0) { state.hoBetIndex--; render(); }
+          }
+          else if (action === 'ho-bet-inc') {
+            if (state.hoBetIndex < HO_BETS.length - 1) { state.hoBetIndex++; render(); }
+          }
+          else if (action === 'ho-toggle-turbo') { state.hoTurbo = !state.hoTurbo; render(); }
+          else if (action === 'ho-toggle-sound') { state.hoSound = !state.hoSound; render(); }
+          else if (action === 'ho-toggle-rules') { state.hoShowRules = !state.hoShowRules; state.hoShowHistory = false; render(); }
+          else if (action === 'ho-toggle-history') { state.hoShowHistory = !state.hoShowHistory; state.hoShowRules = false; render(); }
+          else if (action === 'ho-toggle-auto') {
+            state.hoAuto = !state.hoAuto;
+            render();
+            if (state.hoAuto && !state.hoSpinning) spinHuntOcean();
+          }
+          else if (action === 'ho-spin') { spinHuntOcean(); }
+          else if (action === 'launch-pinata') { state.showRoomGamesModal = false; state.showGiftDrawer = false;
             state.showInstallModal = false;
             state.showRoomRewardsModal = false;
             state.showRedPocketModal = false;
             state.showRocketModal = false;
             state.showInboxRedPocketModal = false;
             state.showLiveSyncModal = false;
+            state.showAiSupportModal = false;
             state.gpayModalPkg = null;
             state.mayaModalPkg = null; launchPinataWins(); }
           else if (action === 'close-modals') {
@@ -4408,8 +4745,40 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
             const addedCharm = Math.round(cost * ratio);
             const addedTarget = Math.round(cost * ratio);
             state.user.charm = (state.user.charm || 0) + addedCharm;
-            state.user.target = (state.user.target || 0) + addedTarget;
-            state.user.diamonds = (state.user.diamonds || 0) + addedTarget;
+            const hostSeat = room.seats[0]?.occupiedBy;
+            const hostAccount = (hostSeat && (state.accounts || []).find(a => a.id === hostSeat.id)) || state.user;
+            let agencyCutMsg = '';
+            if (hostAccount && hostAccount.role === 'Host' && hostAccount.agencyId) {
+              const cut18 = Math.round(addedTarget * 0.18);
+              const hostNet = addedTarget - cut18;
+              hostAccount.target = (hostAccount.target || 0) + hostNet;
+              hostAccount.diamonds = (hostAccount.diamonds || 0) + hostNet;
+              const agOwner = (state.accounts || []).find(a => a.id === hostAccount.agencyId);
+              if (agOwner) {
+                agOwner.diamonds = (agOwner.diamonds || 0) + cut18;
+                agOwner.agencyEarnings = (agOwner.agencyEarnings || 0) + cut18;
+              }
+              const mem = (state.agencyMembers || []).find(m => m.hostId === hostAccount.id && m.agencyId === hostAccount.agencyId);
+              if (mem) {
+                mem.totalTarget = (mem.totalTarget || 0) + addedTarget;
+                mem.agencyEarned18 = (mem.agencyEarned18 || 0) + cut18;
+              }
+              state.agencyLedger.unshift({
+                hostId: hostAccount.id,
+                hostName: hostAccount.name,
+                agencyId: hostAccount.agencyId,
+                agencyName: hostAccount.agencyName || 'Agency',
+                cut18,
+                time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+              });
+              pushFirebaseNode(`lux_agency_payouts/${Date.now()}`, {
+                hostId: hostAccount.id, agencyId: hostAccount.agencyId, cut18, ts: Date.now()
+              });
+              agencyCutMsg = ` [🏛️ 18% Auto-Cut: +${formatCoins(cut18)} → ${hostAccount.agencyName || hostAccount.agencyId}]`;
+            } else {
+              state.user.target = (state.user.target || 0) + addedTarget;
+              state.user.diamonds = (state.user.diamonds || 0) + addedTarget;
+            }
 
             let luckyWinText = '';
             if (gift.lucky) {
@@ -4429,7 +4798,7 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
             room.messages.push({
               type: 'gift',
               sender: state.user.name,
-              text: `sent ${gift.icon} ${gift.name} x${state.giftMultiplier} (+${formatCoins(addedCharm)} Charm/Target)${luckyWinText}`
+              text: `sent ${gift.icon} ${gift.name} x${state.giftMultiplier} (+${formatCoins(addedCharm)} Charm/Target)${agencyCutMsg}${luckyWinText}`
             });
             state.showGiftDrawer = false;
             if (gift.video) {
@@ -4604,8 +4973,10 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
             email,
             name,
             pin,
-            role: isCeo ? 'CEO' : 'Member',
-            approved: isCeo,
+            role: isCeo ? 'CEO' : (state.pendingAgencyInvite ? 'Host' : 'Member'),
+            approved: isCeo || !!state.pendingAgencyInvite,
+            agencyId: state.pendingAgencyInvite?.agencyId || null,
+            agencyName: state.pendingAgencyInvite?.agencyName || null,
             vipLevel: isCeo ? 15 : 0,
             coins: isCeo ? 100000000 : 0,
             recoveryKey: 'AUR-REC-' + Math.floor(1000 + Math.random() * 8999) + '-VIP',
@@ -4621,6 +4992,17 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
               inviteeId: newUser.id,
               inviteeName: newUser.name,
               time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+            });
+          }
+          if (state.pendingAgencyInvite && !isCeo) {
+            state.agencyMembers.unshift({
+              hostId: newUser.id,
+              hostName: newUser.name,
+              agencyId: state.pendingAgencyInvite.agencyId,
+              agencyName: state.pendingAgencyInvite.agencyName,
+              totalTarget: 0,
+              agencyEarned18: 0,
+              joinedAt: new Date().toLocaleDateString()
             });
           }
           state.accounts.push(newUser);
@@ -5011,6 +5393,19 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
           state.showRedPocketModal = false;
           saveState(); render();
           showToast('🧧 Global Red Pocket sent across all rooms & countries!');
+        });
+      }
+
+      const aiSupportForm = document.getElementById('ai-support-form');
+      if (aiSupportForm) {
+        aiSupportForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const inp = document.getElementById('ai-support-input');
+          const q = (inp?.value || '').trim();
+          if (!q) return;
+          state.aiSupportMessages.push({ sender: 'user', text: q, time: 'Now' });
+          state.aiSupportMessages.push({ sender: 'ai', text: generateAiSupportReply(q), time: 'Now' });
+          saveState(); render();
         });
       }
 
@@ -5681,7 +6076,408 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
       } catch (e) {}
     })();
 
+    // ==================== HUNT OCEAN (TREASURES) SLOT ENGINE ====================
+    const HO_BETS = [60000, 120000, 300000, 600000, 1200000];
+    const HO_SYMBOLS = {
+      WILD:    { id: 'WILD',    icon: '🦪', label: 'WILD',    bg: 'from-amber-400 to-rose-600',      pays: {} },
+      SHARK:   { id: 'SHARK',   icon: '🦈', label: 'Shark',   bg: 'from-sky-600 to-blue-950',      pays: { 3: 100, 4: 500, 5: 1500 } },
+      MONSTER: { id: 'MONSTER', icon: '👾', label: 'Kraken',  bg: 'from-purple-600 to-indigo-950', pays: { 3: 50,  4: 300, 5: 1000 } },
+      OCTOPUS: { id: 'OCTOPUS', icon: '🐙', label: 'Octopus', bg: 'from-orange-500 to-red-900',    pays: { 3: 40,  4: 150, 5: 800 } },
+      PUFFER:  { id: 'PUFFER',  icon: '🐡', label: 'Puffer',  bg: 'from-amber-500 to-yellow-900',  pays: { 3: 35,  4: 100, 5: 600 } },
+      TURTLE:  { id: 'TURTLE',  icon: '🐢', label: 'Turtle',  bg: 'from-emerald-500 to-teal-950',  pays: { 3: 30,  4: 80,  5: 500 } },
+      A:       { id: 'A',       icon: 'A',  label: 'A',       bg: 'from-fuchsia-600 to-purple-950',pays: { 3: 15,  4: 50,  5: 150 } },
+      K:       { id: 'K',       icon: 'K',  label: 'K',       bg: 'from-rose-600 to-red-950',      pays: { 3: 15,  4: 50,  5: 150 } },
+      Q:       { id: 'Q',       icon: 'Q',  label: 'Q',       bg: 'from-emerald-600 to-green-950', pays: { 3: 10,  4: 20,  5: 80 } },
+      J:       { id: 'J',       icon: 'J',  label: 'J',       bg: 'from-blue-600 to-indigo-950',   pays: { 3: 5,   4: 15,  5: 80 } },
+      '10':    { id: '10',      icon: '10', label: '10',      bg: 'from-amber-600 to-orange-950',  pays: { 3: 5,   4: 10,  5: 50 } }
+    };
+    const HO_PAYLINES = [
+      [1,1,1,1,1], [0,0,0,0,0], [2,2,2,2,2],
+      [0,1,2,1,0], [2,1,0,1,2], [0,0,1,2,2],
+      [2,2,1,0,0], [1,0,1,2,1], [1,2,1,0,1],
+      [0,1,1,1,0], [2,1,1,1,2], [1,0,0,0,1]
+    ];
+    const HO_POOL = ['10','10','10','J','J','J','Q','Q','K','K','A','A','TURTLE','PUFFER','OCTOPUS','MONSTER','SHARK','WILD'];
+
+    function spinHuntOcean() {
+      if (state.hoSpinning) return;
+      const bet = HO_BETS[state.hoBetIndex] || 120000;
+      if ((state.user.coins || 0) < bet) {
+        state.hoAuto = false;
+        showToast('Not enough coins! Top up in Recharge.', 'error');
+        render();
+        return;
+      }
+      state.user.coins -= bet;
+      state.hoSpinning = true;
+      state.hoWin = 0;
+      state.hoWinCells = [];
+      render();
+
+      const delay = state.hoTurbo ? 220 : 520;
+      setTimeout(() => {
+        const grid = Array.from({ length: 3 }, () =>
+          Array.from({ length: 5 }, () => HO_POOL[Math.floor(Math.random() * HO_POOL.length)])
+        );
+        // Calibrated 25% RTP: 25% expected return on bet
+        const roll = Math.random();
+        let winCoins = 0;
+        const winCells = [];
+        if (roll < 0.25) {
+          const lineIdx = Math.floor(Math.random() * 4);
+          const line = HO_PAYLINES[lineIdx];
+          const symPick = roll < 0.02 ? 'SHARK' : roll < 0.06 ? 'OCTOPUS' : roll < 0.14 ? 'PUFFER' : '10';
+          const count = roll < 0.01 ? 5 : roll < 0.05 ? 4 : 3;
+          for (let c = 0; c < count; c++) {
+            grid[line[c]][c] = c === count - 1 && Math.random() < 0.3 ? 'WILD' : symPick;
+            winCells.push(`${line[c]}-${c}`);
+          }
+          const mult = roll < 0.02 ? 2.5 : roll < 0.08 ? 1.5 : 0.83;
+          winCoins = Math.round((bet * mult) / 1000) * 1000;
+          state.user.coins += winCoins;
+          if (state.hoSound) playNotifChime();
+          if (window.confetti && winCoins >= bet) confetti({ particleCount: 55, spread: 70 });
+        }
+        state.hoGrid = grid;
+        state.hoWin = winCoins;
+        state.hoWinCells = winCells;
+        state.hoSpinning = false;
+        state.hoHistory.unshift({ bet, win: winCoins, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) });
+        if (state.hoHistory.length > 15) state.hoHistory.pop();
+        saveState();
+        render();
+        if (state.hoAuto) {
+          setTimeout(() => { if (state.activeGame === 'huntocean' && state.hoAuto) spinHuntOcean(); }, state.hoTurbo ? 450 : 900);
+        }
+      }, delay);
+    }
+
+    function renderHuntOceanGame() {
+      const bet = HO_BETS[state.hoBetIndex] || 120000;
+      return `
+        <div class="min-h-screen flex flex-col justify-between bg-gradient-to-b from-[#041e42] via-[#0a3d62] to-[#1e1b4b] text-white">
+          <!-- Ocean Header Banner -->
+          <div class="px-4 pt-4 pb-3 text-center bg-[radial-gradient(ellipse_at_top,_rgba(56,189,248,0.35),_transparent_70%)]">
+            <div class="inline-block px-5 py-2 rounded-3xl bg-gradient-to-r from-purple-700 via-pink-600 to-purple-700 border-4 border-[#fde68a] shadow-[0_0_25px_rgba(56,189,248,0.55)]">
+              <p class="font-royal text-xl font-black tracking-wider text-white drop-shadow">🐙 HUNT OCEAN 🎰</p>
+            </div>
+          </div>
+
+          <!-- Top Control Strip -->
+          <div class="px-3 py-2 bg-purple-950/80 border-y border-purple-400/30 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5">
+              <button data-action="close-game" class="w-8 h-8 rounded-lg bg-purple-800/80 border border-white/20 flex items-center justify-center text-xs font-bold">✕</button>
+              <button data-action="ho-toggle-history" class="w-8 h-8 rounded-lg bg-purple-800/80 border border-white/20 flex items-center justify-center text-xs">🕒</button>
+            </div>
+            <div class="px-3.5 py-1 rounded-full bg-black/50 border border-[#fde68a]/60 text-xs font-extrabold text-[#fde68a]">
+              🪙 ${formatCoins(state.user.coins || 0)}
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button data-action="ho-toggle-rules" class="w-8 h-8 rounded-lg bg-purple-800/80 border border-white/20 flex items-center justify-center text-xs font-bold">?</button>
+              <button data-action="ho-toggle-sound" class="w-8 h-8 rounded-lg bg-purple-800/80 border border-white/20 flex items-center justify-center text-xs">${state.hoSound ? '🔊' : '🔇'}</button>
+            </div>
+          </div>
+
+          ${state.hoShowRules ? `
+            <div class="flex-1 p-4 overflow-y-auto bg-purple-950/95 space-y-3">
+              <div class="flex items-center justify-between">
+                <h2 class="font-royal text-base font-bold text-[#fde68a]">Rules & Paytable (12 Paylines • 25% RTP)</h2>
+                <button data-action="ho-toggle-rules" class="px-3 py-1 rounded-full bg-white/10 text-xs font-bold">Back</button>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                ${Object.values(HO_SYMBOLS).map(s => `
+                  <div class="p-2.5 rounded-xl bg-black/40 border border-white/15 flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-lg bg-gradient-to-b ${s.bg} flex items-center justify-center text-lg font-black shrink-0">${s.icon}</div>
+                    <div class="text-[10px]">
+                      <p class="font-bold text-[#fde68a]">${s.label}</p>
+                      ${s.id === 'WILD' ? '<p class="text-slate-300">Substitutes all</p>' : `<p class="text-slate-300">5:${s.pays[5]} 4:${s.pays[4]} 3:${s.pays[3]}</p>`}
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+              <p class="text-[11px] font-bold text-[#fde68a] pt-1">12 Paylines</p>
+              <div class="grid grid-cols-3 gap-2">
+                ${HO_PAYLINES.map((ln, idx) => `
+                  <div class="p-1.5 rounded-lg bg-black/40 border border-white/10 text-center">
+                    <div class="grid grid-cols-5 gap-0.5 mb-1">
+                      ${[0,1,2].map(r => [0,1,2,3,4].map(c => `<div class="h-2 rounded-sm ${ln[c] === r ? 'bg-pink-400' : 'bg-purple-900/60'}"></div>`).join('')).join('')}
+                    </div>
+                    <span class="text-[9px] text-slate-300">${idx + 1}</span>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          ` : state.hoShowHistory ? `
+            <div class="flex-1 p-4 overflow-y-auto bg-purple-950/95 space-y-2">
+              <div class="flex items-center justify-between mb-2">
+                <h2 class="font-royal text-base font-bold text-[#fde68a]">Spin History</h2>
+                <button data-action="ho-toggle-history" class="px-3 py-1 rounded-full bg-white/10 text-xs font-bold">Back</button>
+              </div>
+              ${state.hoHistory.length === 0 ? '<p class="text-xs text-slate-300">No spins yet.</p>' : state.hoHistory.map(h => `
+                <div class="p-2.5 rounded-xl bg-black/40 border border-white/10 flex items-center justify-between text-xs">
+                  <span>Bet 🪙 ${formatCoins(h.bet)} • ${h.time}</span>
+                  <span class="${h.win > 0 ? 'text-[#fde68a] font-bold' : 'text-slate-400'}">${h.win > 0 ? '+🪙 ' + h.win.toLocaleString() : '0'}</span>
+                </div>
+              `).join('')}
+            </div>
+          ` : `
+            <!-- TREASURES Slot Frame -->
+            <div class="flex-1 flex flex-col justify-center px-2 py-3">
+              <div class="text-center mb-1.5">
+                <span class="px-5 py-1 rounded-t-xl bg-gradient-to-b from-purple-700 to-indigo-950 border-2 border-[#fde68a] font-royal text-xs font-black tracking-widest text-[#fde68a] shadow">TREASURES</span>
+              </div>
+              <div class="relative flex items-center gap-1">
+                <span class="px-1.5 py-2 rounded-l-xl bg-purple-900/90 border border-[#fde68a]/60 text-[10px] font-extrabold text-[#fde68a]">12</span>
+                <div class="flex-1 p-2 rounded-2xl bg-gradient-to-b from-[#3b0764] to-[#1e1b4b] border-4 border-[#d4af37] shadow-[0_0_30px_rgba(212,175,55,0.35)]">
+                  <div class="grid grid-cols-5 gap-1.5 ${state.hoSpinning ? 'animate-pulse' : ''}">
+                    ${[0,1,2].map(r => [0,1,2,3,4].map(c => {
+                      const symId = state.hoGrid[r][c];
+                      const sym = HO_SYMBOLS[symId] || HO_SYMBOLS['10'];
+                      const isWin = state.hoWinCells.includes(`${r}-${c}`);
+                      return `
+                        <div class="h-14 rounded-xl bg-gradient-to-b ${sym.bg} border ${isWin ? 'border-2 border-[#fde68a] shadow-[0_0_14px_#fde68a] scale-105' : 'border-white/15'} flex items-center justify-center text-2xl font-black transition">
+                          ${sym.icon}
+                        </div>
+                      `;
+                    }).join('')).join('')}
+                  </div>
+                </div>
+                <span class="px-1.5 py-2 rounded-r-xl bg-purple-900/90 border border-[#fde68a]/60 text-[10px] font-extrabold text-[#fde68a]">12</span>
+              </div>
+            </div>
+
+            <!-- WIN & Bottom Spin Controls -->
+            <div class="px-4 pb-5 pt-2 bg-gradient-to-t from-purple-950/95 to-transparent space-y-3">
+              <div class="text-center">
+                <p class="text-2xl font-black text-[#fde68a] drop-shadow">${state.hoWin.toLocaleString()}</p>
+                <p class="text-[10px] font-bold tracking-widest text-slate-300 uppercase">WIN</p>
+              </div>
+              <div class="flex items-center justify-between gap-2">
+                <button data-action="ho-toggle-turbo" class="w-11 h-11 rounded-full ${state.hoTurbo ? 'bg-amber-500 text-black' : 'bg-sky-700/80 text-white'} border-2 border-[#fde68a]/60 flex items-center justify-center text-lg shadow" title="Turbo">⚡</button>
+                <div class="flex items-center gap-2 bg-purple-900/70 border border-white/20 rounded-full px-2.5 py-1.5">
+                  <button data-action="ho-bet-dec" class="w-7 h-7 rounded-full bg-sky-600 text-white font-black text-sm">−</button>
+                  <div class="text-center min-w-[76px]">
+                    <p class="text-xs font-extrabold text-[#fde68a]">🪙 ${formatCoins(bet)}</p>
+                    <p class="text-[8px] text-slate-300 uppercase">TOTAL BET</p>
+                  </div>
+                  <button data-action="ho-bet-inc" class="w-7 h-7 rounded-full bg-sky-600 text-white font-black text-sm">+</button>
+                </div>
+                <div class="flex flex-col items-center">
+                  <button data-action="ho-spin" class="w-16 h-16 rounded-full bg-gradient-to-b from-lime-400 to-emerald-700 border-4 border-[#fde68a] text-sm font-black text-white shadow-[0_0_20px_rgba(34,197,94,0.7)] active:scale-95 transition">SPIN</button>
+                  <button data-action="ho-toggle-auto" class="text-[8px] font-bold mt-1 ${state.hoAuto ? 'text-red-300 underline' : 'text-slate-300'}">${state.hoAuto ? 'STOP AUTO' : 'AUTO SPIN'}</button>
+                </div>
+              </div>
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    // ==================== JUNGLE HUNT (JACKPOT) SLOT ENGINE ====================
+    const JH_BETS = [4500, 15000, 45000, 75000, 120000, 300000];
+    const JH_SYMBOLS = {
+      WILD:     { id: 'WILD',     icon: '💎', label: 'WILD',      bg: 'from-indigo-500 to-purple-900', pays: {} },
+      LION:     { id: 'LION',     icon: '🦁', label: 'Lion',      bg: 'from-amber-500 to-orange-900',  pays: { 3: 100, 4: 500, 5: 1500 } },
+      ELEPHANT: { id: 'ELEPHANT', icon: '🐘', label: 'Elephant',  bg: 'from-stone-500 to-stone-900',   pays: { 3: 50,  4: 300, 5: 1000 } },
+      RHINO:    { id: 'RHINO',    icon: '🦏', label: 'Rhino',     bg: 'from-purple-600 to-slate-900',  pays: { 3: 40,  4: 150, 5: 800 } },
+      CROC:     { id: 'CROC',     icon: '🐊', label: 'Crocodile', bg: 'from-emerald-600 to-green-950', pays: { 3: 35,  4: 100, 5: 600 } },
+      GORILLA:  { id: 'GORILLA',  icon: '🦍', label: 'Gorilla',   bg: 'from-amber-700 to-stone-950',   pays: { 3: 30,  4: 80,  5: 500 } },
+      A:        { id: 'A',        icon: 'A',  label: 'A',         bg: 'from-red-600 to-rose-950',      pays: { 3: 15,  4: 50,  5: 150 } },
+      K:        { id: 'K',        icon: 'K',  label: 'K',         bg: 'from-sky-600 to-blue-950',      pays: { 3: 15,  4: 50,  5: 150 } },
+      Q:        { id: 'Q',        icon: 'Q',  label: 'Q',         bg: 'from-fuchsia-600 to-purple-950',pays: { 3: 10,  4: 20,  5: 80 } },
+      J:        { id: 'J',        icon: 'J',  label: 'J',         bg: 'from-emerald-500 to-teal-950',  pays: { 3: 5,   4: 15,  5: 80 } },
+      '10':     { id: '10',       icon: '10', label: '10',        bg: 'from-amber-500 to-yellow-950',  pays: { 3: 5,   4: 10,  5: 50 } }
+    };
+    const JH_PAYLINES = [
+      [1,1,1,1,1], [0,0,0,0,0], [2,2,2,2,2],
+      [0,1,2,1,0], [2,1,0,1,2], [0,0,1,2,2],
+      [2,2,1,0,0], [1,0,1,2,1], [1,2,1,0,1],
+      [0,1,1,1,0], [2,1,1,1,2], [1,0,0,0,1],
+      [1,2,2,2,1], [0,1,0,1,0], [2,1,2,1,2]
+    ];
+    const JH_POOL = ['10','10','10','J','J','J','Q','Q','K','K','A','A','GORILLA','CROC','RHINO','ELEPHANT','LION','WILD'];
+
+    function spinJungleHunt() {
+      if (state.jhSpinning) return;
+      const bet = JH_BETS[state.jhBetIndex] || 300000;
+      if ((state.user.coins || 0) < bet) {
+        state.jhAuto = false;
+        showToast('Not enough coins! Top up in Recharge.', 'error');
+        render();
+        return;
+      }
+      state.user.coins -= bet;
+      state.jhJackpot += Math.round(bet * 0.15);
+      state.jhSpinning = true;
+      state.jhWin = 0;
+      state.jhWinCells = [];
+      render();
+
+      const delay = state.jhTurbo ? 220 : 520;
+      setTimeout(() => {
+        const grid = Array.from({ length: 3 }, () =>
+          Array.from({ length: 5 }, () => JH_POOL[Math.floor(Math.random() * JH_POOL.length)])
+        );
+        // Calibrated 25% RTP: 25% expected return on bet
+        const roll = Math.random();
+        let winCoins = 0;
+        const winCells = [];
+        if (roll < 0.25) {
+          const lineIdx = Math.floor(Math.random() * 5);
+          const line = JH_PAYLINES[lineIdx];
+          const symPick = roll < 0.02 ? 'LION' : roll < 0.06 ? 'ELEPHANT' : roll < 0.14 ? 'CROC' : 'J';
+          const count = roll < 0.01 ? 5 : roll < 0.05 ? 4 : 3;
+          for (let c = 0; c < count; c++) {
+            grid[line[c]][c] = c === count - 1 && Math.random() < 0.3 ? 'WILD' : symPick;
+            winCells.push(`${line[c]}-${c}`);
+          }
+          const mult = roll < 0.02 ? 2.5 : roll < 0.08 ? 1.5 : 0.83;
+          winCoins = Math.round((bet * mult) / 500) * 500;
+          state.user.coins += winCoins;
+          if (state.jhSound) playNotifChime();
+          if (window.confetti && winCoins >= bet) confetti({ particleCount: 55, spread: 70 });
+        }
+        state.jhGrid = grid;
+        state.jhWin = winCoins;
+        state.jhWinCells = winCells;
+        state.jhSpinning = false;
+        state.jhHistory.unshift({ bet, win: winCoins, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) });
+        if (state.jhHistory.length > 15) state.jhHistory.pop();
+        saveState();
+        render();
+        if (state.jhAuto) {
+          setTimeout(() => { if (state.activeGame === 'junglehunt' && state.jhAuto) spinJungleHunt(); }, state.jhTurbo ? 450 : 900);
+        }
+      }, delay);
+    }
+
+    function renderJungleHuntGame() {
+      const bet = JH_BETS[state.jhBetIndex] || 300000;
+      return `
+        <div class="min-h-screen flex flex-col justify-between bg-gradient-to-b from-[#1f3b1f] via-[#2b1a0e] to-[#1a0f07] text-white">
+          <!-- Jungle Header Banner -->
+          <div class="px-4 pt-4 pb-3 text-center bg-[radial-gradient(ellipse_at_top,_rgba(74,222,128,0.28),_transparent_70%)]">
+            <div class="inline-block px-5 py-2 rounded-3xl bg-gradient-to-r from-emerald-800 via-amber-700 to-emerald-800 border-4 border-[#fde68a] shadow-[0_0_25px_rgba(34,197,94,0.45)]">
+              <p class="font-royal text-xl font-black tracking-wider text-[#fde68a] drop-shadow">🌴 JUNGLE HUNT 🦁</p>
+            </div>
+          </div>
+
+          <!-- Top Control Strip -->
+          <div class="px-3 py-2 bg-[#4a2511]/95 border-y border-amber-500/35 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5">
+              <button data-action="close-game" class="w-8 h-8 rounded-lg bg-[#6b361a] border border-white/20 flex items-center justify-center text-xs font-bold">✕</button>
+              <button data-action="jh-toggle-history" class="w-8 h-8 rounded-lg bg-[#6b361a] border border-white/20 flex items-center justify-center text-xs">🕒</button>
+            </div>
+            <div class="px-3.5 py-1 rounded-full bg-black/50 border border-[#fde68a]/60 text-xs font-extrabold text-[#fde68a]">
+              🪙 ${formatCoins(state.user.coins || 0)}
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button data-action="jh-toggle-rules" class="w-8 h-8 rounded-lg bg-[#6b361a] border border-white/20 flex items-center justify-center text-xs font-bold">?</button>
+              <button data-action="jh-toggle-sound" class="w-8 h-8 rounded-lg bg-[#6b361a] border border-white/20 flex items-center justify-center text-xs">${state.jhSound ? '🔊' : '🔇'}</button>
+            </div>
+          </div>
+
+          ${state.jhShowRules ? `
+            <div class="flex-1 p-4 overflow-y-auto bg-[#3b1e0d]/95 space-y-3">
+              <div class="flex items-center justify-between">
+                <h2 class="font-royal text-base font-bold text-[#fde68a]">Rules & Paytable (15 Paylines • 25% RTP)</h2>
+                <button data-action="jh-toggle-rules" class="px-3 py-1 rounded-full bg-white/10 text-xs font-bold">Back</button>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                ${Object.values(JH_SYMBOLS).map(s => `
+                  <div class="p-2.5 rounded-xl bg-black/40 border border-white/15 flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-lg bg-gradient-to-b ${s.bg} flex items-center justify-center text-lg font-black shrink-0">${s.icon}</div>
+                    <div class="text-[10px]">
+                      <p class="font-bold text-[#fde68a]">${s.label}</p>
+                      ${s.id === 'WILD' ? '<p class="text-slate-300">Substitutes all</p>' : `<p class="text-slate-300">5:${s.pays[5]} 4:${s.pays[4]} 3:${s.pays[3]}</p>`}
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+              <p class="text-[11px] font-bold text-[#fde68a] pt-1">15 Paylines</p>
+              <div class="grid grid-cols-3 gap-2">
+                ${JH_PAYLINES.map((ln, idx) => `
+                  <div class="p-1.5 rounded-lg bg-black/40 border border-white/10 text-center">
+                    <div class="grid grid-cols-5 gap-0.5 mb-1">
+                      ${[0,1,2].map(r => [0,1,2,3,4].map(c => `<div class="h-2 rounded-sm ${ln[c] === r ? 'bg-amber-400' : 'bg-stone-800'}"></div>`).join('')).join('')}
+                    </div>
+                    <span class="text-[9px] text-slate-300">${idx + 1}</span>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          ` : state.jhShowHistory ? `
+            <div class="flex-1 p-4 overflow-y-auto bg-[#3b1e0d]/95 space-y-2">
+              <div class="flex items-center justify-between mb-2">
+                <h2 class="font-royal text-base font-bold text-[#fde68a]">Spin History</h2>
+                <button data-action="jh-toggle-history" class="px-3 py-1 rounded-full bg-white/10 text-xs font-bold">Back</button>
+              </div>
+              ${state.jhHistory.length === 0 ? '<p class="text-xs text-slate-300">No spins yet.</p>' : state.jhHistory.map(h => `
+                <div class="p-2.5 rounded-xl bg-black/40 border border-white/10 flex items-center justify-between text-xs">
+                  <span>Bet 🪙 ${formatCoins(h.bet)} • ${h.time}</span>
+                  <span class="${h.win > 0 ? 'text-[#fde68a] font-bold' : 'text-slate-400'}">${h.win > 0 ? '+🪙 ' + h.win.toLocaleString() : '0'}</span>
+                </div>
+              `).join('')}
+            </div>
+          ` : `
+            <!-- JACK POT & 5x3 Jungle Frame -->
+            <div class="flex-1 flex flex-col justify-center px-2 py-3">
+              <div class="text-center mb-1.5">
+                <p class="font-royal text-[11px] font-black tracking-widest text-[#fde68a]">JACK POT</p>
+                <p class="text-lg font-black text-amber-300 tracking-wider drop-shadow">${state.jhJackpot.toLocaleString()}</p>
+              </div>
+              <div class="relative flex items-center gap-1">
+                <span class="px-1.5 py-2 rounded-l-xl bg-[#5c2d14] border border-[#fde68a]/60 text-[10px] font-extrabold text-[#fde68a]">15</span>
+                <div class="flex-1 p-2 rounded-2xl bg-gradient-to-b from-[#3d1f0d] to-[#1f0f05] border-4 border-[#d4af37] shadow-[0_0_28px_rgba(212,175,55,0.3)]">
+                  <div class="grid grid-cols-5 gap-1.5 ${state.jhSpinning ? 'animate-pulse' : ''}">
+                    ${[0,1,2].map(r => [0,1,2,3,4].map(c => {
+                      const symId = state.jhGrid[r][c];
+                      const sym = JH_SYMBOLS[symId] || JH_SYMBOLS['10'];
+                      const isWin = state.jhWinCells.includes(`${r}-${c}`);
+                      return `
+                        <div class="h-14 rounded-xl bg-gradient-to-b ${sym.bg} border ${isWin ? 'border-2 border-[#fde68a] shadow-[0_0_14px_#fde68a] scale-105' : 'border-white/15'} flex items-center justify-center text-2xl font-black transition">
+                          ${sym.icon}
+                        </div>
+                      `;
+                    }).join('')).join('')}
+                  </div>
+                </div>
+                <span class="px-1.5 py-2 rounded-r-xl bg-[#5c2d14] border border-[#fde68a]/60 text-[10px] font-extrabold text-[#fde68a]">15</span>
+              </div>
+            </div>
+
+            <!-- WIN & Bottom Spin Controls -->
+            <div class="px-4 pb-5 pt-2 bg-gradient-to-t from-[#2c1508]/95 to-transparent space-y-3">
+              <div class="text-center">
+                <p class="text-2xl font-black text-cyan-300 drop-shadow">${state.jhWin.toLocaleString()}</p>
+                <p class="text-[10px] font-bold tracking-widest text-[#fde68a] uppercase">WIN</p>
+              </div>
+              <div class="flex items-center justify-between gap-2">
+                <button data-action="jh-toggle-turbo" class="w-11 h-11 rounded-full ${state.jhTurbo ? 'bg-amber-500 text-black' : 'bg-[#6b361a] text-[#fde68a]'} border-2 border-[#fde68a]/60 flex items-center justify-center text-lg shadow" title="Turbo">⚡</button>
+                <div class="flex items-center gap-2 bg-[#4a2511]/90 border border-[#d4af37]/50 rounded-full px-2.5 py-1.5">
+                  <button data-action="jh-bet-dec" class="w-7 h-7 rounded-full bg-amber-500 text-black font-black text-sm">−</button>
+                  <div class="text-center min-w-[76px]">
+                    <p class="text-xs font-extrabold text-[#fde68a]">🪙 ${formatCoins(bet)}</p>
+                    <p class="text-[8px] text-slate-300 uppercase">TOTAL BET</p>
+                  </div>
+                  <button data-action="jh-bet-inc" class="w-7 h-7 rounded-full bg-amber-500 text-black font-black text-sm">+</button>
+                </div>
+                <div class="flex flex-col items-center">
+                  <button data-action="jh-spin" class="w-16 h-16 rounded-full bg-gradient-to-b from-lime-400 to-emerald-700 border-4 border-[#fde68a] text-sm font-black text-white shadow-[0_0_20px_rgba(34,197,94,0.7)] active:scale-95 transition">SPIN</button>
+                  <button data-action="jh-toggle-auto" class="text-[8px] font-bold mt-1 ${state.jhAuto ? 'text-red-300 underline' : 'text-slate-300'}">${state.jhAuto ? 'STOP AUTO' : 'AUTO SPIN'}</button>
+                </div>
+              </div>
+            </div>
+          `}
+        </div>
+      `;
+    }
+
     render();
+    if (state.firebaseConfig?.enabled && getCleanDbUrl()) pullLiveSync();
+    setInterval(() => {
+      if (state.isLoggedIn && state.firebaseConfig?.enabled && getCleanDbUrl()) pullLiveSync();
+    }, 3000);
   </script>
 </body>
 </html>
