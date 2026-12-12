@@ -514,6 +514,7 @@
       luckySelectedId: 'lucky_clover',
       showRoomYtModal: false,
       viewedProfile: null,
+      activeChatPeer: null,
       profileTab: 'profile',
       profileReturnRoomId: null,
       settingsReturnRoomId: null,
@@ -3062,89 +3063,203 @@
     function renderMessagePage() {
       const msgs = (state.inboxMessages || []).filter(isMsgVisibleToMe);
       const isLive = state.firebaseConfig?.enabled && getCleanDbUrl();
-      return `
-        <header class="sticky top-0 z-30 px-4 py-3 bg-[#0b0c14]/95 border-b border-[#d4af37]/15 flex items-center justify-between gap-2">
-          <div class="flex items-center gap-3">
-            ${['Message', 'Friend', 'Broadcast'].map(t => `
-              <button data-action="msg-filter" data-val="${t}" class="text-sm ${state.messageFilter === t ? 'font-bold gold-text text-base' : 'text-slate-400'}">${t}</button>
-            `).join('')}
+      const totalUnread = msgs.filter(isMsgUnreadForMe).length;
+
+      // 1-on-1 Luxury Chat Thread View (24758.jpg layout, obsidian & gold luxury aesthetic)
+      if (state.activeChatPeer) {
+        const peer = state.activeChatPeer;
+        const threadMsgs = msgs.filter(m =>
+          (m.fromId === peer.id && m.toUserId === state.user.id) ||
+          (m.fromId === state.user.id && m.toUserId === peer.id) ||
+          (peer.id === 'GLOBAL_BROADCAST' && (!m.toUserId || m.toUserId === 'ALL'))
+        ).slice().reverse();
+        const peerAcc = (state.accounts || []).find(a => a.id === peer.id);
+        const peerAvatar = peerAcc?.avatar || createDefaultAvatarSvg((peer.name || 'U').slice(0, 2).toUpperCase(), '#d4af37', '#4a3505');
+
+        return `
+          <div class="min-h-screen flex flex-col bg-gradient-to-b from-[#0b0c14] via-[#101320] to-[#08090f] pb-20">
+            <header class="sticky top-0 z-30 px-3.5 py-3 bg-[#0e101b]/95 backdrop-blur-xl border-b border-[#d4af37]/35 flex items-center justify-between shadow-lg">
+              <div class="flex items-center gap-2">
+                <button data-action="close-chat-thread" class="w-8 h-8 rounded-full bg-white/5 border border-[#d4af37]/30 flex items-center justify-center text-[#fde68a]">
+                  <i data-lucide="chevron-left" class="w-5 h-5"></i>
+                </button>
+                ${totalUnread > 0 ? `<span class="px-2 py-0.5 rounded-full bg-[#d4af37]/20 border border-[#d4af37]/50 text-[10px] font-bold text-[#fde68a]">${totalUnread}</span>` : ''}
+              </div>
+              <div class="text-center min-w-0 px-2">
+                <h1 class="font-royal text-sm font-extrabold text-[#fde68a] truncate">${peer.flag || ''} ${peer.name}</h1>
+                <p class="text-[9px] text-slate-400">ID: ${peer.id}</p>
+              </div>
+              <button data-action="open-inbox-rp-modal" class="w-8 h-8 rounded-full bg-white/5 border border-[#d4af37]/30 flex items-center justify-center text-[#fde68a]" title="Send Red Pocket">•••</button>
+            </header>
+
+            <main class="flex-1 p-4 space-y-3 overflow-y-auto">
+              ${threadMsgs.length === 0 ? `
+                <div class="text-center py-12 text-xs text-slate-400">Start a luxury conversation with <strong class="text-[#fde68a]">${peer.name}</strong>.</div>
+              ` : threadMsgs.map(m => {
+                const isMe = m.fromId === state.user.id;
+                return `
+                  <div class="text-center my-1"><span class="px-2.5 py-0.5 rounded-full bg-white/5 text-[9px] text-slate-400">${m.time || 'Today'}</span></div>
+                  <div class="flex items-end gap-2 ${isMe ? 'justify-end' : 'justify-start'}">
+                    ${!isMe ? `<img src="${peerAvatar}" class="w-8 h-8 rounded-full object-cover border border-[#d4af37]/60 shrink-0" />` : ''}
+                    <div class="max-w-[75%] space-y-1.5">
+                      <div class="px-3.5 py-2.5 rounded-2xl text-xs leading-relaxed shadow ${isMe ? 'bg-gradient-to-r from-[#d4af37] to-[#f5d061] text-[#1a1102] font-semibold rounded-br-sm' : 'bg-[#171a2b] border border-[#d4af37]/30 text-slate-100 rounded-bl-sm'}">
+                        ${m.text}
+                        ${m.redPocketCoins > 0 ? `
+                          <div class="mt-2 pt-2 border-t ${isMe ? 'border-black/15' : 'border-white/10'}">
+                            ${m.redPocketClaimed ? `
+                              <span class="inline-block px-2 py-0.5 rounded bg-emerald-950/80 text-emerald-300 text-[10px] font-bold">✓ Claimed +🪙 ${Number(m.redPocketCoins).toLocaleString()}</span>
+                            ` : `
+                              <button data-action="claim-inbox-rp" data-id="${m.id}" class="px-3 py-1 rounded-lg bg-gradient-to-r from-red-600 to-red-800 border border-[#fde68a] text-[10px] font-extrabold text-[#fde68a] shadow flex items-center gap-1">
+                                <img src="${ASSETS.iconRedPocket}" class="w-3.5 h-3.5 object-contain" /> Open Red Pocket (+🪙 ${formatCoins(m.redPocketCoins)})
+                              </button>
+                            `}
+                          </div>
+                        ` : ''}
+                      </div>
+                    </div>
+                    ${isMe ? `<img src="${state.user.avatar}" class="w-8 h-8 rounded-full object-cover border border-[#fde68a]/80 shrink-0" />` : ''}
+                  </div>
+                `;
+              }).join('')}
+            </main>
+
+            <footer class="sticky bottom-16 z-20 px-3 py-2.5 bg-[#0e101b]/95 backdrop-blur-xl border-t border-[#d4af37]/30 flex items-center gap-2">
+              <button data-action="open-inbox-rp-modal" class="w-9 h-9 rounded-xl bg-gradient-to-b from-[#5e0b0b] to-black border border-[#fde68a]/70 flex items-center justify-center p-1 shrink-0" title="Send Red Pocket">
+                <img src="${ASSETS.iconRedPocket}" class="w-full h-full object-contain" />
+              </button>
+              <button data-action="open-ai-support" class="w-9 h-9 rounded-xl bg-gradient-to-b from-[#2b2009] to-black border border-[#d4af37]/60 flex items-center justify-center text-base shrink-0" title="AI Concierge">🤖</button>
+              <form id="chat-thread-form" class="flex-1 flex items-center gap-1.5 bg-black/55 border border-[#d4af37]/40 rounded-full pl-3 pr-1 py-1">
+                <input id="chat-thread-input" type="text" placeholder="Message ${peer.name}..." class="flex-1 bg-transparent text-xs text-white placeholder-slate-400 focus:outline-none min-w-0" required />
+                <button type="button" data-action="chat-quick-emoji" class="w-7 h-7 rounded-full text-sm flex items-center justify-center hover:bg-white/10">😊</button>
+                <button type="submit" class="px-3.5 py-1.5 rounded-full gold-btn text-[11px] font-extrabold shrink-0">➤</button>
+              </form>
+            </footer>
           </div>
-          <div class="flex items-center gap-1.5">
-            <button data-action="open-live-sync" class="px-2.5 py-1 rounded-full ${isLive ? 'bg-emerald-950/80 border-emerald-400/60 text-emerald-300' : 'bg-amber-950/70 border-amber-400/50 text-amber-200'} border text-[10px] font-bold">🌐 ${isLive ? 'Live' : 'Sync'}</button>
-            <button data-action="open-inbox-rp-modal" class="px-2.5 py-1 rounded-full bg-red-900/70 border border-[#fde68a]/60 text-[10px] font-bold text-[#fde68a]">🧧</button>
-            <button data-action="test-msg-notif" class="px-2.5 py-1 rounded-full bg-white/10 border border-[#d4af37]/40 text-[10px] font-bold text-[#fde68a]">🔔</button>
+        `;
+      }
+
+      // Group messages into conversations by partner (preserving real user data)
+      const convMap = new Map();
+      msgs.forEach(m => {
+        const isMeSender = m.fromId === state.user.id;
+        const peerId = (!m.toUserId || m.toUserId === 'ALL') ? 'GLOBAL_BROADCAST' : (isMeSender ? m.toUserId : m.fromId);
+        const peerName = peerId === 'GLOBAL_BROADCAST' ? 'Global Broadcast' : (isMeSender ? (m.toName || m.toUserId) : m.fromName);
+        const peerFlag = isMeSender ? '🌐' : (m.fromFlag || '🌐');
+        if (!convMap.has(peerId)) {
+          convMap.set(peerId, { peerId, peerName, peerFlag, lastMsg: m, unread: 0 });
+        }
+        if (isMsgUnreadForMe(m)) convMap.get(peerId).unread += 1;
+      });
+      let convs = Array.from(convMap.values());
+      if (state.messageFilter === 'Friend') {
+        convs = convs.filter(c => c.peerId !== 'GLOBAL_BROADCAST');
+      } else if (state.messageFilter === 'Broadcast') {
+        convs = convs.filter(c => c.peerId === 'GLOBAL_BROADCAST');
+      }
+
+      return `
+        <!-- Luxurious Obsidian & Champagne-Gold Inbox Header (24732.jpg layout) -->
+        <header class="sticky top-0 z-30 px-4 pt-4 pb-3 bg-[radial-gradient(ellipse_at_top,_rgba(212,175,55,0.28),_#0c0e17_78%)] border-b border-[#d4af37]/35 shadow-[0_6px_25px_rgba(212,175,55,0.15)]">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-5">
+              ${['Message', 'Friend', 'Broadcast'].map(t => `
+                <button data-action="msg-filter" data-val="${t}" class="relative pb-1.5 text-sm transition ${state.messageFilter === t ? 'font-extrabold text-[#fde68a] text-base' : 'text-slate-400 font-medium'}">
+                  ${t}
+                  ${state.messageFilter === t ? '<span class="absolute bottom-0 left-1/2 -translate-x-1/2 w-5 h-1 rounded-full bg-[#fde68a] shadow-[0_0_8px_#fde68a]"></span>' : ''}
+                </button>
+              `).join('')}
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button data-action="open-live-sync" class="px-2 py-1 rounded-full ${isLive ? 'bg-emerald-950/80 border-emerald-400/60 text-emerald-300' : 'bg-amber-950/70 border-amber-400/50 text-amber-200'} border text-[9px] font-bold">🌐 ${isLive ? 'Live' : 'Sync'}</button>
+              <button data-action="open-inbox-rp-modal" class="w-8 h-8 rounded-full bg-red-950/80 border border-[#fde68a]/70 flex items-center justify-center p-1" title="Send Red Pocket">
+                <img src="${ASSETS.iconRedPocket}" class="w-full h-full object-contain" />
+              </button>
+              <button data-action="open-ai-support" class="w-9 h-9 rounded-full gold-btn border-2 border-[#fff3c4] flex items-center justify-center text-base shadow-lg" title="LUX AI Customer Service">🎧</button>
+            </div>
           </div>
         </header>
-        <main class="p-4 pb-24 space-y-3">
-          ${!isLive ? `
-            <button data-action="open-live-sync" class="w-full text-left rounded-2xl p-3 bg-amber-950/40 border border-amber-400/40 flex items-center justify-between gap-2">
-              <div class="min-w-0">
-                <p class="text-[11px] font-bold text-[#fde68a]">🌐 Local Mode Only (Same Device)</p>
-                <p class="text-[10px] text-slate-300">Tap here to connect your Firebase Realtime Database URL so messages reach other phones & countries live.</p>
-              </div>
-              <span class="px-2.5 py-1 rounded-full gold-btn text-[10px] font-bold shrink-0">Setup</span>
-            </button>
-          ` : `
-            <div class="rounded-2xl px-3 py-2 bg-emerald-950/40 border border-emerald-400/40 flex items-center justify-between text-[10px] text-emerald-300">
-              <span>🟢 Live Multi-Device Sync Active • Your ID: <strong>${state.user.id}</strong></span>
-              <button data-action="pull-sync-now" class="underline font-bold">Refresh</button>
-            </div>
-          `}
 
-          <button data-action="open-ai-support" class="w-full text-left rounded-2xl p-3.5 bg-gradient-to-r from-[#1e1607] via-[#121524] to-[#1e1607] border border-[#d4af37]/60 flex items-center justify-between gap-3 shadow-lg">
-            <div class="flex items-center gap-3 min-w-0">
-              <div class="w-11 h-11 rounded-full gold-btn flex items-center justify-center text-xl shrink-0">🤖</div>
-              <div class="min-w-0">
-                <p class="text-xs font-extrabold text-[#fde68a] flex items-center gap-1.5">LUX AI Customer Service <span class="px-1.5 py-0.2 rounded bg-emerald-600 text-white text-[8px]">24/7 AI</span></p>
-                <p class="text-[10px] text-slate-300 truncate">Instant help with QR Top-Up, 18% Agency, Withdrawals & Rules</p>
+        <main class="pb-24 divide-y divide-[#d4af37]/15 bg-[#0b0c14]">
+          <!-- Pinned Notice Row -->
+          <button data-action="test-msg-notif" class="w-full px-4 py-3.5 flex items-center gap-3 text-left hover:bg-white/[0.03] transition">
+            <div class="w-12 h-12 rounded-full bg-gradient-to-br from-[#fde68a] via-[#d4af37] to-[#8a6116] flex items-center justify-center text-xl shadow-[0_0_16px_rgba(212,175,55,0.45)] shrink-0">🔔</div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between gap-2">
+                <p class="text-sm font-extrabold text-white">Notice</p>
+                <span class="text-[10px] text-[#d4af37]">${isLive ? 'Live' : 'Local'}</span>
+              </div>
+              <div class="flex items-center justify-between gap-2 mt-0.5">
+                <p class="text-xs text-slate-300 truncate">${isLive ? `Live Multi-Device Sync Active • ID: ${state.user.id}` : 'Tap Sync above to connect Firebase RTDB across phones'}</p>
+                ${totalUnread > 0 ? `<span class="px-2 py-0.5 rounded-full bg-red-600 text-[10px] font-extrabold text-white shrink-0">${totalUnread}</span>` : ''}
               </div>
             </div>
-            <span class="px-2.5 py-1 rounded-full gold-btn text-[10px] font-bold shrink-0">Chat</span>
           </button>
 
-          <form id="inbox-quick-msg-form" class="luxury-card rounded-2xl p-3 space-y-2">
-            <div class="flex items-center gap-2">
-              <input id="inbox-to-input" type="text" placeholder="Recipient ID (AUR-...) or Name" class="w-36 px-2.5 py-1.5 rounded-xl bg-black/50 border border-[#d4af37]/25 text-[11px] text-white" required />
-              <input id="inbox-text-input" type="text" placeholder="Write a message..." class="flex-1 px-2.5 py-1.5 rounded-xl bg-black/50 border border-[#d4af37]/25 text-[11px] text-white" required />
-              <button type="submit" class="px-3 py-1.5 rounded-xl gold-btn text-[11px] font-bold">Send</button>
+          <!-- Pinned LUX AI Customer Service Row -->
+          <button data-action="open-ai-support" class="w-full px-4 py-3.5 flex items-center gap-3 text-left bg-gradient-to-r from-[#1a1408]/60 to-transparent hover:bg-white/[0.03] transition">
+            <div class="w-12 h-12 rounded-full gold-btn border border-[#fff3c4] flex items-center justify-center text-xl shrink-0 shadow">🤖</div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between gap-2">
+                <p class="text-sm font-extrabold text-[#fde68a] flex items-center gap-1.5 truncate">LUX AI Customer Service <span class="px-1.5 py-0.2 rounded bg-emerald-600 text-white text-[8px] font-bold">24/7</span></p>
+                <span class="text-[10px] text-[#d4af37]">Online</span>
+              </div>
+              <p class="text-xs text-slate-300 truncate mt-0.5">Ask about QR Top-Up, 18% Agency Invites, Withdrawals & Safety</p>
             </div>
+          </button>
+
+          <!-- Sleek Quick Compose Strip -->
+          <div class="px-4 py-2.5 bg-[#0f111c]/80">
+            <form id="inbox-quick-msg-form" class="flex items-center gap-2">
+              <input id="inbox-to-input" type="text" placeholder="Recipient ID (AUR-...)" class="w-32 px-3 py-1.5 rounded-full bg-black/60 border border-[#d4af37]/35 text-[11px] text-white" required />
+              <input id="inbox-text-input" type="text" placeholder="Write a message..." class="flex-1 px-3 py-1.5 rounded-full bg-black/60 border border-[#d4af37]/35 text-[11px] text-white" required />
+              <button type="submit" class="px-3.5 py-1.5 rounded-full gold-btn text-[11px] font-extrabold">Send</button>
+            </form>
             ${(state.accounts || []).length > 1 ? `
-              <div class="flex items-center gap-1.5 flex-wrap text-[10px]">
-                <span class="text-slate-400">Quick Send:</span>
+              <div class="flex items-center gap-1.5 flex-wrap text-[10px] mt-2">
+                <span class="text-slate-400">Quick:</span>
                 ${state.accounts.filter(a => a.id !== state.user.id).map(a => `
-                  <button type="button" data-action="fill-msg-to" data-val="${a.id}" class="px-2 py-0.5 rounded-full bg-white/10 border border-[#d4af37]/30 text-[#fde68a]">${a.name} (${a.id})</button>
+                  <button type="button" data-action="fill-msg-to" data-val="${a.id}" class="px-2 py-0.5 rounded-full bg-white/5 border border-[#d4af37]/30 text-[#fde68a]">${a.name}</button>
                 `).join('')}
               </div>
             ` : ''}
-          </form>
+          </div>
 
-          ${msgs.length === 0 ? `
-            <div class="luxury-card rounded-2xl p-6 text-center">
-              <p class="text-xs text-slate-400">No messages for <strong>${state.user.name}</strong> (${state.user.id}) yet.</p>
+          <!-- Clean Luxury Conversation List -->
+          ${convs.length === 0 ? `
+            <div class="p-8 text-center">
+              <p class="text-xs text-slate-400">No messages for <strong class="text-[#fde68a]">${state.user.name}</strong> (${state.user.id}) yet.</p>
             </div>
-          ` : msgs.map(m => `
-            <div class="luxury-card rounded-2xl p-3.5 flex items-start gap-3 ${isMsgUnreadForMe(m) ? 'border-[#fde68a]/70' : ''}">
-              <div class="w-11 h-11 rounded-full ${m.redPocketCoins > 0 ? 'bg-gradient-to-br from-red-600 to-red-900 border border-[#fde68a]' : 'gold-btn'} flex items-center justify-center shrink-0 text-lg font-bold">
-                ${m.redPocketCoins > 0 ? `<img src="${ASSETS.iconRedPocket}" class="w-7 h-7 object-contain" />` : (m.fromFlag || '💬')}
-              </div>
-              <div class="flex-1 min-w-0">
-                <div class="flex items-center justify-between gap-2">
-                  <p class="text-xs font-bold text-white truncate">${m.fromId === state.user.id ? `You → ${m.toName || m.toUserId}` : m.fromName}</p>
-                  <span class="text-[10px] text-[#d4af37] shrink-0">${m.time}</span>
+          ` : convs.map(c => {
+            const m = c.lastMsg;
+            const peerAcc = (state.accounts || []).find(a => a.id === c.peerId);
+            const av = peerAcc?.avatar || createDefaultAvatarSvg((c.peerName || 'U').slice(0, 2).toUpperCase(), '#d4af37', '#4a3505');
+            return `
+              <button data-action="open-chat-thread" data-id="${c.peerId}" data-name="${c.peerName}" data-flag="${c.peerFlag}" class="w-full px-4 py-3.5 flex items-center gap-3 text-left hover:bg-white/[0.03] transition">
+                <div class="relative shrink-0">
+                  ${m.redPocketCoins > 0 ? `
+                    <div class="w-12 h-12 rounded-full bg-gradient-to-br from-red-600 to-red-950 border-2 border-[#fde68a] flex items-center justify-center p-1.5 shadow">
+                      <img src="${ASSETS.iconRedPocket}" class="w-full h-full object-contain" />
+                    </div>
+                  ` : `
+                    <img src="${av}" class="w-12 h-12 rounded-full object-cover border border-[#d4af37]/50" />
+                  `}
                 </div>
-                <p class="text-[11px] text-slate-300 mt-0.5 leading-snug">${m.text}</p>
-                ${m.redPocketCoins > 0 ? `
-                  <div class="mt-2">
-                    ${m.redPocketClaimed ? `
-                      <span class="inline-block px-2.5 py-1 rounded-lg bg-emerald-950/70 border border-emerald-400/40 text-[10px] font-bold text-emerald-300">✓ Claimed +🪙 ${Number(m.redPocketCoins).toLocaleString()}</span>
-                    ` : `
-                      <button data-action="claim-inbox-rp" data-id="${m.id}" class="px-3 py-1 rounded-lg bg-gradient-to-r from-red-600 to-red-800 border border-[#fde68a] text-[10px] font-extrabold text-[#fde68a] shadow">Open Red Pocket (+🪙 ${formatCoins(m.redPocketCoins)})</button>
-                    `}
+                <div class="flex-1 min-w-0">
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-1.5 min-w-0">
+                      <p class="text-sm font-bold text-white truncate">${c.peerFlag} ${c.peerName}</p>
+                      ${peerAcc?.role && peerAcc.role !== 'Member' ? `<span class="px-1.5 py-0.2 rounded bg-purple-700/80 text-[9px] font-bold text-purple-100 shrink-0">${peerAcc.role}</span>` : ''}
+                    </div>
+                    <span class="text-[10px] text-slate-400 shrink-0">${m.time}</span>
                   </div>
-                ` : ''}
-              </div>
-            </div>
-          `).join('')}
+                  <div class="flex items-center justify-between gap-2 mt-0.5">
+                    <p class="text-xs text-slate-300 truncate">${m.redPocketCoins > 0 ? '<span class="text-[#fde68a] font-semibold">[Red Pocket]</span> ' : ''}${m.text}</p>
+                    ${c.unread > 0 ? `<span class="px-2 py-0.5 rounded-full bg-red-600 text-[10px] font-extrabold text-white shrink-0 shadow">${c.unread}</span>` : ''}
+                  </div>
+                </div>
+              </button>
+            `;
+          }).join('')}
         </main>
       `;
     }
@@ -4316,6 +4431,22 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
           else if (action === 'home-filter') { state.homeFilter = el.dataset.val; render(); }
           else if (action === 'moments-filter') { state.momentsFilter = el.dataset.val; render(); }
           else if (action === 'msg-filter') { state.messageFilter = el.dataset.val; render(); }
+          else if (action === 'open-chat-thread') {
+            state.activeChatPeer = { id: el.dataset.id, name: el.dataset.name, flag: el.dataset.flag || '🌐' };
+            (state.inboxMessages || []).forEach(m => {
+              if (m.fromId === state.activeChatPeer.id && m.toUserId === state.user.id) m.read = true;
+            });
+            saveState();
+            render();
+          }
+          else if (action === 'close-chat-thread') {
+            state.activeChatPeer = null;
+            render();
+          }
+          else if (action === 'chat-quick-emoji') {
+            const inp = document.getElementById('chat-thread-input');
+            if (inp) { inp.value = (inp.value || '') + ' 😊'; inp.focus(); }
+          }
           else if (action === 'set-banner') { state.bannerIndex = Number(el.dataset.idx); render(); }
           else if (action === 'maya-buy') {
             const usd = el.dataset.usd;
@@ -5590,6 +5721,23 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
             redPocketClaimed: false
           });
           showToast(`🧧 Sent 🪙 ${coins.toLocaleString()} Red Pocket to ${target.toName}!`);
+        });
+      }
+
+      const chatThreadForm = document.getElementById('chat-thread-form');
+      if (chatThreadForm && state.activeChatPeer) {
+        chatThreadForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const txt = (document.getElementById('chat-thread-input')?.value || '').trim();
+          if (!txt) return;
+          notifyNewMessage({
+            fromId: state.user.id,
+            fromName: state.user.name,
+            fromFlag: state.user.flag || '🌐',
+            toUserId: state.activeChatPeer.id,
+            toName: state.activeChatPeer.name,
+            text: txt
+          });
         });
       }
 
