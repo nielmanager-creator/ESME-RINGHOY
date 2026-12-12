@@ -6567,14 +6567,14 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
       A:       { id: 'A',       label: 'A',       img: HO_SPRITES['A'],       pays: { 3: 15,  4: 50,  5: 150 } },
       K:       { id: 'K',       label: 'K',       img: HO_SPRITES['K'],       pays: { 3: 15,  4: 50,  5: 150 } },
       Q:       { id: 'Q',       label: 'Q',       img: HO_SPRITES['Q'],       pays: { 3: 10,  4: 20,  5: 80 } },
-      J:       { id: 'J',       label: 'J',       img: HO_SPRITES['J'],       pays: { 3: 5,   4: 15,  5: 80 } },
+      J:       { id: 'J',       label: 'J',       img: HO_SPRITES['J'],       pays: { 3: 5,   4: 15,  5: 60 } },
       '10':    { id: '10',      label: '10',      img: HO_SPRITES['10'],      pays: { 3: 5,   4: 10,  5: 50 } }
     };
     const HO_PAYLINES = [
       [1,1,1,1,1], [0,0,0,0,0], [2,2,2,2,2],
-      [0,1,2,1,0], [2,1,0,1,2], [0,0,1,2,2],
-      [2,2,1,0,0], [1,0,1,2,1], [1,2,1,0,1],
-      [0,1,1,1,0], [2,1,1,1,2], [1,0,0,0,1]
+      [0,1,2,1,0], [2,1,0,1,2], [1,0,0,0,1],
+      [1,2,2,2,1], [0,0,1,0,0], [2,2,1,0,0],
+      [1,2,1,0,1], [2,1,1,1,2], [0,1,1,1,0]
     ];
     const HO_POOL = ['10','10','10','J','J','J','Q','Q','K','K','A','A','TURTLE','PUFFER','OCTOPUS','MONSTER','SHARK','WILD'];
 
@@ -6692,29 +6692,34 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
           </div>
 
           ${state.hoShowRules ? `
-            <div class="flex-1 p-4 overflow-y-auto bg-gradient-to-b from-[#7e22ce] to-[#4c1d95] space-y-3">
-              <div class="flex items-center justify-between">
-                <button data-action="ho-toggle-rules" class="text-lg font-black">←</button>
-                <h2 class="text-base font-bold">Paytable & 12 Paylines</h2>
-                <span class="text-[10px] text-purple-200">25% RTP</span>
+            <div class="flex-1 p-4 overflow-y-auto bg-gradient-to-b from-[#9333ea] via-[#7e22ce] to-[#6b21a8] space-y-3.5">
+              <div class="relative flex items-center justify-center py-1">
+                <button data-action="ho-toggle-rules" class="absolute left-0 text-xl font-black text-white px-2">←</button>
+                <h2 class="text-base font-bold text-white tracking-wide">Rules</h2>
               </div>
-              <div class="rounded-2xl bg-[#581c87]/85 p-3 grid grid-cols-2 gap-2.5 border border-purple-300/25">
+
+              <!-- Exact 2-Column Symbol Paytable (24774.jpg & 24776.jpg) -->
+              <div class="rounded-2xl bg-[#581c87]/75 p-3.5 grid grid-cols-2 gap-x-4 gap-y-3 border border-purple-300/25 shadow-inner">
                 ${Object.values(HO_SYMBOLS).map(s => `
-                  <div class="flex items-center gap-2.5">
-                    <img src="${s.img}" class="w-12 h-12 rounded-lg object-cover shrink-0 bg-[#3b0764] border border-purple-300/30" />
-                    <div class="text-[11px] leading-tight">
-                      ${s.id === 'WILD' ? '<p class="font-extrabold text-[#fde68a]">WILD</p><p class="text-[9px] text-purple-200">Substitutes all</p>' : `<p>5 → <strong>${s.pays[5]}</strong></p><p>4 → <strong>${s.pays[4]}</strong></p><p>3 → <strong>${s.pays[3]}</strong></p>`}
+                  <div class="flex items-center gap-3">
+                    <img src="${s.img}" class="w-12 h-12 rounded-xl object-cover shrink-0 bg-[#3b0764] border border-[#fde68a]/40 shadow" />
+                    <div class="text-[11px] leading-snug font-bold text-white">
+                      ${s.id === 'WILD'
+                        ? '<p class="text-xs font-extrabold tracking-wider text-white">WILD</p>'
+                        : `<p><span class="text-purple-200 mr-1.5">5</span>${s.pays[5]}</p><p><span class="text-purple-200 mr-1.5">4</span>${s.pays[4]}</p><p><span class="text-purple-200 mr-1.5">3</span>${s.pays[3]}</p>`}
                     </div>
                   </div>
                 `).join('')}
               </div>
-              <div class="rounded-2xl bg-[#581c87]/85 p-3 grid grid-cols-3 gap-2 border border-purple-300/25">
+
+              <!-- Exact 12 Paylines Grid Diagrams (24778.jpg) -->
+              <div class="rounded-2xl bg-[#581c87]/75 p-3.5 grid grid-cols-3 gap-3 border border-purple-300/25 shadow-inner">
                 ${HO_PAYLINES.map((ln, idx) => `
                   <div class="text-center">
-                    <div class="grid grid-cols-5 gap-0.5 mb-0.5">
-                      ${[0,1,2].map(r => [0,1,2,3,4].map(c => `<div class="h-2 rounded-xs ${ln[c] === r ? 'bg-pink-300' : 'bg-purple-950/70'}"></div>`).join('')).join('')}
+                    <div class="grid grid-cols-5 gap-0.5 p-1 rounded-lg bg-[#3b0764]/65 mb-1">
+                      ${[0,1,2].map(r => [0,1,2,3,4].map(c => `<div class="h-2.5 rounded-[2px] ${ln[c] === r ? 'bg-[#f472b6] shadow-[0_0_4px_#f472b6]' : 'bg-[#7e22ce]/65'}"></div>`).join('')).join('')}
                     </div>
-                    <span class="text-[9px] text-purple-200">${idx + 1}</span>
+                    <span class="text-[10px] font-bold text-purple-100">${idx + 1}</span>
                   </div>
                 `).join('')}
               </div>
@@ -6733,28 +6738,37 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
               `).join('')}
             </div>
           ` : `
-            <!-- 3D Ocean Board Background & Slot Cabinet -->
-            <div class="flex-1 flex flex-col justify-center bg-[radial-gradient(circle_at_50%_35%,_rgba(56,189,248,0.22),_transparent_65%),linear-gradient(180deg,#1e1b4b_0%,#3b0764_55%,#4c1d95_100%)] px-2 py-2 relative">
-              <div class="text-center mb-1">
-                <span class="px-7 py-1 rounded-t-2xl bg-gradient-to-b from-[#b91c1c] to-[#450a0a] border-2 border-[#fde68a] font-royal text-xs font-black tracking-widest text-[#fde68a] shadow-lg">TREASURES</span>
+            <!-- 3D Ocean Board & Nautical Coral-Gold TREASURES Frame (24772.jpg & 24762.jpg) -->
+            <div class="flex-1 flex flex-col justify-center bg-[radial-gradient(circle_at_50%_30%,_rgba(56,189,248,0.28),_transparent_65%),linear-gradient(180deg,_#0a2a5e_0%,_#1e0b36_100%)] px-2 py-3 relative overflow-hidden">
+              <div class="text-center -mb-2 z-10">
+                <span class="inline-block px-7 py-1 rounded-t-2xl rounded-b-md bg-gradient-to-b from-[#dc2626] via-[#991b1b] to-[#450a0a] border-2 border-[#fde68a] font-royal text-xs font-black tracking-widest text-[#fde68a] shadow-lg">TREASURES</span>
               </div>
-              <div class="relative flex items-center gap-1">
-                <span class="px-1.5 py-2.5 rounded-l-xl bg-gradient-to-b from-[#7e22ce] to-[#4c1d95] border border-[#fde68a]/50 text-[10px] font-black text-white shadow">12</span>
-                <div class="flex-1 p-2 rounded-2xl bg-gradient-to-b from-[#1e0b38] via-[#130726] to-[#2e1065] border-4 border-[#f59e0b] slot-board-3d">
+              <div class="relative flex items-center gap-0.5">
+                <div class="flex flex-col items-center gap-1 z-10">
+                  <span class="text-xs drop-shadow">⚓</span>
+                  <span class="px-1.5 py-2 rounded-l-xl bg-gradient-to-b from-[#ea580c] to-[#7c2d12] border border-[#fde68a]/80 text-[10px] font-black text-[#fde68a] shadow">12</span>
+                </div>
+                <div class="flex-1 p-2 rounded-2xl bg-gradient-to-b from-[#1e0b38] via-[#130726] to-[#2e1065] border-4 border-[#c2410c] ring-2 ring-[#fde68a]/70 slot-board-3d relative">
                   <div class="grid grid-cols-5 gap-1.5">
                     ${[0,1,2].map(r => [0,1,2,3,4].map(c => {
                       const symId = state.hoGrid[r][c];
                       const sym = HO_SYMBOLS[symId] || HO_SYMBOLS['10'];
                       const isWin = state.hoWinCells.includes(`${r}-${c}`);
                       return `
-                        <div class="h-16 rounded-xl overflow-hidden bg-gradient-to-b from-[#3b0764] to-[#1e0b36] border ${isWin ? 'border-2 border-[#fde68a] shadow-[0_0_16px_#fde68a] scale-105' : 'border-purple-400/25'} flex items-center justify-center shadow-inner ${state.hoSpinning ? 'slot-reel-spin' : 'transition duration-300'}" style="${state.hoSpinning ? `animation-delay:${c * 55}ms` : ''}">
+                        <div class="h-16 rounded-xl overflow-hidden bg-gradient-to-b from-[#3b0764] to-[#1e0b36] border ${isWin ? 'border-2 border-[#fde68a] ring-2 ring-[#fde68a]/70 shadow-[0_0_16px_rgba(253,230,138,0.9)] scale-[1.03]' : 'border-purple-400/30'} transition-transform ${state.hoSpinning ? 'slot-reel-spin' : ''}" style="${state.hoSpinning ? `animation-delay:${c * 0.06}s` : ''}">
                           <img src="${sym.img}" alt="${sym.label}" class="w-full h-full object-cover" />
                         </div>
                       `;
                     }).join('')).join('')}
                   </div>
+                  <div class="mt-1 flex justify-between px-2 text-[10px] opacity-85 pointer-events-none">
+                    <span>🪙🪙🪙</span><span>🪙🪙</span><span>🪙🪙🪙</span>
+                  </div>
                 </div>
-                <span class="px-1.5 py-2.5 rounded-r-xl bg-gradient-to-b from-[#7e22ce] to-[#4c1d95] border border-[#fde68a]/50 text-[10px] font-black text-white shadow">12</span>
+                <div class="flex flex-col items-center gap-1 z-10">
+                  <span class="text-xs drop-shadow">⚓</span>
+                  <span class="px-1.5 py-2 rounded-r-xl bg-gradient-to-b from-[#ea580c] to-[#7c2d12] border border-[#fde68a]/80 text-[10px] font-black text-[#fde68a] shadow">12</span>
+                </div>
               </div>
             </div>
 
