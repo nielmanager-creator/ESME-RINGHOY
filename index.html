@@ -636,6 +636,7 @@
       minimizedRoomId: null,
       roomChatTab: 'All',
       giftMultiplier: 1,
+      selectedGiftSeatIdx: 0,
       showGiftDrawer: false,
       activeGiftVideo: null,
       accounts: saved?.accounts || [],
@@ -3213,9 +3214,10 @@
                 </section>
 
                 ${!isSelf ? `
-                  <div class="grid grid-cols-2 gap-2.5 pt-1">
+                  <div class="grid ${returnRoom ? 'grid-cols-3' : 'grid-cols-2'} gap-2 pt-1">
+                    ${returnRoom ? `<button data-action="gift-seated-user" data-seat-idx="${state.viewedSeatIdx ?? 0}" class="py-2.5 rounded-xl bg-gradient-to-r from-rose-700 to-amber-700 border border-[#fde68a] text-xs font-extrabold text-[#fde68a]">🎁 Gift</button>` : ''}
                     <button data-action="toggle-follow-user" data-id="${prof.id}" class="py-2.5 rounded-xl text-xs font-extrabold ${isFollowing ? 'bg-white/10 text-emerald-300 border border-emerald-400/40' : 'gold-btn'}">${isFollowing ? 'Following ✓' : '+ Follow'}</button>
-                    <button data-action="copy-profile-invite" data-id="${prof.id}" class="py-2.5 rounded-xl bg-white/10 border border-[#d4af37]/40 text-xs font-bold text-[#fde68a]">Copy User ID</button>
+                    <button data-action="copy-profile-invite" data-id="${prof.id}" class="py-2.5 rounded-xl bg-white/10 border border-[#d4af37]/40 text-xs font-bold text-[#fde68a]">Copy ID</button>
                   </div>
                 ` : ''}
                 ${canModerate ? `
@@ -4033,7 +4035,7 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
       const isRoseQueen = isCouple && s.index === 1;
 
       const chairW = isMonarch ? 'w-44 h-48' : isCouple ? 'w-36 h-40' : isCouncilTop ? 'w-32 h-36' : totalSeats <= 10 ? 'w-24 h-28' : totalSeats <= 15 ? 'w-[86px] h-[98px]' : isCompact && totalSeats >= 30 ? 'w-[58px] h-[68px]' : 'w-[70px] h-[82px]';
-      const avSize = isMonarch ? 'w-16 h-16' : isCouple ? 'w-14 h-14' : isCouncilTop ? 'w-12 h-12' : totalSeats <= 10 ? 'w-11 h-11' : totalSeats <= 15 ? 'w-10 h-10' : totalSeats >= 30 ? 'w-7 h-7' : 'w-9 h-9';
+      const avSize = isMonarch ? 'w-28 h-28' : isCouple ? 'w-24 h-24' : isCouncilTop ? 'w-20 h-20' : totalSeats <= 10 ? 'w-16 h-16' : totalSeats <= 15 ? 'w-14 h-14' : totalSeats >= 30 ? 'w-10 h-10' : 'w-12 h-12';
 
       const cushionColor = isRoseQueen ? '#9d174d' : s.occupiedBy ? '#7f1d1d' : '#262138';
       const cushionLight = isRoseQueen ? '#f472b6' : s.occupiedBy ? '#b91c1c' : '#3f3856';
@@ -4103,7 +4105,10 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
           </button>
           </div>
           ${s.occupiedBy ? `
-            <button data-action="view-seat-profile" data-id="${s.occupiedBy.id}" data-name="${s.occupiedBy.name}" data-avatar="${s.occupiedBy.avatar}" class="text-[10px] mt-0.5 truncate max-w-[74px] text-[#fde68a] font-bold leading-tight drop-shadow">${s.occupiedBy.name}</button>
+            <button data-action="view-seat-profile" data-seat-idx="${s.index}" data-id="${s.occupiedBy.id}" data-name="${s.occupiedBy.name}" data-avatar="${s.occupiedBy.avatar}" class="text-[10px] mt-0.5 truncate max-w-[78px] text-[#fde68a] font-bold leading-tight drop-shadow">${s.occupiedBy.name}</button>
+            <div class="mt-0.5 px-1.5 py-0.2 rounded-full bg-rose-950/90 border border-pink-400/60 text-[8px] font-extrabold text-pink-200 flex items-center gap-0.5 shadow">
+              <span>💖</span><span>${formatCoins(s.charm || 0)}</span>
+            </div>
           ` : `
             <span class="text-[9px] mt-0.5 text-amber-200/75 font-semibold tracking-wider leading-tight">${totalSeats <= 10 ? 'VACANT' : numStr}</span>
           `}
@@ -4420,13 +4425,36 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
         html += `
           <div class="fixed inset-0 z-50 bg-black/60 flex items-end justify-center">
             <div class="luxury-card w-full max-w-[440px] max-h-[78dvh] flex flex-col rounded-t-3xl p-3.5 pb-[max(1rem,env(safe-area-inset-bottom))]">
-              <div class="flex items-center justify-between mb-3">
+              <div class="flex items-center justify-between mb-2">
                 <span class="font-royal text-sm font-bold gold-text">Royal Gift Vault</span>
                 <div class="flex items-center gap-2">
                   <span class="text-xs text-[#fde68a]">🪙 ${state.user.coins.toLocaleString()}</span>
                   <button data-action="close-modals" class="w-7 h-7 rounded-full bg-white/10 text-xs text-white">✕</button>
                 </div>
               </div>
+
+              <!-- Recipient Seated User Selector -->
+              ${(() => {
+                const curRm = state.rooms.find(r => r.id === state.activeRoomId);
+                const occSeats = (curRm?.seats || []).filter(s => s.occupiedBy);
+                if (occSeats.length === 0) return '<p class="text-[10px] text-amber-200/80 mb-2">No users seated yet — gifts will go to Seat #1.</p>';
+                return `
+                  <div class="mb-2.5">
+                    <p class="text-[9px] font-bold uppercase tracking-wider text-slate-400 mb-1">Send Gift To Seated User:</p>
+                    <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+                      ${occSeats.map(s => `
+                        <button data-action="select-gift-seat" data-idx="${s.index}" class="flex items-center gap-1.5 px-2 py-1 rounded-full border shrink-0 transition ${Number(state.selectedGiftSeatIdx) === s.index ? 'bg-gradient-to-r from-[#573c0c] to-[#8a6116] border-[#fde68a] text-[#fde68a] shadow' : 'bg-black/45 border-white/15 text-slate-300'}">
+                          <img src="${s.occupiedBy.avatar}" class="w-5 h-5 rounded-full object-cover border border-[#fde68a]/70" />
+                          <span class="text-[10px] font-bold max-w-[75px] truncate">#${s.index + 1} ${s.occupiedBy.name}</span>
+                        </button>
+                      `).join('')}
+                      ${occSeats.length > 1 ? `
+                        <button data-action="select-gift-seat" data-idx="all" class="px-2.5 py-1 rounded-full border shrink-0 text-[10px] font-extrabold ${state.selectedGiftSeatIdx === 'all' ? 'gold-btn border-[#fff3c4]' : 'bg-black/45 border-white/15 text-slate-300'}">All Seated (${occSeats.length})</button>
+                      ` : ''}
+                    </div>
+                  </div>
+                `;
+              })()}
 
               <!-- Separated Gift Category Tabs + Game Section -->
               <div class="grid grid-cols-3 gap-1.5 mb-3">
@@ -5367,6 +5395,7 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
             const acc = state.accounts.find(a => a.id === el.dataset.id);
             state.viewedProfile = acc ? { ...acc } : { id: el.dataset.id, name: el.dataset.name, avatar: el.dataset.avatar, flag: '🌐', vipLevel: 1, role: 'Speaker', bio: 'Active Voice Room Speaker' };
             state.profileReturnRoomId = state.activeRoomId;
+            state.viewedSeatIdx = el.dataset.seatIdx !== undefined ? Number(el.dataset.seatIdx) : null;
             state.activeRoomId = null;
             state.subPage = 'user_profile';
             render();
@@ -5847,6 +5876,18 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
           }
           else if (action === 'toggle-gift-drawer') { state.showGiftDrawer = !state.showGiftDrawer; render(); }
           else if (action === 'set-mult') { state.giftMultiplier = Number(el.dataset.val); render(); }
+          else if (action === 'select-gift-seat') {
+            state.selectedGiftSeatIdx = el.dataset.idx === 'all' ? 'all' : Number(el.dataset.idx);
+            render();
+          }
+          else if (action === 'gift-seated-user') {
+            const seatIdx = Number(el.dataset.seatIdx || 0);
+            state.selectedGiftSeatIdx = seatIdx;
+            state.subPage = null;
+            if (state.profileReturnRoomId) { state.activeRoomId = state.profileReturnRoomId; state.profileReturnRoomId = null; }
+            state.showGiftDrawer = true;
+            render();
+          }
           else if (action === 'send-gift') {
             sendRoomGift(el.dataset.id);
           }
@@ -7265,8 +7306,26 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
         return;
       }
 
+            const occSeats = room.seats.filter(s => s.occupiedBy);
+            let targetSeats = [];
+            if (state.selectedGiftSeatIdx === 'all' && occSeats.length > 0) {
+              targetSeats = occSeats;
+            } else {
+              const picked = room.seats[Number(state.selectedGiftSeatIdx)];
+              if (picked && picked.occupiedBy) targetSeats = [picked];
+              else if (occSeats.length > 0) targetSeats = [occSeats[0]];
+              else targetSeats = [room.seats[0]];
+            }
+            const ratioPre = gift.lucky ? 0.10 : 1.00;
+            const totalAddedCharm = Math.round(cost * ratioPre);
+            const perSeatCost = Math.round(cost / targetSeats.length);
+            const perSeatCharm = Math.round(totalAddedCharm / targetSeats.length);
+            targetSeats.forEach(ts => {
+              ts.coins = (ts.coins || 0) + perSeatCost;
+              ts.charm = (ts.charm || 0) + perSeatCharm;
+            });
+
             state.user.coins -= cost;
-            room.seats[0].coins += cost;
             room.weeklyContribution = (room.weeklyContribution || 0) + cost;
             room.rocketCoins = (room.rocketCoins || 0) + cost;
             room.rocketLevel = room.rocketLevel || 1;
@@ -7292,8 +7351,12 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
             const addedCharm = Math.round(cost * ratio);
             const addedTarget = Math.round(cost * ratio);
             state.user.charm = (state.user.charm || 0) + addedCharm;
-            const hostSeat = room.seats[0]?.occupiedBy;
-            const hostAccount = (hostSeat && (state.accounts || []).find(a => a.id === hostSeat.id)) || state.user;
+            const primaryTargetSeat = targetSeats[0];
+            const hostSeat = primaryTargetSeat?.occupiedBy;
+            const hostAccount = (hostSeat && (state.accounts || []).find(a => a.id === hostSeat.id)) || (hostSeat && hostSeat.id === state.user.id ? state.user : null) || state.user;
+            if (hostAccount && hostAccount.id !== state.user.id) {
+              hostAccount.charm = (hostAccount.charm || 0) + addedCharm;
+            }
             let agencyCutMsg = '';
             if (hostAccount && hostAccount.role === 'Host' && hostAccount.agencyId) {
               const cut18 = Math.round(addedTarget * 0.18);
@@ -7342,10 +7405,13 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
               }
             }
 
+            const recipientLabel = targetSeats.length > 1
+              ? `All Seated (${targetSeats.length})`
+              : (primaryTargetSeat?.occupiedBy ? `Seat #${primaryTargetSeat.index + 1} • ${primaryTargetSeat.occupiedBy.name}` : `Seat #1`);
             room.messages.push({
               type: 'gift',
               sender: state.user.name,
-              text: `sent ${gift.icon} ${gift.name} x${state.giftMultiplier} (+${formatCoins(addedCharm)} Charm/Target)${agencyCutMsg}${luckyWinText}`
+              text: `sent ${gift.icon} ${gift.name} x${state.giftMultiplier} to ${recipientLabel} (+${formatCoins(addedCharm)} Charm)${agencyCutMsg}${luckyWinText}`
             });
             if (!state.luckyAutoCombo) state.showGiftDrawer = false;
             if (gift.video) {
