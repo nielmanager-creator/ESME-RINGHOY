@@ -525,6 +525,7 @@
       showInboxRedPocketModal: false,
       rocketExplosionBanner: null,
       roomMuted: false,
+      showRocketModal: false,
       firebaseConfig: (saved?.firebaseConfig && saved.firebaseConfig.databaseURL) ? saved.firebaseConfig : { databaseURL: 'https://luxvoice-77903-default-rtdb.firebaseio.com', enabled: true },
       showLiveSyncModal: false,
       syncStatus: (saved?.firebaseConfig?.enabled && saved?.firebaseConfig?.databaseURL) ? 'connected' : 'local',
@@ -598,12 +599,12 @@
     function renderFramedAvatar(avatarSrc, frameId, sizeClass = 'w-20 h-20', imgPad = 'p-2.5') {
       const frame = VIP_FRAMES.find(f => f.id === frameId);
       if (!frame) {
-        return `<div class="${sizeClass} rounded-full p-1 bg-gradient-to-tr from-[#996515] via-[#fde68a] to-[#d4af37] shadow-xl"><img src="${avatarSrc}" class="w-full h-full rounded-full object-cover bg-[#0b0c14]" /></div>`;
+        return `<div class="${sizeClass} aspect-square shrink-0 rounded-full p-0.5 bg-gradient-to-tr from-[#996515] via-[#fde68a] to-[#d4af37] shadow-xl overflow-hidden"><img src="${avatarSrc}" class="w-full h-full aspect-square rounded-full object-cover bg-[#0b0c14]" /></div>`;
       }
       return `
-        <div class="relative ${sizeClass} flex items-center justify-center">
-          <div class="w-full h-full ${imgPad}">
-            <img src="${avatarSrc}" class="w-full h-full rounded-full object-cover bg-[#0b0c14]" />
+        <div class="relative ${sizeClass} aspect-square shrink-0 flex items-center justify-center">
+          <div class="w-full h-full aspect-square ${imgPad} overflow-hidden rounded-full">
+            <img src="${avatarSrc}" class="w-full h-full aspect-square rounded-full object-cover bg-[#0b0c14]" />
           </div>
           <img src="${frame.img}" class="absolute inset-0 w-full h-full object-contain pointer-events-none mix-blend-screen scale-110" />
         </div>
@@ -1256,8 +1257,17 @@
       });
 
       return `
-        <!-- Top Header -->
-        <header class="sticky top-0 z-30 px-4 pt-3 pb-2.5 bg-[#0b0c14]/90 backdrop-blur-xl border-b border-[#d4af37]/15">
+        <!-- Luxurious Top Header -->
+        <header class="sticky top-0 z-30 px-4 pt-2.5 pb-2.5 bg-gradient-to-b from-[#1a1407]/95 via-[#0d0f18]/95 to-[#0b0c14]/90 backdrop-blur-xl border-b-2 border-[#d4af37]/40 shadow-[0_6px_24px_rgba(212,175,55,0.18)]">
+          <div class="flex items-center justify-between mb-2 pb-1.5 border-b border-[#d4af37]/20">
+            <div class="flex items-center gap-2">
+              <span class="text-xs">👑</span>
+              <span class="font-royal text-[11px] font-extrabold tracking-[0.18em] gold-text uppercase">LUXURIOUS LOUNGE</span>
+            </div>
+            <button data-action="open-subpage" data-page="coins" class="px-2.5 py-0.5 rounded-full bg-[#1d1608] border border-[#d4af37]/60 text-[10px] font-bold text-[#fde68a] flex items-center gap-1 shadow">
+              <span>🪙</span> ${formatCoins(state.user.coins || 0)}
+            </button>
+          </div>
           <div class="flex items-center justify-between">
             <div class="flex items-center gap-3.5">
               <div class="lux-logo-wrap w-9 h-9 shrink-0">
@@ -2876,23 +2886,28 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
       const msgs = room.messages.filter(m => targetType === 'all' || m.type === targetType);
       const is10 = room.seats.length === 10;
       const onlineCount = Math.max(1, room.seats.filter(s => s.occupiedBy).length || room.listeners || 1);
+      const rLvl = Math.min(5, Math.max(1, room.rocketLevel || 1));
+      const rObj = ROCKET_LEVELS.find(x => x.level === rLvl) || ROCKET_LEVELS[0];
+      const rCoins = room.rocketCoins || 0;
+      const rPct = Math.min(100, Math.round((rCoins / rObj.req) * 100));
 
       return `
         <div class="min-h-screen flex flex-col justify-between relative bg-[#071510]">
           <img src="${room.cover}" class="absolute inset-0 w-full h-full object-cover opacity-55 pointer-events-none" />
           <div class="absolute inset-0 bg-gradient-to-b from-black/60 via-black/25 to-black/80 pointer-events-none"></div>
 
-          <!-- Top Room Bar (24667.jpg layout) -->
-          <header class="relative z-10 px-3.5 pt-3 pb-1">
+          <!-- Luxurious Top Room Header -->
+          <header class="relative z-10 px-3.5 pt-3 pb-2 bg-gradient-to-b from-[#1b1407]/95 via-[#0b0c14]/75 to-transparent border-b border-[#d4af37]/35 shadow-[0_4px_20px_rgba(212,175,55,0.18)]">
             <div class="flex items-center justify-between gap-2">
               <button data-action="click-room-cover" class="flex items-center gap-2 min-w-0 text-left bg-black/45 backdrop-blur-md rounded-full pr-3 p-1 border border-white/15">
                 <img src="${room.cover}" class="w-9 h-9 rounded-full object-cover border border-[#d4af37]/80 shrink-0" />
                 <div class="min-w-0">
-                  <h1 class="text-[11px] font-extrabold text-white truncate max-w-[130px]">${room.title}</h1>
+                  <h1 class="text-[11px] font-extrabold text-white truncate max-w-[120px]">${room.title}</h1>
                   <p class="text-[10px] text-emerald-300 font-semibold truncate">🛡️ ${room.hostName || state.user.name} • ${room.id}</p>
                 </div>
               </button>
               <div class="flex items-center gap-1.5">
+                <button data-action="open-room-rewards" class="w-8 h-8 rounded-full bg-gradient-to-b from-[#2b220d] to-[#120e05] border border-[#fde68a]/80 flex items-center justify-center text-sm shadow" title="Room 10% Weekly Reward">🏆</button>
                 <button data-action="open-room-yt" class="px-2.5 h-8 rounded-full bg-red-600/90 border border-[#fde68a]/60 text-[10px] font-extrabold text-white flex items-center gap-1 shadow">▶ YT</button>
                 <div class="flex items-center gap-1 bg-black/50 backdrop-blur-md rounded-full pl-1 pr-2 py-0.5 border border-white/15">
                   <img src="${state.user.avatar}" class="w-6 h-6 rounded-full object-cover" />
@@ -2903,7 +2918,7 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
                 <button data-action="open-exit-dialog" class="w-8 h-8 rounded-full bg-black/50 border border-white/20 flex items-center justify-center text-white"><i data-lucide="power" class="w-4 h-4"></i></button>
               </div>
             </div>
-            <!-- Contribution Pill -->
+            <!-- Contribution Pill & Translate -->
             <div class="mt-2 flex items-center justify-between">
               <button data-action="open-room-rewards" class="px-3 py-1 rounded-full bg-black/55 backdrop-blur-md border border-[#d4af37]/60 text-[11px] font-extrabold text-[#fde68a] flex items-center gap-1.5 shadow">
                 <span>👑</span> ${formatCoins(room.weeklyContribution || totalCoins)} <span class="text-white/70">›</span>
@@ -2914,14 +2929,14 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
             </div>
           </header>
 
-          <!-- 10-Seat (5x2) Mic Grid -->
+          <!-- Mic Seats Grid -->
           <section class="relative z-10 px-3 py-2 grid ${is10 ? 'grid-cols-5 gap-2' : 'grid-cols-4 gap-3'}">
             ${room.seats.map(s => `
               <div class="flex flex-col items-center">
                 <button data-action="toggle-seat" data-idx="${s.index}" class="flex flex-col items-center">
-                  <div class="relative ${is10 ? 'w-12 h-12' : 'w-14 h-14'} rounded-full flex items-center justify-center transition ${s.occupiedBy ? 'p-0.5 bg-gradient-to-b from-[#fde68a] to-[#b45309] shadow-[0_0_12px_rgba(245,208,97,0.5)]' : 'bg-black/35 backdrop-blur-sm border border-white/25 hover:border-[#fde68a]'}">
+                  <div class="relative ${is10 ? 'w-12 h-12' : 'w-14 h-14'} aspect-square shrink-0 rounded-full flex items-center justify-center transition ${s.occupiedBy ? 'p-0.5 bg-gradient-to-b from-[#fde68a] to-[#b45309] shadow-[0_0_12px_rgba(245,208,97,0.5)]' : 'bg-black/35 backdrop-blur-sm border border-white/25 hover:border-[#fde68a]'}">
                     ${s.occupiedBy ? `
-                      ${renderFramedAvatar(s.occupiedBy.avatar, s.occupiedBy.id === state.user.id ? state.user.equippedFrame : null, is10 ? 'w-11 h-11' : 'w-13 h-13', 'p-1.5')}
+                      ${renderFramedAvatar(s.occupiedBy.avatar, s.occupiedBy.id === state.user.id ? state.user.equippedFrame : null, is10 ? 'w-11 h-11' : 'w-14 h-14', 'p-1')}
                       <span class="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-sky-500 border border-white text-[8px] flex items-center justify-center text-white">🎙️</span>
                     ` : `
                       <span class="text-base opacity-80">${s.index === 0 ? '🔒' : '🛋️'}</span>
@@ -2930,8 +2945,8 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
                   </div>
                 </button>
                 ${s.occupiedBy ? `
-                  <button data-action="view-seat-profile" data-id="${s.occupiedBy.id}" data-name="${s.occupiedBy.name}" data-avatar="${s.occupiedBy.avatar}" class="text-[10px] mt-1 truncate max-w-[58px] text-[#fde68a] font-semibold">${s.occupiedBy.name}</button>
-                ` : `<span class="text-[10px] mt-1 text-white/85 font-semibold">${s.index + 1}</span>`}
+                  <button data-action="view-seat-profile" data-id="${s.occupiedBy.id}" data-name="${s.occupiedBy.name}" data-avatar="${s.occupiedBy.avatar}" class="text-[10px] mt-1.5 truncate max-w-[60px] text-[#fde68a] font-semibold leading-tight">${s.occupiedBy.name}</button>
+                ` : `<span class="text-[10px] mt-1.5 text-white/85 font-semibold leading-tight">${s.index + 1}</span>`}
               </div>
             `).join('')}
           </section>
@@ -2953,37 +2968,10 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
             </div>
           ` : ''}
 
-          <!-- Compact Rocket Lv.1-5 Progress Bar -->
-          ${(() => {
-            const rLvl = Math.min(5, Math.max(1, room.rocketLevel || 1));
-            const rObj = ROCKET_LEVELS.find(x => x.level === rLvl) || ROCKET_LEVELS[0];
-            const rCoins = room.rocketCoins || 0;
-            const pct = Math.min(100, Math.round((rCoins / rObj.req) * 100));
-            return `
-              <div class="relative z-10 px-3 mb-1.5">
-                <div class="rounded-xl border border-[#d4af37]/45 bg-black/55 backdrop-blur-md px-3 py-1.5 flex items-center justify-between gap-2">
-                  <div class="flex items-center gap-2 min-w-0 flex-1">
-                    <span class="text-base">🚀</span>
-                    <div class="min-w-0 flex-1">
-                      <div class="flex items-center justify-between text-[10px] font-bold">
-                        <span class="text-[#fde68a]">Rocket Lv.${rLvl}/5 • ${rObj.title}</span>
-                        <span class="text-slate-300">${formatCoins(rCoins)} / ${formatCoins(rObj.req)}</span>
-                      </div>
-                      <div class="w-full h-1 rounded-full bg-white/15 mt-0.5 overflow-hidden">
-                        <div class="h-full bg-gradient-to-r from-amber-400 via-orange-500 to-red-500 transition-all" style="width:${pct}%"></div>
-                      </div>
-                    </div>
-                  </div>
-                  <span class="text-[9px] text-emerald-300 font-bold shrink-0">💥 +${formatCoins(rObj.reward)}</span>
-                </div>
-              </div>
-            `;
-          })()}
-
           <!-- Floating Gift Stage -->
           <div id="gift-stage" class="relative z-20 pointer-events-none h-10 flex items-center justify-center"></div>
 
-          <!-- Chat Feed + Right-Side Floating Action Stack (24667.jpg layout) -->
+          <!-- Chat Feed + Right-Side Floating Action Stack -->
           <section class="relative z-10 flex-1 px-3 pb-2 flex items-end justify-between gap-2 min-h-[180px]">
             <div class="flex-1 min-w-0 flex flex-col justify-end">
               <!-- All | Message | Gift | Inform Tabs -->
@@ -3001,11 +2989,11 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
               </div>
             </div>
 
-            <!-- Right-Side Vertical Floating Buttons -->
+            <!-- Right-Side Vertical Floating Buttons (Rocket replaces Trophy here) -->
             <div class="flex flex-col items-center gap-2.5 shrink-0 pb-1">
-              <button data-action="open-room-rewards" class="w-11 h-11 rounded-full bg-black/55 border-2 border-[#fde68a]/80 flex flex-col items-center justify-center shadow-lg" title="Invite & Weekly Reward">
-                <span class="text-base leading-none">🏆</span>
-                <span class="text-[7px] font-extrabold text-[#fde68a] mt-0.5">REWARD</span>
+              <button data-action="open-rocket-modal" class="w-11 h-11 rounded-full bg-gradient-to-b from-amber-600/90 to-red-950/90 border-2 border-[#fde68a] flex flex-col items-center justify-center shadow-lg" title="Room Rocket Lv.${rLvl}/5">
+                <span class="text-base leading-none">🚀</span>
+                <span class="text-[7px] font-extrabold text-[#fde68a] mt-0.5">LV.${rLvl} ${rPct}%</span>
               </button>
               <button data-action="open-red-pocket-modal" class="w-11 h-11 rounded-full bg-gradient-to-b from-red-600 to-red-900 border-2 border-[#fde68a] flex items-center justify-center text-xl shadow-lg" title="Send Red Pocket">🧧</button>
               <button data-action="open-room-games" class="w-11 h-11 rounded-full bg-black/55 border-2 border-white/40 flex items-center justify-center text-xl shadow-lg" title="Room Games">🎮</button>
@@ -3013,15 +3001,15 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
             </div>
           </section>
 
-          <!-- Bottom Room Controls (24667.jpg layout) -->
-          <footer class="relative z-10 px-3 py-2.5 bg-black/55 backdrop-blur-md border-t border-white/10 flex items-center gap-2">
+          <!-- Luxurious Bottom Room Footer -->
+          <footer class="relative z-10 px-3 py-2.5 bg-gradient-to-t from-[#191306]/95 via-[#0d0f18]/90 to-[#0d0f18]/80 backdrop-blur-xl border-t-2 border-[#d4af37]/55 shadow-[0_-6px_25px_rgba(212,175,55,0.22)] flex items-center gap-2">
             <form id="room-chat-form" class="flex-1 flex items-center gap-1.5">
-              <input id="room-chat-input" type="text" placeholder="Say Hi to..." class="w-full px-3.5 py-2 rounded-full bg-black/50 border border-white/20 text-xs text-white placeholder-white/70 focus:outline-none focus:border-[#fde68a]" />
+              <input id="room-chat-input" type="text" placeholder="Say Hi to..." class="w-full px-3.5 py-2 rounded-full bg-black/60 border border-[#d4af37]/45 text-xs text-white placeholder-[#fde68a]/60 focus:outline-none focus:border-[#fde68a]" />
             </form>
-            <button data-action="quick-room-hi" class="w-9 h-9 rounded-full bg-emerald-800/80 border-2 border-[#fde68a]/80 flex items-center justify-center text-base shrink-0" title="Quick Hi">😊</button>
-            <button data-action="toggle-room-mute" class="w-9 h-9 rounded-full ${state.roomMuted ? 'bg-red-800/80' : 'bg-emerald-800/80'} border-2 border-[#fde68a]/80 flex items-center justify-center text-base shrink-0" title="Toggle Sound">${state.roomMuted ? '🔇' : '🔊'}</button>
-            <button data-action="focus-room-chat" class="w-9 h-9 rounded-full bg-emerald-800/80 border-2 border-[#fde68a]/80 flex items-center justify-center text-base shrink-0" title="Chat">💬</button>
-            <button data-action="click-room-cover" class="w-9 h-9 rounded-full bg-emerald-800/80 border-2 border-[#fde68a]/80 flex items-center justify-center text-base shrink-0" title="Room Settings / Info">⊞</button>
+            <button data-action="quick-room-hi" class="w-9 h-9 rounded-full bg-gradient-to-b from-[#2b220d] to-[#120e05] border-2 border-[#d4af37]/85 flex items-center justify-center text-base shrink-0 shadow" title="Quick Hi">😊</button>
+            <button data-action="toggle-room-mute" class="w-9 h-9 rounded-full ${state.roomMuted ? 'bg-red-900/85' : 'bg-gradient-to-b from-[#2b220d] to-[#120e05]'} border-2 border-[#d4af37]/85 flex items-center justify-center text-base shrink-0 shadow" title="Toggle Sound">${state.roomMuted ? '🔇' : '🔊'}</button>
+            <button data-action="focus-room-chat" class="w-9 h-9 rounded-full bg-gradient-to-b from-[#2b220d] to-[#120e05] border-2 border-[#d4af37]/85 flex items-center justify-center text-base shrink-0 shadow" title="Chat">💬</button>
+            <button data-action="click-room-cover" class="w-9 h-9 rounded-full bg-gradient-to-b from-[#2b220d] to-[#120e05] border-2 border-[#d4af37]/85 flex items-center justify-center text-base shrink-0 shadow" title="Room Settings / Info">⊞</button>
           </footer>
         </div>
       `;
@@ -3056,19 +3044,24 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
         { id: 'me', label: 'Me', icon: 'user' }
       ];
       return `
-        <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[440px] z-40 bg-[#0d0f18]/95 backdrop-blur-xl border-t border-[#d4af37]/20 px-2 py-2 grid grid-cols-5">
-          ${items.map(it => {
-            const active = state.activeTab === it.id;
-            const unread = it.id === 'message' ? (state.inboxMessages || []).filter(isMsgUnreadForMe).length : 0;
-            return `
-              <button data-action="nav-tab" data-tab="${it.id}" class="relative flex flex-col items-center gap-1 py-1 ${active ? 'text-[#f5d061]' : 'text-slate-400'}">
-                <i data-lucide="${it.icon}" class="w-5 h-5 ${active ? 'stroke-[2.5]' : ''}"></i>
-                ${unread > 0 ? `<span class="absolute top-0 right-4 min-w-[16px] h-4 px-1 rounded-full bg-red-600 border border-[#fde68a] text-[9px] font-extrabold text-white flex items-center justify-center">${unread > 9 ? '9+' : unread}</span>` : ''}
-                <span class="text-[10px] font-semibold">${it.label}</span>
-              </button>
-            `;
-          }).join('')}
-        </nav>
+        <footer class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[440px] z-40 bg-gradient-to-t from-[#161106]/98 via-[#0d0f18]/95 to-[#0b0c14]/95 backdrop-blur-xl border-t-2 border-[#d4af37]/50 shadow-[0_-8px_28px_rgba(212,175,55,0.2)]">
+          <nav class="px-2 pt-2 pb-1 grid grid-cols-5">
+            ${items.map(it => {
+              const active = state.activeTab === it.id;
+              const unread = it.id === 'message' ? (state.inboxMessages || []).filter(isMsgUnreadForMe).length : 0;
+              return `
+                <button data-action="nav-tab" data-tab="${it.id}" class="relative flex flex-col items-center gap-1 py-1 rounded-xl transition ${active ? 'text-[#f5d061] bg-[#d4af37]/10' : 'text-slate-400 hover:text-[#fde68a]'}">
+                  <i data-lucide="${it.icon}" class="w-5 h-5 ${active ? 'stroke-[2.5]' : ''}"></i>
+                  ${unread > 0 ? `<span class="absolute top-0 right-4 min-w-[16px] h-4 px-1 rounded-full bg-red-600 border border-[#fde68a] text-[9px] font-extrabold text-white flex items-center justify-center">${unread > 9 ? '9+' : unread}</span>` : ''}
+                  <span class="text-[10px] font-semibold">${it.label}</span>
+                </button>
+              `;
+            }).join('')}
+          </nav>
+          <div class="pb-1.5 text-center border-t border-[#d4af37]/15 pt-1">
+            <p class="font-royal text-[8px] tracking-[0.22em] text-[#d4af37]/80 uppercase">👑 LUXURIOUS VOICE CHAT ROOM • 21+ VIP LOUNGE</p>
+          </div>
+        </footer>
       `;
     }
 
@@ -3623,6 +3616,43 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
         `;
       }
 
+      if (state.showRocketModal && state.activeRoomId) {
+        const rm = state.rooms.find(r => r.id === state.activeRoomId);
+        const rLvl = Math.min(5, Math.max(1, rm?.rocketLevel || 1));
+        const rCoins = rm?.rocketCoins || 0;
+        const curObj = ROCKET_LEVELS.find(x => x.level === rLvl) || ROCKET_LEVELS[0];
+        const pct = Math.min(100, Math.round((rCoins / curObj.req) * 100));
+        html += `
+          <div class="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-5">
+            <div class="luxury-card w-full max-w-[360px] rounded-3xl p-5 border-2 border-[#fde68a]/70">
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="font-royal text-base font-bold text-[#fde68a]">🚀 Room Rocket Lv.${rLvl}/5</h3>
+                <button data-action="close-modals" class="w-7 h-7 rounded-full bg-white/10 text-white text-xs">✕</button>
+              </div>
+              <div class="p-3 rounded-2xl bg-black/50 border border-[#d4af37]/30 mb-3">
+                <div class="flex items-center justify-between text-xs font-bold">
+                  <span class="text-[#fde68a]">${curObj.title}</span>
+                  <span class="text-emerald-300">💥 +🪙 ${curObj.reward.toLocaleString()}</span>
+                </div>
+                <div class="w-full h-2 rounded-full bg-white/10 mt-2 overflow-hidden">
+                  <div class="h-full bg-gradient-to-r from-amber-400 via-orange-500 to-red-500" style="width:${pct}%"></div>
+                </div>
+                <p class="text-[10px] text-slate-300 mt-1.5">${formatCoins(rCoins)} / ${formatCoins(curObj.req)} gift coins (${pct}%)</p>
+              </div>
+              <div class="space-y-1.5">
+                ${ROCKET_LEVELS.map(lv => `
+                  <div class="px-3 py-2 rounded-xl border text-[11px] flex items-center justify-between ${lv.level === rLvl ? 'bg-amber-950/50 border-[#fde68a] text-[#fde68a] font-bold' : lv.level < rLvl ? 'bg-emerald-950/30 border-emerald-500/30 text-emerald-300' : 'bg-black/40 border-white/10 text-slate-400'}">
+                    <span>Lv.${lv.level} • ${lv.title}</span>
+                    <span>Req ${formatCoins(lv.req)} → 💥 +${formatCoins(lv.reward)}</span>
+                  </div>
+                `).join('')}
+              </div>
+              <button data-action="open-gift-from-rocket" class="w-full mt-4 py-2.5 rounded-xl gold-btn text-xs font-extrabold">🎁 Send Gifts to Launch Rocket</button>
+            </div>
+          </div>
+        `;
+      }
+
       if (state.showRedPocketModal && state.activeRoomId) {
         html += `
           <div class="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-5">
@@ -3697,6 +3727,8 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
             }
             render();
           }
+          else if (action === 'open-rocket-modal') { state.showRocketModal = true; render(); }
+          else if (action === 'open-gift-from-rocket') { state.showRocketModal = false; state.showGiftDrawer = true; render(); }
           else if (action === 'open-red-pocket-modal') { state.showRedPocketModal = true; render(); }
           else if (action === 'open-inbox-rp-modal') { state.showInboxRedPocketModal = true; render(); }
           else if (action === 'dismiss-msg-notif') { state.activeMessageNotif = null; render(); }
@@ -4241,6 +4273,7 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
             state.showInstallModal = false;
             state.showRoomRewardsModal = false;
             state.showRedPocketModal = false;
+            state.showRocketModal = false;
             state.showInboxRedPocketModal = false;
             state.showLiveSyncModal = false;
             state.gpayModalPkg = null;
