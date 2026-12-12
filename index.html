@@ -360,6 +360,7 @@
           inboxMessages: state.inboxMessages,
           firebaseConfig: state.firebaseConfig,
           agencyMembers: state.agencyMembers,
+          bdAgencies: state.bdAgencies,
           agencyLedger: state.agencyLedger,
           aiSupportMessages: state.aiSupportMessages,
           floatingWindowEnabled: state.floatingWindowEnabled,
@@ -606,6 +607,8 @@
       showRocketModal: false,
       pendingAgencyInvite: null,
       agencyMembers: saved?.agencyMembers || [],
+      bdAgencies: saved?.bdAgencies || [],
+      pendingBdInvite: null,
       agencyLedger: saved?.agencyLedger || [],
       showAiSupportModal: false,
       hoBetIndex: 1,
@@ -791,6 +794,17 @@
             state.user.role = 'Host';
             state.user.agencyId = agId.trim();
             state.user.agencyName = agName.trim();
+            state.user.approved = true;
+          }
+        }
+        const bdId = params.get('bd_invite');
+        const bdName = params.get('bd_name') || 'LUX Official BD';
+        if (bdId) {
+          state.pendingBdInvite = { bdId: bdId.trim(), bdName: bdName.trim() };
+          if (state.isLoggedIn && state.user && state.user.id !== bdId.trim()) {
+            state.user.role = 'Agency';
+            state.user.bdId = bdId.trim();
+            state.user.bdName = bdName.trim();
             state.user.approved = true;
           }
         }
@@ -1139,9 +1153,38 @@
       pushFirebaseNode(`lux_agency_members/${state.user.id}`, {
         hostId: state.user.id, hostName: state.user.name, agencyId, agencyName: state.user.agencyName, joinedAt: Date.now()
       });
+    }
+
+    function joinBdDirectly(bdId, bdName) {
+      if (!bdId || bdId === state.user.id) {
+        showToast('You cannot join your own BD link as an Agency.', 'error');
+        return;
+      }
+      state.user.role = 'Agency';
+      state.user.bdId = bdId;
+      state.user.bdName = bdName || 'LUX Official BD';
+      state.user.approved = true;
+      state.bdAgencies = state.bdAgencies || [];
+      const existing = state.bdAgencies.find(a => a.agencyId === state.user.id);
+      if (!existing) {
+        state.bdAgencies.unshift({
+          agencyId: state.user.id,
+          agencyName: state.user.name + ' Agency',
+          ownerName: state.user.name,
+          bdId,
+          bdName: state.user.bdName,
+          joinedAt: new Date().toLocaleDateString()
+        });
+      } else {
+        existing.bdId = bdId;
+        existing.bdName = state.user.bdName;
+      }
+      pushFirebaseNode(`lux_bd_agencies/${state.user.id}`, {
+        agencyId: state.user.id, agencyName: state.user.name + ' Agency', ownerName: state.user.name, bdId, bdName: state.user.bdName, joinedAt: Date.now()
+      });
       saveState();
       render();
-      showToast(`🎉 You are now a Host under ${state.user.agencyName}! (18% automated agency cut active)`);
+      showToast(`🏛️ Joined ${state.user.bdName} as an Official Agency!`);
     }
 
     function generateAiSupportReply(qRaw) {
@@ -1988,6 +2031,18 @@
                 ` : ''}
               </div>
 
+              <!-- Add Host Directly to Agency -->
+              <div class="luxury-card rounded-2xl p-4 space-y-2.5 border border-[#d4af37]/40">
+                <h3 class="font-royal text-xs font-bold text-[#fde68a] uppercase">🎙️ Add Host Directly to Agency</h3>
+                <form id="agency-add-host-form" class="space-y-2">
+                  <div class="grid grid-cols-2 gap-2">
+                    <input type="text" id="ag-host-id" placeholder="Host User ID (e.g. AUR-10200)" class="px-3 py-2 rounded-xl bg-black/55 border border-white/15 text-xs text-white" required />
+                    <input type="text" id="ag-host-name" placeholder="Host Name" class="px-3 py-2 rounded-xl bg-black/55 border border-white/15 text-xs text-white" required />
+                  </div>
+                  <button type="submit" class="w-full py-2.5 rounded-xl gold-btn text-xs font-extrabold">+ Add Host Under My Agency (18% Auto-Cut)</button>
+                </form>
+              </div>
+
               <!-- Agency Hosts Roster & Automated 18% Payouts -->
               <div class="luxury-card rounded-2xl p-4 space-y-2.5">
                 <h3 class="font-royal text-xs font-bold gold-text uppercase">👥 My Agency Hosts (${(state.agencyMembers || []).filter(m => m.agencyId === state.user.id).length})</h3>
@@ -2177,6 +2232,52 @@
                 `).join('')}
               </div>
             ` : ''}
+
+            <!-- BD System: Add Agencies & BD Deeplink -->
+            <div class="luxury-card rounded-2xl p-4 space-y-3 border border-purple-400/45 bg-gradient-to-b from-[#1a102b]/70 to-black/60">
+              <div class="flex items-center justify-between">
+                <h3 class="font-royal text-xs font-bold text-purple-200 uppercase">💼 BD System • Add Agencies & BD Deeplink</h3>
+                <span class="px-2 py-0.5 rounded-full bg-purple-950 text-purple-200 text-[9px] font-bold">BD Network</span>
+              </div>
+              <p class="text-[11px] text-slate-300 leading-relaxed">
+                Share your <strong>BD Deeplink</strong> across the app or add Agencies directly. Anyone opening your BD link becomes an <strong>Agency</strong> under your BD!
+              </p>
+              ${(() => {
+                const base = (window.location.href || '').split('?')[0].split('#')[0];
+                const bdLink = `${base}?bd_invite=${encodeURIComponent(state.user.id)}&bd_name=${encodeURIComponent(state.user.name + ' BD')}`;
+                return `
+                  <div class="p-2.5 rounded-xl bg-black/60 border border-purple-400/35 text-[10px] text-purple-200 break-all font-mono">${bdLink}</div>
+                  <div class="grid grid-cols-2 gap-2">
+                    <button data-action="copy-bd-link" data-link="${bdLink}" class="py-2 rounded-xl gold-btn text-[11px] font-extrabold">📋 Copy BD Link</button>
+                    <button data-action="test-bd-join" class="py-2 rounded-xl bg-purple-900/70 border border-purple-400/50 text-[11px] font-bold text-purple-100">⚡ Preview Agency Join</button>
+                  </div>
+                `;
+              })()}
+              ${state.user.bdId ? `
+                <div class="p-2.5 rounded-xl bg-emerald-950/50 border border-emerald-400/40 text-[11px] text-emerald-200">
+                  🏛️ Bound under BD: <strong>${state.user.bdName || state.user.bdId}</strong>
+                </div>
+              ` : ''}
+              <form id="bd-add-agency-form" class="space-y-2 pt-2 border-t border-white/10">
+                <p class="text-[10px] font-bold text-[#fde68a] uppercase">Add Agency Directly</p>
+                <div class="grid grid-cols-2 gap-2">
+                  <input type="text" id="bd-agency-id" placeholder="Owner ID (e.g. AUR-10500)" class="px-3 py-2 rounded-xl bg-black/55 border border-white/15 text-xs text-white" required />
+                  <input type="text" id="bd-agency-name" placeholder="Agency Name" class="px-3 py-2 rounded-xl bg-black/55 border border-white/15 text-xs text-white" required />
+                </div>
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-purple-700 to-indigo-800 border border-[#fde68a]/60 text-xs font-extrabold text-white">+ Add Agency Under My BD</button>
+              </form>
+              <div class="space-y-1.5 pt-2 border-t border-white/10">
+                <p class="text-[10px] font-bold text-slate-300">My BD Agencies (${(state.bdAgencies || []).filter(a => a.bdId === state.user.id).length})</p>
+                ${(state.bdAgencies || []).filter(a => a.bdId === state.user.id).length === 0 ? `
+                  <p class="text-[10px] text-slate-400">No agencies added under your BD yet.</p>
+                ` : (state.bdAgencies || []).filter(a => a.bdId === state.user.id).map(a => `
+                  <div class="p-2 rounded-xl bg-black/50 border border-white/10 flex items-center justify-between text-[11px]">
+                    <span><strong class="text-white">${a.agencyName}</strong> <span class="text-purple-300">(${a.agencyId})</span></span>
+                    <span class="text-[10px] text-emerald-300">${a.joinedAt}</span>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
 
             ${isUnlocked && rule.next ? `
               <div class="luxury-card rounded-2xl p-4">
@@ -2497,40 +2598,64 @@
       if (page === 'invite') {
         const myLink = buildDeepLink();
         const myRefs = state.referrals.filter(r => r.inviterId === state.user.id);
+        const totalEarned = myRefs.reduce((s, r) => s + (r.rewardCoins || 100000), 0);
+        const unclaimedCount = myRefs.filter(r => !r.claimed).length;
         return `
           <header class="sticky top-0 z-30 px-4 py-3 bg-[#0b0c14]/95 border-b border-[#d4af37]/20 flex items-center gap-3">
             <button data-action="close-subpage" class="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center"><i data-lucide="chevron-left" class="w-5 h-5"></i></button>
-            <h1 class="font-royal text-sm font-bold gold-text">DEEP LINK INVITES</h1>
+            <h1 class="font-royal text-sm font-bold gold-text">INVITE FRIENDS & REWARDS</h1>
           </header>
           <main class="p-4 space-y-4 pb-12">
+            <!-- Invite Rewards Summary -->
+            <div class="grid grid-cols-3 gap-2">
+              <div class="luxury-card rounded-2xl p-3 text-center border border-[#d4af37]/40">
+                <p class="text-lg font-extrabold text-white">${myRefs.length}</p>
+                <p class="text-[10px] text-slate-400">Invited</p>
+              </div>
+              <div class="luxury-card rounded-2xl p-3 text-center border border-emerald-400/40">
+                <p class="text-base font-extrabold text-emerald-300">🪙 ${formatCoins(totalEarned)}</p>
+                <p class="text-[10px] text-slate-400">Earned</p>
+              </div>
+              <div class="luxury-card rounded-2xl p-3 text-center border border-[#fde68a]/40">
+                <p class="text-base font-extrabold text-[#fde68a]">+100K</p>
+                <p class="text-[10px] text-slate-400">Per Friend</p>
+              </div>
+            </div>
+
             <div class="luxury-card rounded-2xl p-4 space-y-3 border border-[#d4af37]/40">
               <div class="flex items-center justify-between">
-                <span class="text-xs font-bold text-[#fde68a]">🔗 Your Personal Invite Deep Link</span>
+                <span class="text-xs font-bold text-[#fde68a]">🔗 Your Unique App Invite Link</span>
                 <span class="px-2 py-0.5 rounded-full bg-amber-950 text-[10px] text-[#fde68a] font-bold">ID: ${state.user.id}</span>
               </div>
-              <p class="text-[11px] text-slate-300">Share this deep link so any user worldwide can open LUX VOICE CHAT ROOM and connect with you directly.</p>
+              <p class="text-[11px] text-slate-300">Share your unique app link! Every friend who joins earns you <strong>+🪙 100,000 Coins</strong> and receives a <strong>+🪙 50,000 Welcome Bonus</strong>.</p>
               <div class="p-2.5 rounded-xl bg-black/60 border border-white/15 text-[11px] font-mono text-emerald-300 break-all">${myLink}</div>
               <div class="grid grid-cols-2 gap-2">
-                <button data-action="copy-deep-link" class="py-2.5 rounded-xl bg-white/10 border border-white/15 text-xs font-bold text-white">Copy Deep Link</button>
-                <button data-action="share-deep-link" class="py-2.5 rounded-xl gold-btn text-xs font-extrabold">Share Invite</button>
+                <button data-action="copy-deep-link" class="py-2.5 rounded-xl bg-white/10 border border-white/15 text-xs font-bold text-white">Copy Unique Link</button>
+                <button data-action="share-deep-link" class="py-2.5 rounded-xl gold-btn text-xs font-extrabold">Share & Earn 🪙</button>
               </div>
+              ${unclaimedCount > 0 ? `
+                <button data-action="claim-invite-rewards" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-700 border border-[#fde68a] text-xs font-extrabold text-white shadow-lg">🎁 Claim ${unclaimedCount} Invite Reward(s) (+🪙 ${(unclaimedCount * 100000).toLocaleString()})</button>
+              ` : ''}
             </div>
 
             ${state.user.invitedBy ? `
               <div class="px-3.5 py-2.5 rounded-xl bg-emerald-950/40 border border-emerald-400/30 text-xs text-emerald-200">
-                You joined via deep link from <strong>${state.user.invitedBy}</strong>.
+                You joined via unique invite link from <strong>${state.user.invitedBy}</strong> (+🪙 50,000 Welcome Bonus).
               </div>
             ` : ''}
 
             <div class="luxury-card rounded-2xl p-4 space-y-2.5">
               <div class="flex items-center justify-between">
-                <h3 class="text-xs font-bold text-white">Invited Friends (${myRefs.length})</h3>
+                <h3 class="text-xs font-bold text-white">Invite Rewards History (${myRefs.length})</h3>
                 <span class="text-[10px] text-slate-400">21+ Verified Only</span>
               </div>
-              ${myRefs.length === 0 ? `<p class="text-[11px] text-slate-400">No friends joined via your deep link yet. Share your link above!</p>` : myRefs.map(r => `
+              ${myRefs.length === 0 ? `<p class="text-[11px] text-slate-400">No friends joined via your unique app link yet. Share your link above to earn +🪙 100,000 Coins per invite!</p>` : myRefs.map(r => `
                 <div class="p-2.5 rounded-xl bg-black/40 border border-white/10 flex items-center justify-between text-xs">
-                  <span><strong>${r.inviteeName}</strong> (${r.inviteeId})</span>
-                  <span class="text-[10px] text-emerald-300">${r.time}</span>
+                  <div>
+                    <span class="font-bold text-white">${r.inviteeName}</span> <span class="text-[10px] text-slate-400">(${r.inviteeId})</span>
+                    <p class="text-[10px] text-emerald-300">+🪙 ${(r.rewardCoins || 100000).toLocaleString()} Invite Reward ${r.claimed ? '✓' : '(Ready to Claim)'}</p>
+                  </div>
+                  <span class="text-[10px] text-slate-400">${r.time}</span>
                 </div>
               `).join('')}
             </div>
@@ -3474,11 +3599,11 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
               <i data-lucide="chevron-right" class="w-4 h-4 text-[#d4af37]"></i>
             </button>
             <button data-action="open-subpage" data-page="position" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-white/5">
-              <span class="flex items-center gap-3 text-xs font-semibold text-purple-200"><span>🎖️</span> Position & Invite Hierarchy (${state.user.role || 'Member'})</span>
+              <span class="flex items-center gap-3 text-xs font-semibold text-purple-200"><span>💼</span> BD System & Position Hierarchy (${state.user.role || 'Member'})</span>
               <i data-lucide="chevron-right" class="w-4 h-4 text-purple-300"></i>
             </button>
             <button data-action="open-subpage" data-page="invite" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-white/5">
-              <span class="flex items-center gap-3 text-xs font-semibold text-emerald-300"><span>🔗</span> Invite Friends (Deep Link)</span>
+              <span class="flex items-center gap-3 text-xs font-semibold text-emerald-300"><span>🎁</span> Invite Friends & Rewards (+100K 🪙)</span>
               <i data-lucide="chevron-right" class="w-4 h-4 text-emerald-400"></i>
             </button>
             <button data-action="open-subpage" data-page="privacy" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-white/5">
@@ -4590,6 +4715,27 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
           else if (action === 'copy-agency-link') {
             copyToClipboard(el.dataset.link, 'Agency Host Invite Link copied!');
           }
+          else if (action === 'copy-bd-link') {
+            copyToClipboard(el.dataset.link, 'BD Agency Invite Deeplink copied!');
+          }
+          else if (action === 'test-bd-join') {
+            joinBdDirectly('BD-DEMO', 'LUX Official BD');
+          }
+          else if (action === 'claim-invite-rewards') {
+            let gained = 0;
+            (state.referrals || []).forEach(r => {
+              if (r.inviterId === state.user.id && !r.claimed) {
+                r.claimed = true;
+                gained += (r.rewardCoins || 100000);
+              }
+            });
+            if (gained > 0) {
+              state.user.coins += gained;
+              saveState(); render();
+              showToast(`🎁 Claimed +🪙 ${gained.toLocaleString()} Invite Rewards!`);
+              if (window.confetti) confetti({ particleCount: 55, spread: 70 });
+            }
+          }
           else if (action === 'test-agency-join') {
             joinAgencyDirectly('AGENCY-DEMO', 'LUX Royal Agency');
           }
@@ -5461,12 +5607,14 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
             email,
             name,
             pin,
-            role: isCeo ? 'CEO' : (state.pendingAgencyInvite ? 'Host' : 'Member'),
-            approved: isCeo || !!state.pendingAgencyInvite,
+            role: isCeo ? 'CEO' : (state.pendingAgencyInvite ? 'Host' : (state.pendingBdInvite ? 'Agency' : 'Member')),
+            approved: isCeo || !!state.pendingAgencyInvite || !!state.pendingBdInvite,
             agencyId: state.pendingAgencyInvite?.agencyId || null,
             agencyName: state.pendingAgencyInvite?.agencyName || null,
+            bdId: state.pendingBdInvite?.bdId || null,
+            bdName: state.pendingBdInvite?.bdName || null,
             vipLevel: isCeo ? 15 : 0,
-            coins: isCeo ? 100000000 : 0,
+            coins: isCeo ? 100000000 : (state.pendingInviteCode ? 50000 : 0),
             recoveryKey: 'AUR-REC-' + Math.floor(1000 + Math.random() * 8999) + '-VIP',
             id: isCeo ? 'CEO-001' : 'AUR-' + Math.floor(10000 + Math.random() * 89999),
             flag,
@@ -5475,11 +5623,29 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
             avatar: state.authAvatarTemp || createDefaultAvatarSvg(initials)
           };
           if (state.pendingInviteCode) {
+            const invAcc = (state.accounts || []).find(a => a.id === state.pendingInviteCode);
+            if (invAcc) invAcc.coins = (invAcc.coins || 0) + 100000;
             state.referrals.unshift({
               inviterId: state.pendingInviteCode,
               inviteeId: newUser.id,
               inviteeName: newUser.name,
+              rewardCoins: 100000,
+              claimed: !!invAcc,
               time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+            });
+            pushFirebaseNode(`lux_invite_rewards/${state.pendingInviteCode}/${newUser.id}`, {
+              inviterId: state.pendingInviteCode, inviteeId: newUser.id, inviteeName: newUser.name, rewardCoins: 100000, ts: Date.now()
+            });
+          }
+          if (state.pendingBdInvite && !isCeo) {
+            state.bdAgencies = state.bdAgencies || [];
+            state.bdAgencies.unshift({
+              agencyId: newUser.id,
+              agencyName: newUser.name + ' Agency',
+              ownerName: newUser.name,
+              bdId: state.pendingBdInvite.bdId,
+              bdName: state.pendingBdInvite.bdName,
+              joinedAt: new Date().toLocaleDateString()
             });
           }
           if (state.pendingAgencyInvite && !isCeo) {
@@ -5735,6 +5901,63 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
           saveState();
           render();
           showToast(`CEO rewards & position updated for ${acc.name}!`);
+        });
+      }
+
+      const bdAddAgencyForm = document.getElementById('bd-add-agency-form');
+      if (bdAddAgencyForm) {
+        bdAddAgencyForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const agId = (document.getElementById('bd-agency-id')?.value || '').trim();
+          const agName = (document.getElementById('bd-agency-name')?.value || '').trim();
+          if (!agId || !agName) return;
+          state.bdAgencies = state.bdAgencies || [];
+          state.bdAgencies.unshift({
+            agencyId: agId,
+            agencyName: agName,
+            ownerName: agName,
+            bdId: state.user.id,
+            bdName: state.user.name + ' BD',
+            joinedAt: new Date().toLocaleDateString()
+          });
+          const acc = (state.accounts || []).find(a => a.id.toLowerCase() === agId.toLowerCase());
+          if (acc) {
+            acc.role = 'Agency';
+            acc.bdId = state.user.id;
+            acc.bdName = state.user.name + ' BD';
+            acc.approved = true;
+          }
+          saveState(); render();
+          showToast(`💼 Agency "${agName}" (${agId}) added under your BD!`);
+        });
+      }
+
+      const agAddHostForm = document.getElementById('agency-add-host-form');
+      if (agAddHostForm) {
+        agAddHostForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const hId = (document.getElementById('ag-host-id')?.value || '').trim();
+          const hName = (document.getElementById('ag-host-name')?.value || '').trim();
+          if (!hId || !hName) return;
+          state.agencyMembers = state.agencyMembers || [];
+          state.agencyMembers.unshift({
+            hostId: hId,
+            hostName: hName,
+            agencyId: state.user.id,
+            agencyName: state.user.name + ' Agency',
+            totalTarget: 0,
+            agencyEarned18: 0,
+            joinedAt: new Date().toLocaleDateString()
+          });
+          const acc = (state.accounts || []).find(a => a.id.toLowerCase() === hId.toLowerCase());
+          if (acc) {
+            acc.role = 'Host';
+            acc.agencyId = state.user.id;
+            acc.agencyName = state.user.name + ' Agency';
+            acc.approved = true;
+          }
+          saveState(); render();
+          showToast(`🎙️ Host "${hName}" (${hId}) added under your Agency!`);
         });
       }
 
