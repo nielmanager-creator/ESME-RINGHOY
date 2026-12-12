@@ -2821,9 +2821,19 @@
               </div>
               <div class="pt-2 border-t border-white/10">
                 <h3 class="text-xs font-bold text-[#fde68a] uppercase mb-2">💺 Change Seat Count (${seatCount} Seats)</h3>
-                <div class="grid grid-cols-4 gap-2">
-                  ${[4, 8, 10, 12].map(cnt => `
-                    <button data-action="set-room-seat-count" data-count="${cnt}" class="py-2 rounded-xl text-[11px] font-bold border ${seatCount === cnt ? 'gold-btn border-[#fde68a]' : 'bg-black/45 text-slate-300 border-white/10'}">${cnt} Seats</button>
+                <div class="grid grid-cols-3 gap-2">
+                  ${[
+                    { cnt: 1, label: '1 • Monarch' },
+                    { cnt: 2, label: '2 • Couple Set' },
+                    { cnt: 5, label: '5 • Council' },
+                    { cnt: 10, label: '10 • Suite' },
+                    { cnt: 15, label: '15 • Pavilion' },
+                    { cnt: 20, label: '20 • Lounge' },
+                    { cnt: 30, label: '30 • Grand Hall' },
+                    { cnt: 8, label: '8 Seats' },
+                    { cnt: 12, label: '12 Seats' }
+                  ].map(opt => `
+                    <button data-action="set-room-seat-count" data-count="${opt.cnt}" class="py-2 px-1 rounded-xl text-[10px] font-bold border ${seatCount === opt.cnt ? 'gold-btn border-[#fde68a]' : 'bg-black/45 text-slate-300 border-white/10'}">${opt.label}</button>
                   `).join('')}
                 </div>
               </div>
@@ -3485,6 +3495,90 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
     }
 
     // ==================== VOICE ROOM VIEW ====================
+    function renderRoyalThroneSeat(s, totalSeats) {
+      const numStr = String(s.index + 1).padStart(2, '0');
+      const isHost = s.index === 0;
+      const isCouple = totalSeats === 2;
+      const isMonarch = totalSeats === 1;
+      const isCouncilTop = totalSeats === 5 && isHost;
+      const isCompact = totalSeats >= 20;
+      const isRoseQueen = isCouple && s.index === 1;
+
+      const chairW = isMonarch ? 'w-44 h-48' : isCouple ? 'w-36 h-40' : isCouncilTop ? 'w-32 h-36' : totalSeats <= 10 ? 'w-24 h-28' : totalSeats <= 15 ? 'w-[86px] h-[98px]' : isCompact && totalSeats >= 30 ? 'w-[58px] h-[68px]' : 'w-[70px] h-[82px]';
+      const avSize = isMonarch ? 'w-16 h-16' : isCouple ? 'w-14 h-14' : isCouncilTop ? 'w-12 h-12' : totalSeats <= 10 ? 'w-11 h-11' : totalSeats <= 15 ? 'w-10 h-10' : totalSeats >= 30 ? 'w-7 h-7' : 'w-9 h-9';
+
+      const cushionColor = isRoseQueen ? '#9d174d' : s.occupiedBy ? '#7f1d1d' : '#262138';
+      const cushionLight = isRoseQueen ? '#f472b6' : s.occupiedBy ? '#b91c1c' : '#3f3856';
+      const goldTrim = isRoseQueen ? '#fbcfe8' : '#fde68a';
+      const goldMid = isRoseQueen ? '#db2777' : '#d4af37';
+
+      const throneSvg = `
+        <svg viewBox="0 0 120 130" class="absolute inset-0 w-full h-full pointer-events-none drop-shadow-[0_6px_14px_rgba(0,0,0,0.85)]">
+          <defs>
+            <linearGradient id="g-${s.index}-${totalSeats}" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="${goldTrim}"/>
+              <stop offset="50%" stop-color="${goldMid}"/>
+              <stop offset="100%" stop-color="#78530b"/>
+            </linearGradient>
+            <linearGradient id="c-${s.index}-${totalSeats}" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="${cushionLight}"/>
+              <stop offset="100%" stop-color="${cushionColor}"/>
+            </linearGradient>
+          </defs>
+          ${(isMonarch || isCouncilTop || isRoseQueen) ? `
+            <path d="M18 52 C4 42, 4 22, 22 30 L28 52 Z" fill="url(#g-${s.index}-${totalSeats})" opacity="0.9"/>
+            <path d="M102 52 C116 42, 116 22, 98 30 L92 52 Z" fill="url(#g-${s.index}-${totalSeats})" opacity="0.9"/>
+          ` : ''}
+          <!-- Ornate Chair Back -->
+          <path d="M24 28 Q60 6 96 28 L92 86 L28 86 Z" fill="url(#c-${s.index}-${totalSeats})" stroke="url(#g-${s.index}-${totalSeats})" stroke-width="4.5" stroke-linejoin="round"/>
+          <!-- Crown Finial on Top -->
+          ${isHost ? `<path d="M44 16 L50 5 L60 12 L70 5 L76 16 Z" fill="url(#g-${s.index}-${totalSeats})" stroke="#fff3c4" stroke-width="1"/>` : `<circle cx="60" cy="14" r="5" fill="url(#g-${s.index}-${totalSeats})"/>`}
+          <!-- Left & Right Armrests -->
+          <rect x="14" y="64" width="16" height="34" rx="7" fill="url(#c-${s.index}-${totalSeats})" stroke="url(#g-${s.index}-${totalSeats})" stroke-width="3.5"/>
+          <rect x="90" y="64" width="16" height="34" rx="7" fill="url(#c-${s.index}-${totalSeats})" stroke="url(#g-${s.index}-${totalSeats})" stroke-width="3.5"/>
+          <!-- Seat Cushion & Gold Legs -->
+          <rect x="24" y="84" width="72" height="22" rx="7" fill="url(#c-${s.index}-${totalSeats})" stroke="url(#g-${s.index}-${totalSeats})" stroke-width="3.5"/>
+          <path d="M26 106 L22 122 M94 106 L98 122" stroke="url(#g-${s.index}-${totalSeats})" stroke-width="5" stroke-linecap="round"/>
+        </svg>
+      `;
+
+      return `
+        <div class="flex flex-col items-center ${isCouncilTop ? 'col-span-2 mb-1' : ''}">
+          ${isCouple ? `
+            <div class="mb-1 px-2.5 py-0.5 rounded-full bg-gradient-to-r from-[#573c0c] via-[#d4af37] to-[#573c0c] border border-[#fff3c4] text-[9px] font-extrabold text-[#1a1102] shadow">
+              ${s.index === 0 ? '👑 KING / HIS' : '💖 QUEEN / HER'}
+            </div>
+          ` : ''}
+          <button data-action="toggle-seat" data-idx="${s.index}" class="relative ${chairW} flex flex-col items-center justify-center group transition active:scale-95">
+            ${throneSvg}
+            ${s.occupiedBy ? `
+              <div class="relative z-10 -mt-2 flex items-center justify-center">
+                <div class="relative ${avSize} rounded-full p-0.5 bg-gradient-to-b from-[#fde68a] to-[#b45309] shadow-[0_0_16px_rgba(253,230,138,0.65)]">
+                  <img src="${s.occupiedBy.avatar}" class="w-full h-full rounded-full object-cover" />
+                  <span class="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full ${s.muted ? 'bg-slate-700' : 'bg-emerald-500'} border border-white text-[8px] flex items-center justify-center text-white shadow">${s.muted ? '🔇' : '🎙️'}</span>
+                </div>
+              </div>
+              <div class="relative z-10 mt-1 px-2 py-0.5 rounded-md bg-gradient-to-r from-[#451a03] via-[#92400e] to-[#451a03] border border-[#fde68a] text-[8px] font-black text-[#fde68a] shadow">
+                ${isHost ? `HOST • ${numStr}` : numStr}
+              </div>
+            ` : `
+              <div class="relative z-10 -mt-2 w-8 h-8 rounded-full bg-black/55 border border-[#fde68a]/70 flex items-center justify-center text-sm font-extrabold text-[#fde68a] shadow group-hover:scale-110 transition">
+                ${s.locked ? '🔒' : '+'}
+              </div>
+              <div class="relative z-10 mt-1 px-2 py-0.5 rounded-md bg-black/75 border border-[#d4af37]/60 text-[8px] font-bold text-[#fde68a]">
+                ${numStr}
+              </div>
+            `}
+          </button>
+          ${s.occupiedBy ? `
+            <button data-action="view-seat-profile" data-id="${s.occupiedBy.id}" data-name="${s.occupiedBy.name}" data-avatar="${s.occupiedBy.avatar}" class="text-[10px] mt-0.5 truncate max-w-[74px] text-[#fde68a] font-bold leading-tight drop-shadow">${s.occupiedBy.name}</button>
+          ` : `
+            <span class="text-[9px] mt-0.5 text-amber-200/75 font-semibold tracking-wider leading-tight">${totalSeats <= 10 ? 'VACANT' : numStr}</span>
+          `}
+        </div>
+      `;
+    }
+
     function renderVoiceRoom() {
       const room = state.rooms.find(r => r.id === state.activeRoomId);
       if (!room) return '';
@@ -3537,26 +3631,25 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
             </div>
           </header>
 
-          <!-- Mic Seats Grid -->
-          <section class="relative z-10 px-3 py-2 grid ${is10 ? 'grid-cols-5 gap-2' : 'grid-cols-4 gap-3'}">
-            ${room.seats.map(s => `
-              <div class="flex flex-col items-center">
-                <button data-action="toggle-seat" data-idx="${s.index}" class="flex flex-col items-center">
-                  <div class="relative ${is10 ? 'w-12 h-12' : 'w-14 h-14'} aspect-square shrink-0 rounded-full flex items-center justify-center transition ${s.occupiedBy ? 'p-0.5 bg-gradient-to-b from-[#fde68a] to-[#b45309] shadow-[0_0_12px_rgba(245,208,97,0.5)]' : 'bg-black/35 backdrop-blur-sm border border-white/25 hover:border-[#fde68a]'}">
-                    ${s.occupiedBy ? `
-                      ${renderFramedAvatar(s.occupiedBy.avatar, s.occupiedBy.id === state.user.id ? state.user.equippedFrame : null, is10 ? 'w-11 h-11' : 'w-14 h-14', 'p-1')}
-                      <span class="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-sky-500 border border-white text-[8px] flex items-center justify-center text-white">🎙️</span>
-                    ` : `
-                      <span class="text-base opacity-80">${s.index === 0 ? '🔒' : '🛋️'}</span>
-                      ${s.index === 0 ? `<span class="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-sky-500 border border-white text-[8px] flex items-center justify-center text-white">🎙️</span>` : ''}
-                    `}
-                  </div>
-                </button>
-                ${s.occupiedBy ? `
-                  <button data-action="view-seat-profile" data-id="${s.occupiedBy.id}" data-name="${s.occupiedBy.name}" data-avatar="${s.occupiedBy.avatar}" class="text-[10px] mt-1.5 truncate max-w-[60px] text-[#fde68a] font-semibold leading-tight">${s.occupiedBy.name}</button>
-                ` : `<span class="text-[10px] mt-1.5 text-white/85 font-semibold leading-tight">${s.index + 1}</span>`}
+          <!-- Royal Throne Mic Seats Grid (Supports 1, 2, 5, 8, 10, 12, 15, 20, 30 Seats) -->
+          <section class="relative z-10 px-3 py-2">
+            ${room.seats.length === 2 ? `
+              <div class="flex items-center justify-center gap-2 mb-1">
+                <span class="px-3 py-0.5 rounded-full bg-gradient-to-r from-rose-900/90 via-[#d4af37]/30 to-rose-900/90 border border-[#fde68a] text-[10px] font-royal font-bold text-[#fde68a] shadow">💞 CP • ROYAL COUPLE SET</span>
               </div>
-            `).join('')}
+            ` : ''}
+            <div class="grid ${
+              room.seats.length === 1 ? 'grid-cols-1 place-items-center' :
+              room.seats.length === 2 ? 'grid-cols-2 gap-3 place-items-center' :
+              room.seats.length === 5 ? 'grid-cols-2 gap-2 place-items-center' :
+              room.seats.length === 10 ? 'grid-cols-2 gap-2 place-items-center max-w-[290px] mx-auto' :
+              room.seats.length === 15 ? 'grid-cols-3 gap-2 place-items-center' :
+              room.seats.length === 20 ? 'grid-cols-4 gap-1.5 place-items-center' :
+              room.seats.length >= 30 ? 'grid-cols-5 gap-1 place-items-center' :
+              'grid-cols-4 gap-2 place-items-center'
+            }">
+              ${room.seats.map(s => renderRoyalThroneSeat(s, room.seats.length)).join('')}
+            </div>
           </section>
 
           ${room.youtubeVideoId ? `
