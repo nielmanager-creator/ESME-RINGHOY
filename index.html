@@ -700,6 +700,24 @@
     function getWealthLevelInfo(exp) { return computeLevelInfo(exp, 'wealth'); }
     function getCharmLevelInfo(exp) { return computeLevelInfo(exp, 'charm'); }
 
+    function generatePermanentUserId(email) {
+      const clean = (email || '').toLowerCase().trim();
+      if (clean === CEO_EMAIL) return 'CEO-001';
+      let h = 2166136261;
+      for (let i = 0; i < clean.length; i++) {
+        h ^= clean.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      const num = 1000000 + ((h >>> 0) % 9000000);
+      let candidate = 'AUR-' + num;
+      let guard = 0;
+      while ((state.accounts || []).some(a => a.id === candidate && (a.email || '').toLowerCase().trim() !== clean) && guard < 50) {
+        guard++;
+        candidate = 'AUR-' + (1000000 + ((num + guard) % 9000000));
+      }
+      return candidate;
+    }
+
     const DEFAULT_USER = {
       name: 'New Member',
       email: '',
@@ -1805,6 +1823,63 @@
       if (payload) pushFirebaseNode(`lux_accounts/${state.user.id}`, payload);
     }
 
+    const _luxBc = (typeof BroadcastChannel !== 'undefined') ? new BroadcastChannel('lux_voice_live') : null;
+    if (_luxBc) {
+      _luxBc.onmessage = (ev) => {
+        const d = ev.data || {};
+        if (d.senderId === state.user?.id) return;
+        if (d.type === 'room_msg' && d.roomId && d.msg) {
+          const rm = (state.rooms || []).find(r => r.id === d.roomId);
+          if (rm) {
+            rm.messages = rm.messages || [];
+            if (!rm.messages.some(m => m.id && m.id === d.msg.id)) {
+              rm.messages.push(d.msg);
+              saveState(); render();
+            }
+          }
+        } else if (d.type === 'seat' && d.roomId && typeof d.idx === 'number') {
+          const rm = (state.rooms || []).find(r => r.id === d.roomId);
+          if (rm && rm.seats && rm.seats[d.idx]) {
+            rm.seats[d.idx] = d.seat;
+            saveState(); render();
+          }
+        } else if (d.type === 'inbox' && d.item) {
+          if (!(state.inboxMessages || []).some(m => m.id === d.item.id)) {
+            state.inboxMessages.unshift(d.item);
+            if (isMsgForMe(d.item)) {
+              state.activeMessageNotif = d.item;
+              playNotifChime();
+            }
+            saveState(); render();
+          }
+        }
+      };
+    }
+
+    function pushRoomMessage(room, msg) {
+      if (!room || !msg) return;
+      const fullMsg = {
+        id: msg.id || ('rm-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6)),
+        ts: msg.ts || Date.now(),
+        ...msg
+      };
+      room.messages = room.messages || [];
+      room.messages.push(fullMsg);
+      if (_luxBc) { try { _luxBc.postMessage({ type: 'room_msg', roomId: room.id, msg: fullMsg, senderId: state.user?.id }); } catch (e) {} }
+      if (state.firebaseConfig?.enabled && getCleanDbUrl()) {
+        pushFirebaseNode(`lux_room_msgs/${room.id}/${fullMsg.id}`, fullMsg);
+      }
+    }
+
+    function syncSeatToFirebase(room, idx) {
+      if (!room || !room.id || !room.seats || !room.seats[idx]) return;
+      const seatCopy = { ...room.seats[idx] };
+      if (_luxBc) { try { _luxBc.postMessage({ type: 'seat', roomId: room.id, idx, seat: seatCopy, senderId: state.user?.id }); } catch (e) {} }
+      if (state.firebaseConfig?.enabled && getCleanDbUrl()) {
+        pushFirebaseNode(`lux_rooms/${room.id}/seats/${idx}`, seatCopy);
+      }
+    }
+
     function syncRoomToFirebase(room) {
       if (!room || !room.id) return;
       const copy = { ...room, isMine: undefined };
@@ -1840,7 +1915,7 @@
     function startFirebaseRealtimeStreams() {
       const base = getCleanDbUrl();
       if (!base || !state.firebaseConfig?.enabled || typeof EventSource === 'undefined') return;
-      ['lux_inbox', 'lux_rooms', 'lux_red_pockets', 'lux_moments', 'lux_presence'].forEach(node => {
+      ['lux_inbox', 'lux_rooms', 'lux_room_msgs', 'lux_red_pockets', 'lux_moments', 'lux_presence', 'lux_accounts'].forEach(node => {
         if (_fbStreams[node]) { try { _fbStreams[node].close(); } catch (e) {} }
         try {
           const es = new EventSource(`${base}/${node}.json`);
@@ -1857,10 +1932,11 @@
       if (!base || !state.firebaseConfig?.enabled || _syncInFlight || document.hidden) return;
       _syncInFlight = true;
       try {
-        const [inboxRes, rpRes, roomsRes, accRes, trRes, momRes, presRes] = await Promise.all([
+        const [inboxRes, rpRes, roomsRes, roomMsgsRes, accRes, trRes, momRes, presRes] = await Promise.all([
           fetch(`${base}/lux_inbox.json`),
           fetch(`${base}/lux_red_pockets.json`),
           fetch(`${base}/lux_rooms.json`),
+          fetch(`${base}/lux_room_msgs.json`),
           fetch(`${base}/lux_accounts.json`),
           fetch(`${base}/lux_coin_transfers.json`),
           fetch(`${base}/lux_moments.json`),
@@ -1938,6 +2014,34 @@
                   state.rooms[idx] = { ...local, ...normalized };
                   changed = true;
                 }
+              }
+            });
+          }
+        }
+        if (roomMsgsRes && roomMsgsRes.ok) {
+          const allRoomMsgs = await roomMsgsRes.json();
+          if (allRoomMsgs && typeof allRoomMsgs === 'object') {
+            Object.entries(allRoomMsgs).forEach(([rid, msgMap]) => {
+              if (!msgMap || typeof msgMap !== 'object') return;
+              const rm = (state.rooms || []).find(r => r.id === rid);
+              if (!rm) return;
+              rm.messages = rm.messages || [];
+              const seenIds = new Set(rm.messages.map(m => m.id).filter(Boolean));
+              const seenSig = new Set(rm.messages.map(m => `${m.sender || ''}|${m.text || ''}`));
+              let added = false;
+              Object.values(msgMap).forEach(m => {
+                if (!m || !m.text) return;
+                const sig = `${m.sender || ''}|${m.text || ''}`;
+                if ((m.id && seenIds.has(m.id)) || seenSig.has(sig)) return;
+                rm.messages.push(m);
+                if (m.id) seenIds.add(m.id);
+                seenSig.add(sig);
+                added = true;
+              });
+              if (added) {
+                rm.messages.sort((a, b) => (a.ts || 0) - (b.ts || 0));
+                if (rm.messages.length > 120) rm.messages = rm.messages.slice(-120);
+                changed = true;
               }
             });
           }
@@ -2086,6 +2190,7 @@
           } catch (e) {}
         }
       }
+      if (_luxBc) { try { _luxBc.postMessage({ type: 'inbox', item, senderId: state.user?.id }); } catch (e) {} }
       if (pushRemote) pushFirebaseNode(`lux_inbox/${item.id}`, item);
       saveState();
       render();
@@ -4293,7 +4398,7 @@
                   <span class="text-sm">${prof.flag || '🌐'}</span>
                 </div>
                 <div class="flex items-center gap-2 text-xs text-slate-300">
-                  <span>ID: <strong class="text-[#fde68a]">${prof.id}</strong></span>
+                  <span>Permanent ID: <strong class="text-[#fde68a]">${prof.id} 🔒</strong></span>
                   <button data-action="copy-profile-invite" data-id="${prof.id}" class="p-1 rounded bg-white/10 hover:bg-white/20 text-[#fde68a]" title="Copy ID">
                     <i data-lucide="copy" class="w-3 h-3"></i>
                   </button>
@@ -5226,6 +5331,16 @@
 
           <!-- Clean Alabaster Conversation List (matching 0f42a2c1.jpeg) -->
           <main class="relative z-10 px-4 divide-y divide-slate-200/70">
+            ${state.syncError && state.syncError.includes('Rules Locked') ? `
+              <div class="my-2 rounded-2xl p-3 bg-red-950/90 border border-red-400/60 flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <p class="text-[11px] font-extrabold text-red-200">🔒 Firebase Rules Locked</p>
+                  <p class="text-[10px] text-red-100/80">Set Realtime Database Rules to <code class="bg-black/40 px-1 rounded">.read: true, .write: true</code> so users on other phones can chat live.</p>
+                </div>
+                <a href="https://console.firebase.google.com/project/luxvoice-77903/database/luxvoice-77903-default-rtdb/rules" target="_blank" class="px-2.5 py-1.5 rounded-xl gold-btn text-[10px] font-extrabold shrink-0">Fix Rules</a>
+              </div>
+            ` : ''}
+
             <!-- LUX AI Customer Service Row -->
             <button data-action="open-ai-support" class="w-full py-3 flex items-center gap-3 text-left hover:bg-black/[0.02] transition">
               <div class="w-12 h-12 rounded-full bg-gradient-to-br from-[#d4af37] to-[#8a6116] flex items-center justify-center text-xl text-white shrink-0 shadow-sm">🤖</div>
@@ -5347,7 +5462,7 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
                 <span class="px-2 py-0.5 rounded-full border ${getWealthLevelInfo(getWealthExp(state.user)).badgeCls} text-[10px] font-extrabold">⭐ W.Lv.${getWealthLevelInfo(getWealthExp(state.user)).level}</span>
                 <span class="px-2 py-0.5 rounded-full border ${getCharmLevelInfo(state.user.charm || 0).badgeCls} text-[10px] font-extrabold">💖 C.Lv.${getCharmLevelInfo(state.user.charm || 0).level}</span>
                 <span class="px-2 py-0.5 rounded-full bg-purple-950/80 border border-purple-400/40 text-[10px] font-bold text-purple-200">${state.user.role || "Member"}</span>
-                <span class="text-[11px] text-[#d4af37] font-medium">ID: ${state.user.id}</span>
+                <span class="text-[11px] text-[#d4af37] font-medium">Permanent ID: ${state.user.id} 🔒</span>
               </div>
               <p class="text-[11px] text-slate-300 mt-1.5 line-clamp-1">${state.user.bio} <span class="text-[#fde68a] underline ml-1">View Profile →</span></p>
             </button>
@@ -5620,6 +5735,7 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
               </button>
               <div class="flex items-center gap-1.5">
                 <button data-action="open-room-rewards" class="w-8 h-8 rounded-full bg-gradient-to-b from-[#2b220d] to-[#120e05] border border-[#fde68a]/80 flex items-center justify-center text-sm shadow" title="Room 10% Weekly Reward">🏆</button>
+                <button data-action="unlock-live-voice" class="px-2 h-8 rounded-full bg-emerald-950/85 border border-emerald-400/60 text-[10px] font-extrabold text-emerald-200 flex items-center gap-1 shadow" title="Live Voice Audio">🎙️ ${Object.keys(luxRtc.peers || {}).length + 1}</button>
                 <button data-action="open-room-yt" class="px-2.5 h-8 rounded-full bg-red-600/90 border border-[#fde68a]/60 text-[10px] font-extrabold text-white flex items-center gap-1 shadow">▶ YT</button>
                 <div class="flex items-center gap-1 bg-black/50 backdrop-blur-md rounded-full pl-1 pr-2 py-0.5 border border-white/15">
                   <img src="${state.user.avatar}" class="w-6 h-6 rounded-full object-cover" />
@@ -7588,7 +7704,7 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
             room.listeners = Math.max(1, room.seats.filter(s => s.occupiedBy).length);
             room.messages.push({ type: 'notice', text: `🎙️ ${state.user.name} took Mic #${idx + 1}.` });
             state.activeSeatMenuIdx = null;
-            saveState(); syncRoomToFirebase(room); syncCurrentUserToFirebase(true); luxRtcSyncAudioState(); render();
+            saveState(); syncSeatToFirebase(room, idx); syncRoomToFirebase(room); syncCurrentUserToFirebase(true); luxRtcSyncAudioState(); render();
             showToast(`Took Mic #${idx + 1}`);
           }
           else if (action === 'seat-mute-mic') {
@@ -7679,9 +7795,16 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
           else if (action === 'quick-room-hi') {
             const rm = state.rooms.find(r => r.id === state.activeRoomId);
             if (rm) {
-              rm.messages.push({ type: 'chat', sender: state.user.name, flag: state.user.flag, text: 'Hi everyone! 👋' });
-              saveState(); syncRoomToFirebase(rm); render();
+              pushRoomMessage(rm, { type: 'chat', sender: state.user.name, flag: state.user.flag, text: 'Hi everyone! 👋' });
+              saveState(); render();
             }
+          }
+          else if (action === 'unlock-live-voice') {
+            state.roomMuted = false;
+            document.querySelectorAll('audio').forEach(a => { try { a.muted = false; a.play().catch(()=>{}); } catch(e){} });
+            luxRtcJoinRoom(state.activeRoomId);
+            showToast('🎙️ Live Voice Audio & Sync Active!');
+            render();
           }
           else if (action === 'toggle-room-mute') {
             state.roomMuted = !state.roomMuted;
@@ -7927,7 +8050,7 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
 
       const signupForm = document.getElementById('signup-form');
       if (signupForm) {
-        signupForm.addEventListener('submit', (e) => {
+        signupForm.addEventListener('submit', async (e) => {
           e.preventDefault();
           if ((state.localAccountIds || []).length >= 2) {
             showToast('Limit reached: Strictly 2 accounts per device & IP!', 'error');
@@ -7944,16 +8067,39 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
             return;
           }
           const email = document.getElementById('signup-email').value.trim();
+          const emailLower = email.toLowerCase();
+          // Check if email already has a permanent User ID locally or in Firebase Cloud
+          let existingAcc = (state.accounts || []).find(a => (a.email || '').toLowerCase().trim() === emailLower);
+          const baseDb = getCleanDbUrl();
+          if (!existingAcc && baseDb && state.firebaseConfig?.enabled) {
+            try {
+              const r = await fetch(`${baseDb}/lux_accounts.json`);
+              if (r.ok) {
+                const rem = await r.json();
+                if (rem && typeof rem === 'object') {
+                  existingAcc = Object.values(rem).find(a => a && (a.email || '').toLowerCase().trim() === emailLower);
+                }
+              }
+            } catch (err) {}
+          }
+          if (existingAcc && existingAcc.id) {
+            showToast(`Email already registered with Permanent ID ${existingAcc.id}. Please Sign In.`, 'error');
+            state.authMode = 'signin';
+            render();
+            return;
+          }
           const name = document.getElementById('signup-name').value.trim();
           const pin = document.getElementById('signup-pin').value.trim() || '123456';
           const [flag, country] = document.getElementById('signup-country').value.split('|');
           const initials = name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase() || 'NM';
-          const isCeo = email.toLowerCase() === CEO_EMAIL;
+          const isCeo = emailLower === CEO_EMAIL;
+          const permanentId = generatePermanentUserId(email);
           const newUser = {
             ...DEFAULT_USER,
             email,
             name,
             pin,
+            permanentId: true,
             role: isCeo ? 'CEO' : (state.pendingAgencyInvite ? 'Host' : (state.pendingBdInvite ? 'Agency' : 'Member')),
             approved: isCeo || !!state.pendingAgencyInvite || !!state.pendingBdInvite,
             agencyId: state.pendingAgencyInvite?.agencyId || null,
@@ -7963,7 +8109,7 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
             vipLevel: isCeo ? 15 : 0,
             coins: isCeo ? 100000000 : (state.pendingInviteCode ? 50000 : 0),
             recoveryKey: 'AUR-REC-' + Math.floor(1000 + Math.random() * 8999) + '-VIP',
-            id: isCeo ? 'CEO-001' : 'AUR-' + Math.floor(10000 + Math.random() * 89999),
+            id: permanentId,
             flag,
             country,
             invitedBy: state.pendingInviteCode || null,
@@ -8620,9 +8766,8 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
           if (!txt) return;
           const room = state.rooms.find(r => r.id === state.activeRoomId);
           if (room) {
-            room.messages.push({ type: 'chat', sender: state.user.name, flag: state.user.flag, text: txt });
+            pushRoomMessage(room, { type: 'chat', sender: state.user.name, flag: state.user.flag, text: txt });
             saveState();
-            syncRoomToFirebase(room);
             render();
           }
         });
@@ -9922,6 +10067,24 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
         if (secs === 3600) render();
       }
     }, 1000);
+  </script>
+  <script type="module">
+    // Graceful ESME-RINGHOY Firebase v11 Connector Bridge (loads when hosted over HTTPS with esme-realtime-connector.js)
+    (async () => {
+      try {
+        if (location.protocol === 'http:' || location.protocol === 'https:') {
+          const mod = await import('./esme-realtime-connector.js');
+          window.ESME_REALTIME = mod;
+          if (mod.isFirebaseConfigured && mod.isFirebaseConfigured()) {
+            mod.observePermanentSession((profile) => {
+              window.ESME_AUTH_PROFILE = profile;
+            });
+          }
+        }
+      } catch (e) {
+        // Fallback to built-in RTDB REST + localStorage mode
+      }
+    })();
   </script>
 </body>
 </html>
