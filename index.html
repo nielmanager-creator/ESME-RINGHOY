@@ -733,6 +733,7 @@
           globalRedPockets: state.globalRedPockets,
           inboxMessages: state.inboxMessages,
           firebaseConfig: state.firebaseConfig,
+          revenueCatConfig: state.revenueCatConfig,
           livekitConfig: state.livekitConfig,
           agencyMembers: state.agencyMembers,
           bdAgencies: state.bdAgencies,
@@ -1158,6 +1159,8 @@
       livekitConfig: (saved?.livekitConfig && (saved.livekitConfig.tokenServerId || saved.livekitConfig.url)) ? saved.livekitConfig : { tokenServerId: 'luxuriousvoiceapp-17sgem', url: '', token: '', enabled: true },
       livekitStatus: 'standby',
       showLiveSyncModal: false,
+      showRevenueCatModal: false,
+      revenueCatConfig: saved?.revenueCatConfig || { apiKey: '', entitlementId: 'vip_access', enabled: false, status: 'unconfigured', offeringsCount: 0, activeEntitlements: [] },
       syncStatus: (saved?.firebaseConfig?.enabled && saved?.firebaseConfig?.databaseURL) ? 'connected' : 'local',
       showExitDialog: false,
       showEditProfile: false,
@@ -1597,6 +1600,136 @@
       if (raw && !raw.startsWith('http://') && !raw.startsWith('https://')) raw = 'https://' + raw;
       return raw;
     }
+
+    
+    // ==================== REVENUECAT WEB BILLING & IAP ENGINE ====================
+    let _rcScriptPromise = null;
+    function loadRevenueCatSdk() {
+      if (window.Purchases) return Promise.resolve(window.Purchases);
+      if (_rcScriptPromise) return _rcScriptPromise;
+      _rcScriptPromise = new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = 'https://cdn.jsdelivr.net/npm/@revenuecat/purchases-js@1.4.0/dist/purchases.umd.js';
+        s.async = true;
+        s.onload = () => resolve(window.Purchases);
+        s.onerror = () => reject(new Error('Failed to load RevenueCat Web SDK'));
+        document.head.appendChild(s);
+      });
+      return _rcScriptPromise;
+    }
+
+    async function syncRevenueCatCustomer(silent = false) {
+      const cfg = state.revenueCatConfig || {};
+      const key = (cfg.apiKey || '').trim();
+      if (!key || !state.user?.id) return false;
+      try {
+        // 1) If Web Billing key (rcb_...), configure @revenuecat/purchases-js
+        if (key.startsWith('rcb_')) {
+          const Purchases = await loadRevenueCatSdk();
+          if (Purchases && typeof Purchases.configure === 'function') {
+            const inst = Purchases.configure(key, state.user.id);
+            const info = await inst.getCustomerInfo();
+            const activeEnts = Object.keys(info?.entitlements?.active || {});
+            const offs = await inst.getOfferings().catch(() => null);
+            const pkgCount = offs?.current?.availablePackages?.length || 0;
+            state.revenueCatConfig.enabled = true;
+            state.revenueCatConfig.status = 'connected';
+            state.revenueCatConfig.activeEntitlements = activeEnts;
+            state.revenueCatConfig.offeringsCount = pkgCount;
+            if (activeEnts.includes(cfg.entitlementId || 'vip_access') && (state.user.vipLevel || 0) < 5) {
+              state.user.vipLevel = 5;
+            }
+            saveState();
+            if (!silent) showToast(`RevenueCat Web Billing connected (${pkgCount} packages)!`);
+            render();
+            return true;
+          }
+        }
+        // 2) Fallback / REST check for goog_ or appl_ or rcb_ keys
+        const res = await fetch(`https://api.revenuecat.com/v1/subscribers/${encodeURIComponent(state.user.id)}`, {
+          headers: { 'Authorization': `Bearer ${key}`, 'Content-Type': 'application/json' }
+        });
+        if (res.ok) {
+          const data = await res.json();
+          const ents = data?.subscriber?.entitlements || {};
+          const now = Date.now();
+          const activeEnts = Object.keys(ents).filter(k => !ents[k].expires_date || new Date(ents[k].expires_date).getTime() > now);
+          state.revenueCatConfig.enabled = true;
+          state.revenueCatConfig.status = 'connected';
+          state.revenueCatConfig.activeEntitlements = activeEnts;
+          saveState();
+          if (!silent) showToast('RevenueCat Subscriber synced!');
+          render();
+          return true;
+        }
+        throw new Error(`HTTP ${res.status}`);
+      } catch (err) {
+        state.revenueCatConfig.status = 'error';
+        saveState();
+        if (!silent) showToast('RevenueCat check failed: verify Public API Key & network.', 'error');
+        render();
+        return false;
+      }
+    }
+
+    async function purchaseWithRevenueCat(coins, usd) {
+      const cfg = state.revenueCatConfig || {};
+      const key = (cfg.apiKey || '').trim();
+      if (!key) {
+        state.showRevenueCatModal = true;
+        render();
+        showToast('Enter your RevenueCat Public API Key first.', 'error');
+        return;
+      }
+      if (!key.startsWith('rcb_')) {
+        if (window.AndroidRevenueCat && typeof window.AndroidRevenueCat.purchaseCoins === 'function') {
+          window.AndroidRevenueCat.purchaseCoins(String(coins), String(usd), state.user.id);
+          return;
+        }
+        showToast('Use a Web Billing key (rcb_...) for browser checkout, or wrap APK for Google Play.', 'error');
+        state.showRevenueCatModal = true;
+        render();
+        return;
+      }
+      try {
+        showToast('Opening RevenueCat Checkout...');
+        const Purchases = await loadRevenueCatSdk();
+        const inst = Purchases.getSharedInstance ? Purchases.getSharedInstance() : Purchases.configure(key, state.user.id);
+        const offerings = await inst.getOfferings();
+        const pkgs = offerings?.current?.availablePackages || [];
+        if (!pkgs.length) {
+          showToast('No active packages found in RevenueCat Current Offering.', 'error');
+          return;
+        }
+        const matched = pkgs.find(p => (p.identifier || '').includes(String(usd).split('.')[0]) || (p.webBillingProduct?.identifier || '').includes(String(coins))) || pkgs[0];
+        const result = await inst.purchase({ rcPackage: matched });
+        if (result?.customerInfo) {
+          state.user.coins = (state.user.coins || 0) + Number(coins);
+          state.user.rechargedUsd = (state.user.rechargedUsd || 0) + Number(usd);
+          saveState();
+          render();
+          showToast(`RevenueCat Purchase Complete: +🪙 ${Number(coins).toLocaleString()} Coins!`);
+          if (window.confetti) confetti({ particleCount: 70, spread: 80 });
+        }
+      } catch (e) {
+        if (e && e.userCancelled) {
+          showToast('Checkout cancelled.');
+        } else {
+          showToast('RevenueCat checkout error: ' + (e?.message || 'Try again'), 'error');
+        }
+      }
+    }
+
+    window.RevenueCatBridge = {
+      onNativePurchaseSuccess: (coins, usd) => {
+        if (!state.user) return;
+        state.user.coins = (state.user.coins || 0) + Number(coins || 0);
+        state.user.rechargedUsd = (state.user.rechargedUsd || 0) + Number(usd || 0);
+        saveState();
+        render();
+        showToast(`Google Play / RevenueCat: +🪙 ${Number(coins).toLocaleString()} Coins!`);
+      }
+    };
 
     function getCleanDbUrl() {
       return normalizeFirebaseDbUrl(state.firebaseConfig?.databaseURL || '');
@@ -3416,7 +3549,7 @@
                 </div>
                 <span class="px-3 py-1.5 rounded-full gold-btn text-[11px] font-extrabold">Play</span>
               </button>
-              <div class="grid grid-cols-2 gap-2.5">
+              <div class="flex flex-row flex-nowrap items-stretch gap-2.5 overflow-x-auto no-scrollbar pb-1">
                 <div class="luxury-card rounded-2xl p-3.5">
                   <div class="text-lg mb-1">💰</div>
                   <p class="text-xs font-bold text-[#fde68a]">$3,500+ Monthly</p>
@@ -4513,9 +4646,10 @@
                       <p class="text-[10px] text-sky-300">InstaPay QR • ≈ ₱${(Number(p.usd) * 58).toLocaleString()} PHP</p>
                     </div>
                   </div>
-                  <div class="flex items-center gap-1.5">
-                    <button data-action="buy-coins-wallet" data-wallet="gcash" data-usd="${p.usd}" data-coins="${p.coins}" class="px-3 py-1.5 rounded-full bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-extrabold shadow">Buy • GCash</button>
-                    <button data-action="buy-coins-wallet" data-wallet="maya" data-usd="${p.usd}" data-coins="${p.coins}" class="px-3 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-extrabold shadow">Maya</button>
+                  <div class="flex items-center gap-1.5 flex-wrap justify-end">
+                    <button data-action="buy-coins-rc" data-usd="${p.usd}" data-coins="${p.coins}" class="px-3 py-1.5 rounded-full bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white text-[10px] font-extrabold shadow">RevenueCat $${p.usd}</button>
+                    <button data-action="buy-coins-wallet" data-wallet="gcash" data-usd="${p.usd}" data-coins="${p.coins}" class="px-2.5 py-1.5 rounded-full bg-sky-600 hover:bg-sky-500 text-white text-[10px] font-extrabold shadow">GCash</button>
+                    <button data-action="buy-coins-wallet" data-wallet="maya" data-usd="${p.usd}" data-coins="${p.coins}" class="px-2.5 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-extrabold shadow">Maya</button>
                   </div>
                 </div>
               `).join('')}
@@ -5876,6 +6010,10 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
                 return formatMicDuration(secs) + ' / 60:00';
               })()}</span>
             </button>
+            <button data-action="open-revenuecat-modal" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-white/5">
+              <span class="flex items-center gap-3 text-xs font-bold text-violet-300"><span>💳</span> RevenueCat Billing & IAP</span>
+              <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${(state.revenueCatConfig?.enabled && state.revenueCatConfig?.apiKey) ? 'bg-emerald-950 text-emerald-300 border border-emerald-400/40' : 'bg-violet-950/70 text-violet-200 border border-violet-400/40'}">${(state.revenueCatConfig?.enabled && state.revenueCatConfig?.apiKey) ? 'CONNECTED ✓' : 'Setup'}</span>
+            </button>
             <button data-action="install-android" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-white/5">
               <span class="flex items-center gap-3 text-xs font-bold text-emerald-300"><span>📲</span> Install Android App (PWA)</span>
               <i data-lucide="download" class="w-4 h-4 text-emerald-300"></i>
@@ -6563,27 +6701,27 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
                 </div>
               </div>
               <div class="grid grid-cols-2 gap-2.5">
-                <button data-action="launch-junglehunt" class="p-3 rounded-2xl bg-gradient-to-br from-[#2c1b0e] to-[#14331b] border-2 border-emerald-400/70 text-left hover:border-[#fde68a]">
+                <button data-action="launch-junglehunt" class="w-32 shrink-0 p-2.5 rounded-2xl bg-gradient-to-br from-[#2c1b0e] to-[#14331b] border-2 border-emerald-400/70 text-left hover:border-[#fde68a] flex flex-col justify-between">
                   <img src="${JH_SPRITES.banner}" class="w-full h-16 rounded-xl object-cover border border-[#fde68a]/60 mb-1.5" />
                   <p class="text-xs font-extrabold text-[#fde68a]">Jungle Hunt</p>
                   <p class="text-[10px] text-emerald-200">15 Paylines • 25% RTP</p>
                 </button>
-                <button data-action="launch-huntocean" class="p-3 rounded-2xl bg-gradient-to-br from-[#041e42] to-[#1e1b4b] border-2 border-cyan-400/70 text-left hover:border-[#fde68a]">
+                <button data-action="launch-huntocean" class="w-32 shrink-0 p-2.5 rounded-2xl bg-gradient-to-br from-[#041e42] to-[#1e1b4b] border-2 border-cyan-400/70 text-left hover:border-[#fde68a] flex flex-col justify-between">
                   <img src="${HO_SPRITES.banner}" class="w-full h-16 rounded-xl object-cover border border-[#fde68a]/60 mb-1.5" />
                   <p class="text-xs font-extrabold text-[#fde68a]">Hunt Ocean</p>
                   <p class="text-[10px] text-cyan-200">12 Paylines • 25% RTP</p>
                 </button>
-                <button data-action="launch-jackpothero" class="p-3 rounded-2xl bg-gradient-to-br from-[#1a1554] to-[#0b4a96] border-2 border-[#fde68a]/70 text-left hover:border-[#fde68a]">
+                <button data-action="launch-jackpothero" class="w-32 shrink-0 p-2.5 rounded-2xl bg-gradient-to-br from-[#1a1554] to-[#0b4a96] border-2 border-[#fde68a]/70 text-left hover:border-[#fde68a] flex flex-col justify-between">
                   <img src="${ASSETS.coverJackpotHero}" alt="Jackpot Hero" class="w-full h-16 rounded-xl object-cover border border-[#fde68a]/60 mb-1.5" />
                   <p class="text-xs font-extrabold text-[#fde68a]">Jackpot Hero</p>
                   <p class="text-[10px] text-cyan-200">4 Progressive Jackpots</p>
                 </button>
-                <button data-action="launch-pinata" class="p-3 rounded-2xl bg-white/5 border border-white/10 text-left hover:border-[#d4af37]/50">
+                <button data-action="launch-pinata" class="w-32 shrink-0 p-2.5 rounded-2xl bg-white/5 border border-white/10 text-left hover:border-[#d4af37]/50 flex flex-col justify-between">
                   <div class="text-xl mb-1">🪅</div>
                   <p class="text-xs font-bold text-white">Piñata Wins</p>
                   <p class="text-[10px] text-emerald-300">Active • ₱ Wallet</p>
                 </button>
-                <button data-action="open-subpage" data-page="lucky" class="p-3 rounded-2xl bg-white/5 border border-white/10 text-left hover:border-[#d4af37]/50">
+                <button data-action="open-subpage" data-page="lucky" class="w-32 shrink-0 p-2.5 rounded-2xl bg-white/5 border border-white/10 text-left hover:border-[#d4af37]/50 flex flex-col justify-between">
                   <div class="text-xl mb-1">👑</div>
                   <p class="text-xs font-bold text-white">Lucky God</p>
                   <p class="text-[10px] text-[#fde68a]">Jackpot Board</p>
@@ -6888,6 +7026,44 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
               <form id="ai-support-form" class="pt-2 border-t border-white/10 flex gap-2">
                 <input id="ai-support-input" type="text" placeholder="Ask AI Customer Service..." class="flex-1 px-3 py-2 rounded-xl bg-black/60 border border-[#d4af37]/40 text-xs text-white" required />
                 <button type="submit" class="px-4 py-2 rounded-xl gold-btn text-xs font-extrabold">Ask</button>
+              </form>
+            </div>
+          </div>
+        `;
+      }
+
+      if (state.showRevenueCatModal) {
+        const rc = state.revenueCatConfig || {};
+        html += `
+          <div class="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-5">
+            <div class="luxury-card w-full max-w-[380px] rounded-3xl p-5 border-2 border-violet-400/60">
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="font-royal text-base font-bold text-violet-300">💳 RevenueCat Integration</h3>
+                <button data-action="close-modals" class="w-7 h-7 rounded-full bg-white/10 text-white text-xs">✕</button>
+              </div>
+              <p class="text-[11px] text-slate-300 leading-relaxed mb-3">
+                Connect your <strong>RevenueCat Public API Key</strong> (<code class="text-[#fde68a]">rcb_...</code> for Web Billing or <code class="text-[#fde68a]">goog_...</code> for Google Play APK) for App User ID <strong class="text-white">${state.user.id}</strong>.
+              </p>
+              <div class="p-2.5 rounded-xl mb-3 bg-black/50 border border-violet-400/35 text-[10px] space-y-1">
+                <p class="font-bold ${rc.status === 'connected' ? 'text-emerald-300' : rc.status === 'error' ? 'text-red-300' : 'text-amber-200'}">
+                  Status: ${rc.status === 'connected' ? `🟢 Connected (${rc.offeringsCount || 0} offerings)` : rc.status === 'error' ? '🔴 Key/Network Error' : '⚪ Not Configured'}
+                </p>
+                ${(rc.activeEntitlements || []).length ? `<p class="text-emerald-200">Active Entitlements: ${rc.activeEntitlements.join(', ')}</p>` : ''}
+              </div>
+              <form id="revenuecat-form" class="space-y-3">
+                <div>
+                  <label class="text-[10px] text-slate-400">RevenueCat Public API Key</label>
+                  <input id="rc-api-key" type="text" value="${rc.apiKey || ''}" placeholder="rcb_... or goog_..." class="w-full mt-1 px-3 py-2 rounded-xl bg-black/60 border border-violet-400/40 text-xs text-white" required />
+                </div>
+                <div>
+                  <label class="text-[10px] text-slate-400">VIP Entitlement ID</label>
+                  <input id="rc-entitlement-id" type="text" value="${rc.entitlementId || 'vip_access'}" placeholder="vip_access" class="w-full mt-1 px-3 py-2 rounded-xl bg-black/60 border border-violet-400/40 text-xs text-white" required />
+                </div>
+                <div class="flex gap-2">
+                  <button type="submit" class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 text-xs font-extrabold text-white shadow">Connect & Sync</button>
+                  <button type="button" data-action="rc-restore" class="px-3 py-2.5 rounded-xl bg-white/10 border border-white/20 text-xs font-bold text-[#fde68a]">Restore</button>
+                </div>
+                <a href="https://app.revenuecat.com/" target="_blank" class="block text-center text-[10px] text-violet-300 underline pt-1">Open RevenueCat Dashboard ↗</a>
               </form>
             </div>
           </div>
@@ -7229,6 +7405,9 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
             saveState(); render();
           }
           else if (action === 'open-live-sync') { state.showLiveSyncModal = true; render(); }
+          else if (action === 'open-revenuecat-modal') { state.showRevenueCatModal = true; render(); }
+          else if (action === 'rc-restore') { syncRevenueCatCustomer(false); }
+          else if (action === 'buy-coins-rc') { purchaseWithRevenueCat(Number(el.dataset.coins), el.dataset.usd); }
           else if (action === 'open-ai-support') { state.showAiSupportModal = true; render(); }
           else if (action === 'ai-quick-q') {
             const q = el.dataset.q || '';
@@ -7266,6 +7445,7 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
           else if (action === 'disable-livekit') { luxLivekitLeave(); state.livekitConfig = { tokenServerId: '', url: '', token: '', enabled: false }; saveState(); render(); showToast('LiveKit Cloud disabled.'); }
           else if (action === 'disable-live-sync') {
             state.firebaseConfig.enabled = false; state.syncStatus = 'local'; state.showLiveSyncModal = false;
+            state.showRevenueCatModal = false;
             saveState(); render(); showToast('Switched to Local Mode');
           }
           else if (action === 'pull-sync-now') { pullLiveSync(); showToast('Syncing messages...'); }
@@ -9045,6 +9225,21 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
         });
       }
 
+      const rcForm = document.getElementById('revenuecat-form');
+      if (rcForm) {
+        rcForm.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const apiKey = (document.getElementById('rc-api-key')?.value || '').trim();
+          const entId = (document.getElementById('rc-entitlement-id')?.value || 'vip_access').trim();
+          if (!apiKey) return;
+          state.revenueCatConfig = { ...state.revenueCatConfig, apiKey, entitlementId: entId, enabled: true };
+          saveState();
+          await syncRevenueCatCustomer(false);
+          state.showRevenueCatModal = false;
+          render();
+        });
+      }
+
       const liveSyncForm = document.getElementById('live-sync-form');
       if (liveSyncForm) {
         liveSyncForm.addEventListener('submit', (e) => {
@@ -10017,6 +10212,30 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
     ];
     const HO_POOL = ['10','10','10','J','J','J','Q','Q','K','K','A','A','TURTLE','PUFFER','OCTOPUS','MONSTER','SHARK','WILD'];
 
+    function playSlotSpinMusic(theme = 'ocean', turbo = false) {
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        const ctx = new Ctx();
+        const notes = theme === 'jungle'
+          ? [293.66, 369.99, 440.00, 587.33, 440.00, 659.25]
+          : [261.63, 329.63, 392.00, 523.25, 392.00, 659.25];
+        const step = turbo ? 0.045 : 0.085;
+        notes.forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = idx % 2 === 0 ? 'triangle' : 'sine';
+          osc.frequency.setValueAtTime(freq, ctx.currentTime + idx * step);
+          gain.gain.setValueAtTime(0.08, ctx.currentTime + idx * step);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + (idx + 1) * step);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + idx * step);
+          osc.stop(ctx.currentTime + (idx + 1) * step + 0.01);
+        });
+      } catch (e) {}
+    }
+
     function evalSlotLines(grid, paylines, symMap, bet) {
       let totalWin = 0;
       const winCells = new Set();
@@ -10062,6 +10281,7 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
       state.hoWin = 0;
       state.hoWinTier = null;
       state.hoWinCells = [];
+      if (state.hoSound) playSlotSpinMusic('ocean', state.hoTurbo);
       render();
 
       const delay = state.hoTurbo ? 260 : 620;
@@ -10145,7 +10365,7 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
                     <div class="text-[11px] leading-snug font-bold text-white">
                       ${s.id === 'WILD'
                         ? '<p class="text-xs font-extrabold tracking-wider text-white">WILD</p>'
-                        : `<p><span class="text-purple-200 mr-1.5">5</span>${s.pays[5]}</p><p><span class="text-purple-200 mr-1.5">4</span>${s.pays[4]}</p><p><span class="text-purple-200 mr-1.5">3</span>${s.pays[3]}</p>`}
+                        : `<p><span class="text-purple-200 mr-1.5">5</span>🪙 ${formatCoins(Math.round((bet / HO_PAYLINES.length) * (s.pays[5] / 12)))}</p><p><span class="text-purple-200 mr-1.5">4</span>🪙 ${formatCoins(Math.round((bet / HO_PAYLINES.length) * (s.pays[4] / 12)))}</p><p><span class="text-purple-200 mr-1.5">3</span>🪙 ${formatCoins(Math.round((bet / HO_PAYLINES.length) * (s.pays[3] / 12)))}</p>`}
                     </div>
                   </div>
                 `).join('')}
@@ -10288,6 +10508,7 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
       state.jhWin = 0;
       state.jhWinTier = null;
       state.jhWinCells = [];
+      if (state.jhSound) playSlotSpinMusic('jungle', state.jhTurbo);
       render();
 
       const delay = state.jhTurbo ? 260 : 620;
@@ -10368,7 +10589,7 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
                   <div class="flex items-center gap-2.5">
                     <img src="${s.img}" class="w-12 h-12 rounded-lg object-cover shrink-0 bg-[#3a1d0d] border border-amber-400/30" />
                     <div class="text-[11px] leading-tight">
-                      ${s.id === 'WILD' ? '<p class="font-extrabold text-[#fde68a]">WILD</p><p class="text-[9px] text-amber-200">Substitutes all</p>' : `<p>5 → <strong>${s.pays[5]}</strong></p><p>4 → <strong>${s.pays[4]}</strong></p><p>3 → <strong>${s.pays[3]}</strong></p>`}
+                      ${s.id === 'WILD' ? '<p class="font-extrabold text-[#fde68a]">WILD</p><p class="text-[9px] text-amber-200">Substitutes all</p>' : `<p>5 → <strong>🪙 ${formatCoins(Math.round((bet / JH_PAYLINES.length) * (s.pays[5] / 12)))}</strong></p><p>4 → <strong>🪙 ${formatCoins(Math.round((bet / JH_PAYLINES.length) * (s.pays[4] / 12)))}</strong></p><p>3 → <strong>🪙 ${formatCoins(Math.round((bet / JH_PAYLINES.length) * (s.pays[3] / 12)))}</strong></p>`}
                     </div>
                   </div>
                 `).join('')}
