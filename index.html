@@ -1009,17 +1009,18 @@
       return awarded;
     }
 
-    function renderFramedAvatar(avatarSrc, frameId, sizeClass = 'w-20 h-20', imgPad = 'p-2.5') {
+    function renderFramedAvatar(avatarSrc, frameId, sizeClass = 'w-20 h-20', imgPad = 'p-[14%]') {
       const frame = VIP_FRAMES.find(f => f.id === frameId);
       if (!frame) {
         return `<div class="${sizeClass} aspect-square shrink-0 rounded-full p-0.5 bg-gradient-to-tr from-[#996515] via-[#fde68a] to-[#d4af37] shadow-xl overflow-hidden"><img src="${avatarSrc}" class="w-full h-full aspect-square rounded-full object-cover bg-[#0b0c14]" /></div>`;
       }
+      const padClass = (imgPad && imgPad.startsWith('p-[')) ? imgPad : 'p-[14%]';
       return `
         <div class="relative ${sizeClass} aspect-square shrink-0 flex items-center justify-center">
-          <div class="w-full h-full aspect-square ${imgPad} overflow-hidden rounded-full">
+          <div class="w-full h-full aspect-square ${padClass} overflow-hidden rounded-full flex items-center justify-center">
             <img src="${avatarSrc}" class="w-full h-full aspect-square rounded-full object-cover bg-[#0b0c14]" />
           </div>
-          <img src="${frame.img}" class="absolute inset-0 w-full h-full object-contain pointer-events-none ${frame.weeklyRank ? '' : 'mix-blend-screen'} scale-110" />
+          <img src="${frame.img}" class="absolute inset-0 w-full h-full object-contain pointer-events-none ${frame.weeklyRank ? '' : 'mix-blend-screen'} scale-[1.06]" />
         </div>
       `;
     }
@@ -4464,91 +4465,58 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
 
     // ==================== VOICE ROOM VIEW ====================
     function renderRoyalThroneSeat(s, totalSeats) {
-      const numStr = String(s.index + 1).padStart(2, '0');
+      const numStr = String(s.index + 1);
       const isHost = s.index === 0;
       const isCouple = totalSeats === 2;
       const isMonarch = totalSeats === 1;
-      const isCouncilTop = totalSeats === 5 && isHost;
       const isCompact = totalSeats >= 20;
-      const isRoseQueen = isCouple && s.index === 1;
 
-      const chairW = isMonarch ? 'w-44 h-48' : isCouple ? 'w-36 h-40' : isCouncilTop ? 'w-32 h-36' : totalSeats <= 10 ? 'w-24 h-28' : totalSeats <= 15 ? 'w-[86px] h-[98px]' : isCompact && totalSeats >= 30 ? 'w-[58px] h-[68px]' : 'w-[70px] h-[82px]';
-      const avSize = isMonarch ? 'w-28 h-28' : isCouple ? 'w-24 h-24' : isCouncilTop ? 'w-20 h-20' : totalSeats <= 10 ? 'w-16 h-16' : totalSeats <= 15 ? 'w-14 h-14' : totalSeats >= 30 ? 'w-10 h-10' : 'w-12 h-12';
+      const circleSize = isMonarch ? 'w-24 h-24' : isCouple ? 'w-20 h-20' : totalSeats <= 5 ? 'w-16 h-16' : totalSeats <= 12 ? 'w-14 h-14' : totalSeats <= 15 ? 'w-12 h-12' : isCompact && totalSeats >= 30 ? 'w-10 h-10' : 'w-11 h-11';
+      const frameId = s.occupiedBy ? (s.occupiedBy.equippedFrame || (s.occupiedBy.id === state.user.id ? state.user.equippedFrame : null)) : null;
 
-      const cushionColor = isRoseQueen ? '#9d174d' : s.occupiedBy ? '#7f1d1d' : '#262138';
-      const cushionLight = isRoseQueen ? '#f472b6' : s.occupiedBy ? '#b91c1c' : '#3f3856';
-      const goldTrim = isRoseQueen ? '#fbcfe8' : '#fde68a';
-      const goldMid = isRoseQueen ? '#db2777' : '#d4af37';
-
-      const throneSvg = `
-        <svg viewBox="0 0 120 130" class="absolute inset-0 w-full h-full pointer-events-none drop-shadow-[0_6px_14px_rgba(0,0,0,0.85)]">
-          <defs>
-            <linearGradient id="g-${s.index}-${totalSeats}" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stop-color="${goldTrim}"/>
-              <stop offset="50%" stop-color="${goldMid}"/>
-              <stop offset="100%" stop-color="#78530b"/>
-            </linearGradient>
-            <linearGradient id="c-${s.index}-${totalSeats}" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="${cushionLight}"/>
-              <stop offset="100%" stop-color="${cushionColor}"/>
-            </linearGradient>
-          </defs>
-          ${(isMonarch || isCouncilTop || isRoseQueen) ? `
-            <path d="M18 52 C4 42, 4 22, 22 30 L28 52 Z" fill="url(#g-${s.index}-${totalSeats})" opacity="0.9"/>
-            <path d="M102 52 C116 42, 116 22, 98 30 L92 52 Z" fill="url(#g-${s.index}-${totalSeats})" opacity="0.9"/>
-          ` : ''}
-          <!-- Ornate Chair Back -->
-          <path d="M24 28 Q60 6 96 28 L92 86 L28 86 Z" fill="url(#c-${s.index}-${totalSeats})" stroke="url(#g-${s.index}-${totalSeats})" stroke-width="4.5" stroke-linejoin="round"/>
-          <!-- Crown Finial on Top -->
-          ${isHost ? `<path d="M44 16 L50 5 L60 12 L70 5 L76 16 Z" fill="url(#g-${s.index}-${totalSeats})" stroke="#fff3c4" stroke-width="1"/>` : `<circle cx="60" cy="14" r="5" fill="url(#g-${s.index}-${totalSeats})"/>`}
-          <!-- Left & Right Armrests -->
-          <rect x="14" y="64" width="16" height="34" rx="7" fill="url(#c-${s.index}-${totalSeats})" stroke="url(#g-${s.index}-${totalSeats})" stroke-width="3.5"/>
-          <rect x="90" y="64" width="16" height="34" rx="7" fill="url(#c-${s.index}-${totalSeats})" stroke="url(#g-${s.index}-${totalSeats})" stroke-width="3.5"/>
-          <!-- Seat Cushion & Gold Legs -->
-          <rect x="24" y="84" width="72" height="22" rx="7" fill="url(#c-${s.index}-${totalSeats})" stroke="url(#g-${s.index}-${totalSeats})" stroke-width="3.5"/>
-          <path d="M26 106 L22 122 M94 106 L98 122" stroke="url(#g-${s.index}-${totalSeats})" stroke-width="5" stroke-linecap="round"/>
+      // Exact translucent circular armchair + warm lamp graphic matching provided reference (24667.jpg / 24691.jpg)
+      const vacantSofaSvg = `
+        <svg viewBox="0 0 64 64" class="w-3/5 h-3/5 pointer-events-none drop-shadow">
+          <!-- Warm Side Lamp -->
+          <path d="M40 12 L48 12 L50 20 L38 20 Z" fill="#fde68a" opacity="0.9"/>
+          <line x1="44" y1="20" x2="44" y2="34" stroke="#cbd5e1" stroke-width="2" stroke-linecap="round"/>
+          <!-- Plush Armchair / Sofa -->
+          <rect x="14" y="24" width="28" height="14" rx="5" fill="#94a3b8" opacity="0.55"/>
+          <rect x="10" y="32" width="7" height="14" rx="3.5" fill="#cbd5e1" opacity="0.72"/>
+          <rect x="39" y="32" width="7" height="14" rx="3.5" fill="#cbd5e1" opacity="0.72"/>
+          <rect x="15" y="36" width="26" height="10" rx="3" fill="#e2e8f0" opacity="0.78"/>
+          <line x1="17" y1="46" x2="15" y2="51" stroke="#cbd5e1" stroke-width="2.5" stroke-linecap="round" opacity="0.7"/>
+          <line x1="39" y1="46" x2="41" y2="51" stroke="#cbd5e1" stroke-width="2.5" stroke-linecap="round" opacity="0.7"/>
         </svg>
       `;
 
       return `
-        <div class="flex flex-col items-center ${isCouncilTop ? 'col-span-2 mb-1' : ''}">
+        <div class="flex flex-col items-center">
           ${isCouple ? `
             <div class="mb-1 px-2.5 py-0.5 rounded-full bg-gradient-to-r from-[#573c0c] via-[#d4af37] to-[#573c0c] border border-[#fff3c4] text-[9px] font-extrabold text-[#1a1102] shadow">
-              ${s.index === 0 ? '👑 KING / HIS' : '💖 QUEEN / HER'}
+              ${s.index === 0 ? '👑 KING' : '💖 QUEEN'}
             </div>
           ` : ''}
-          <div class="seat-3d-stage relative flex flex-col items-center">
-            <div class="seat-3d-pedestal pointer-events-none absolute -bottom-1 w-4/5 h-5 rounded-full" style="animation-delay: -${(s.index % 5) * 0.4}s;"></div>
-            <button data-action="toggle-seat" data-idx="${s.index}" class="seat-3d-throne relative ${chairW} flex flex-col items-center justify-center group transition hover:scale-105 active:scale-95" style="animation-delay: -${(s.index % 5) * 0.4}s;">
-            ${throneSvg}
+          <button data-action="toggle-seat" data-idx="${s.index}" class="relative ${circleSize} rounded-full flex items-center justify-center group transition hover:scale-105 active:scale-95">
             ${s.occupiedBy ? `
-              <div class="relative z-10 -mt-2 flex items-center justify-center">
+              <div class="relative w-full h-full flex items-center justify-center">
                 ${!s.muted ? `<span class="seat-3d-wave absolute inset-0 rounded-full border-2 border-[#fde68a]/80 pointer-events-none"></span>` : ''}
-                <div class="relative ${avSize} aspect-square shrink-0 rounded-full p-0.5 bg-gradient-to-b from-[#fde68a] to-[#b45309] shadow-[0_0_18px_rgba(253,230,138,0.75)]">
-                  <img src="${s.occupiedBy.avatar}" class="w-full h-full rounded-full object-cover" />
-                  <span class="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full ${s.muted ? 'bg-slate-700' : 'bg-emerald-500'} border border-white text-[8px] flex items-center justify-center text-white shadow">${s.muted ? '🔇' : '🎙️'}</span>
-                </div>
-              </div>
-              <div class="relative z-10 mt-1 px-2 py-0.5 rounded-md bg-gradient-to-r from-[#451a03] via-[#92400e] to-[#451a03] border border-[#fde68a] text-[8px] font-black text-[#fde68a] shadow">
-                ${isHost ? `HOST • ${numStr}` : numStr}
+                ${renderFramedAvatar(s.occupiedBy.avatar, frameId, circleSize, 'p-[14%]')}
+                <span class="absolute bottom-0 right-0 w-4 h-4 rounded-full ${s.muted ? 'bg-slate-700' : 'bg-sky-500'} border border-white text-[8px] flex items-center justify-center text-white shadow z-20">${s.muted ? '🔇' : '🎙️'}</span>
               </div>
             ` : `
-              <div class="relative z-10 -mt-2 w-8 h-8 rounded-full bg-black/55 border border-[#fde68a]/70 flex items-center justify-center text-sm font-extrabold text-[#fde68a] shadow group-hover:scale-110 transition">
-                ${s.locked ? '🔒' : '+'}
-              </div>
-              <div class="relative z-10 mt-1 px-2 py-0.5 rounded-md bg-black/75 border border-[#d4af37]/60 text-[8px] font-bold text-[#fde68a] shadow">
-                ${numStr}
+              <div class="w-full h-full rounded-full bg-black/35 backdrop-blur-sm border border-white/25 flex items-center justify-center shadow-inner group-hover:border-[#fde68a]/70 transition">
+                ${s.locked ? '<span class="text-lg opacity-85">🔒</span>' : vacantSofaSvg}
               </div>
             `}
           </button>
-          </div>
           ${s.occupiedBy ? `
-            <button data-action="view-seat-profile" data-seat-idx="${s.index}" data-id="${s.occupiedBy.id}" data-name="${s.occupiedBy.name}" data-avatar="${s.occupiedBy.avatar}" class="text-[10px] mt-0.5 truncate max-w-[78px] text-[#fde68a] font-bold leading-tight drop-shadow">${s.occupiedBy.name}</button>
+            <button data-action="view-seat-profile" data-seat-idx="${s.index}" data-id="${s.occupiedBy.id}" data-name="${s.occupiedBy.name}" data-avatar="${s.occupiedBy.avatar}" class="text-[10px] mt-1 truncate max-w-[74px] text-[#fde68a] font-bold leading-tight drop-shadow">${s.occupiedBy.name}</button>
             <div class="mt-0.5 px-1.5 py-0.2 rounded-full bg-rose-950/90 border border-pink-400/60 text-[8px] font-extrabold text-pink-200 flex items-center gap-0.5 shadow">
               <span>💖</span><span>${formatCoins(s.charm || 0)}</span>
             </div>
           ` : `
-            <span class="text-[9px] mt-0.5 text-amber-200/75 font-semibold tracking-wider leading-tight">${totalSeats <= 10 ? 'VACANT' : numStr}</span>
+            <span class="text-[10px] mt-1 text-white/75 font-semibold leading-tight">${numStr}</span>
           `}
         </div>
       `;
@@ -4622,7 +4590,7 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
               room.seats.length === 1 ? 'grid-cols-1 place-items-center' :
               room.seats.length === 2 ? 'grid-cols-2 gap-3 place-items-center' :
               room.seats.length === 5 ? 'grid-cols-2 gap-2 place-items-center' :
-              room.seats.length === 10 ? 'grid-cols-2 gap-2 place-items-center max-w-[290px] mx-auto' :
+              room.seats.length === 10 ? 'grid-cols-5 gap-2 place-items-center' :
               room.seats.length === 15 ? 'grid-cols-3 gap-2 place-items-center' :
               room.seats.length === 20 ? 'grid-cols-4 gap-1.5 place-items-center' :
               room.seats.length >= 30 ? 'grid-cols-5 gap-1 place-items-center' :
@@ -4910,7 +4878,7 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
                 <div class="mb-3 p-2.5 rounded-xl bg-emerald-950/60 border border-emerald-400/35 space-y-2">
                   <div class="flex items-center justify-between text-[10px]">
                     <span class="text-emerald-200 font-bold">⚡ Lucky Combo & Auto Send • 25% RTP</span>
-                    <span class="text-slate-300">10% Charm & Target</span>
+                    <span class="text-slate-300">5% Charm, Target & Contri</span>
                   </div>
                   <div class="flex items-center justify-between gap-1.5">
                     <div class="flex gap-1">
@@ -8069,17 +8037,18 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
               else if (occSeats.length > 0) targetSeats = [occSeats[0]];
               else targetSeats = [room.seats[0]];
             }
-            const ratioPre = gift.lucky ? 0.10 : 1.00;
+            const ratioPre = gift.lucky ? 0.05 : 1.00;
             const totalAddedCharm = Math.round(cost * ratioPre);
-            const perSeatCost = Math.round(cost / targetSeats.length);
+            const effectiveContri = Math.round(cost * ratioPre);
+            const perSeatContri = Math.round(effectiveContri / targetSeats.length);
             const perSeatCharm = Math.round(totalAddedCharm / targetSeats.length);
             targetSeats.forEach(ts => {
-              ts.coins = (ts.coins || 0) + perSeatCost;
+              ts.coins = (ts.coins || 0) + perSeatContri;
               ts.charm = (ts.charm || 0) + perSeatCharm;
             });
 
             state.user.coins -= cost;
-            addContinuousRoomContribution(room, cost);
+            addContinuousRoomContribution(room, effectiveContri);
             room.rocketCoins = (room.rocketCoins || 0) + cost;
             room.rocketLevel = room.rocketLevel || 1;
             while (true) {
@@ -8100,7 +8069,7 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
               }
             }
 
-            const ratio = gift.lucky ? 0.10 : 1.00;
+            const ratio = gift.lucky ? 0.05 : 1.00;
             const addedCharm = Math.round(cost * ratio);
             const addedTarget = Math.round(cost * ratio);
             state.user.charm = (state.user.charm || 0) + addedCharm;
