@@ -13,6 +13,7 @@
   <script async src="https://pay.google.com/gp/p/js/pay.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/livekit-client/dist/livekit-client.umd.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
@@ -732,6 +733,7 @@
           globalRedPockets: state.globalRedPockets,
           inboxMessages: state.inboxMessages,
           firebaseConfig: state.firebaseConfig,
+          livekitConfig: state.livekitConfig,
           agencyMembers: state.agencyMembers,
           bdAgencies: state.bdAgencies,
           agencyLedger: state.agencyLedger,
@@ -1153,6 +1155,8 @@
         { sender: 'ai', text: 'Hello! I am LUX AI Customer Service 🤖. Ask me about QR Top-Up, 18% Agency Host Invites, Diamond Withdrawals ($10 Min), Red Pockets, Rocket Lv.1–5, or 21+ Account Safety!', time: 'Now' }
       ],
       firebaseConfig: (saved?.firebaseConfig && saved.firebaseConfig.databaseURL) ? saved.firebaseConfig : { databaseURL: 'https://luxvoice-77903-default-rtdb.firebaseio.com', enabled: true },
+      livekitConfig: saved?.livekitConfig || { url: '', token: '', enabled: false },
+      livekitStatus: 'standby',
       showLiveSyncModal: false,
       syncStatus: (saved?.firebaseConfig?.enabled && saved?.firebaseConfig?.databaseURL) ? 'connected' : 'local',
       showExitDialog: false,
@@ -1582,32 +1586,57 @@
       });
     }
 
+    function normalizeFirebaseDbUrl(rawUrl) {
+      let raw = (rawUrl || '').trim();
+      if (!raw) return '';
+      const consoleMatch = raw.match(/console\.firebase\.google\.com\/project\/[^/]+\/database\/([^/?#]+)/i);
+      if (consoleMatch && consoleMatch[1]) {
+        return `https://${consoleMatch[1]}.firebaseio.com`;
+      }
+      raw = raw.split('?')[0].split('#')[0].replace(/\/\.json$/i, '').replace(/\/+$/, '');
+      if (raw && !raw.startsWith('http://') && !raw.startsWith('https://')) raw = 'https://' + raw;
+      return raw;
+    }
+
     function getCleanDbUrl() {
-      const raw = (state.firebaseConfig?.databaseURL || '').trim();
-      return raw ? raw.replace(/\/+$/, '') : '';
+      return normalizeFirebaseDbUrl(state.firebaseConfig?.databaseURL || '');
+    }
+
+    async function tryRegionFallbackUrl(base, testPath, method = 'GET', bodyStr = null) {
+      if (!base.includes('.firebaseio.com')) return null;
+      const regions = ['.asia-southeast1.firebasedatabase.app', '.europe-west1.firebasedatabase.app'];
+      for (const reg of regions) {
+        const candBase = base.replace('.firebaseio.com', reg);
+        try {
+          const opts = method === 'PUT'
+            ? { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: bodyStr }
+            : { method };
+          const r = await fetch(`${candBase}/${testPath}.json`, opts);
+          if (r.ok) {
+            state.firebaseConfig.databaseURL = candBase;
+            saveState();
+            if (typeof startFirebaseRealtimeStreams === 'function') startFirebaseRealtimeStreams();
+            return { url: candBase, res: r };
+          }
+        } catch (e) {}
+      }
+      return null;
     }
 
     async function pushFirebaseNode(pathSuffix, data) {
       let base = getCleanDbUrl();
       if (!base || !state.firebaseConfig?.enabled) return;
+      const prevStatus = state.syncStatus;
+      const bodyStr = JSON.stringify(data);
       try {
         let res = await fetch(`${base}/${pathSuffix}.json`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(data)
+          body: bodyStr
         });
         if (res.status === 404 && base.includes('.firebaseio.com')) {
-          const asiaUrl = base.replace('.firebaseio.com', '.asia-southeast1.firebasedatabase.app');
-          const asiaRes = await fetch(`${asiaUrl}/${pathSuffix}.json`, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(data)
-          });
-          if (asiaRes.ok) {
-            state.firebaseConfig.databaseURL = asiaUrl;
-            saveState();
-            res = asiaRes;
-          }
+          const hit = await tryRegionFallbackUrl(base, pathSuffix, 'PUT', bodyStr);
+          if (hit) res = hit.res;
         }
         if (res.ok) {
           state.syncStatus = 'connected';
@@ -1623,14 +1652,93 @@
         state.syncStatus = 'error';
         state.syncError = 'Network offline';
       }
+      if (state.syncStatus !== prevStatus && typeof render === 'function') render();
     }
 
     async function deleteFirebaseNode(pathSuffix) {
       const base = getCleanDbUrl();
       if (!base || !state.firebaseConfig?.enabled) return;
       try {
-        await fetch(`${base}/${pathSuffix}.json`, { method: 'DELETE' });
+        let res = await fetch(`${base}/${pathSuffix}.json`, { method: 'DELETE' });
+        if (res.status === 404 && base.includes('.firebaseio.com')) {
+          await tryRegionFallbackUrl(base, pathSuffix, 'DELETE');
+        }
       } catch (e) {}
+    }
+
+        // ==================== LIVEKIT CLOUD VOICE ENGINE (WITH WEBRTC FALLBACK) ====================
+    const luxLivekit = { room: null, roomId: null, connecting: false };
+
+    async function resolveLivekitToken(roomId) {
+      const raw = (state.livekitConfig?.token || '').trim();
+      if (!raw) return '';
+      if (raw.startsWith('http://') || raw.startsWith('https://')) {
+        const sep = raw.includes('?') ? '&' : '?';
+        const url = `${raw}${sep}room=${encodeURIComponent(roomId)}&identity=${encodeURIComponent(state.user.id || 'guest')}&name=${encodeURIComponent(state.user.name || 'Member')}`;
+        const res = await fetch(url);
+        const data = await res.json();
+        return data.token || data.accessToken || '';
+      }
+      return raw;
+    }
+
+    async function luxLivekitJoin(roomId) {
+      if (!window.LivekitClient || !state.livekitConfig?.enabled || !state.livekitConfig?.url || luxLivekit.connecting) return false;
+      if (luxLivekit.room && luxLivekit.roomId === roomId) {
+        await luxLivekitSyncMic();
+        return true;
+      }
+      await luxLivekitLeave();
+      luxLivekit.connecting = true;
+      state.livekitStatus = 'connecting';
+      try {
+        const token = await resolveLivekitToken(roomId);
+        if (!token) throw new Error('Missing LiveKit token');
+        const lkRoom = new window.LivekitClient.Room({ adaptiveStream: true, dynacast: true });
+        lkRoom.on(window.LivekitClient.RoomEvent.TrackSubscribed, (track) => {
+          if (track.kind === window.LivekitClient.Track.Kind.Audio) {
+            const el = track.attach();
+            el.autoplay = true;
+            el.muted = !!state.roomMuted;
+            getRtcAudioBin().appendChild(el);
+          }
+        });
+        lkRoom.on(window.LivekitClient.RoomEvent.Disconnected, () => {
+          state.livekitStatus = 'standby';
+          luxLivekit.room = null;
+          luxLivekit.roomId = null;
+        });
+        await lkRoom.connect(state.livekitConfig.url.trim(), token);
+        luxLivekit.room = lkRoom;
+        luxLivekit.roomId = roomId;
+        state.livekitStatus = 'connected';
+        await luxLivekitSyncMic();
+        render();
+        return true;
+      } catch (e) {
+        state.livekitStatus = 'error';
+        return false;
+      } finally {
+        luxLivekit.connecting = false;
+      }
+    }
+
+    async function luxLivekitSyncMic() {
+      if (!luxLivekit.room) return;
+      const room = (state.rooms || []).find(r => r.id === luxLivekit.roomId);
+      const mySeat = room?.seats?.find(s => s.occupiedBy && s.occupiedBy.id === state.user.id);
+      const shouldUnmute = !!(mySeat && !mySeat.muted && !state.roomMuted);
+      try { await luxLivekit.room.localParticipant.setMicrophoneEnabled(shouldUnmute); } catch (e) {}
+      document.querySelectorAll('#lux-rtc-audio-bin audio').forEach(a => { a.muted = !!state.roomMuted; });
+    }
+
+    async function luxLivekitLeave() {
+      if (luxLivekit.room) {
+        try { await luxLivekit.room.disconnect(); } catch (e) {}
+        luxLivekit.room = null;
+      }
+      luxLivekit.roomId = null;
+      state.livekitStatus = 'standby';
     }
 
     // ==================== WEBRTC LIVE VOICE ENGINE (CROSS-DEVICE AUDIO) ====================
@@ -1838,6 +1946,9 @@
     }
 
     function luxRtcJoinRoom(roomId) {
+      if (roomId && state.livekitConfig?.enabled && state.livekitConfig?.url && state.livekitConfig?.token) {
+        luxLivekitJoin(roomId);
+      }
       if (!roomId || !state.firebaseConfig?.enabled || !getCleanDbUrl()) return;
       if (luxRtc.roomId === roomId) {
         luxRtcSyncAudioState();
@@ -1852,6 +1963,7 @@
     }
 
     function luxRtcLeaveRoom() {
+      luxLivekitLeave();
       const oldRoom = luxRtc.roomId;
       if (luxRtc.pollTimer) { clearInterval(luxRtc.pollTimer); luxRtc.pollTimer = null; }
       Object.values(luxRtc.peers).forEach(pc => { try { pc.close(); } catch (e) {} });
@@ -2013,6 +2125,7 @@
           const es = new EventSource(`${base}/${node}.json`);
           es.addEventListener('put', () => scheduleSsePull());
           es.addEventListener('patch', () => scheduleSsePull());
+          es.onerror = () => { try { es.close(); } catch (err) {} delete _fbStreams[node]; };
           _fbStreams[node] = es;
         } catch (e) {}
       });
@@ -2023,16 +2136,19 @@
       const base = getCleanDbUrl();
       if (!base || !state.firebaseConfig?.enabled || _syncInFlight || document.hidden) return;
       _syncInFlight = true;
+      const prevStatus = state.syncStatus;
+      const prevErr = state.syncError;
+      const safeFetch = (u) => fetch(u).catch(() => ({ ok: false, status: 0, json: async () => null }));
       try {
         const [inboxRes, rpRes, roomsRes, roomMsgsRes, accRes, trRes, momRes, presRes] = await Promise.all([
-          fetch(`${base}/lux_inbox.json`),
-          fetch(`${base}/lux_red_pockets.json`),
-          fetch(`${base}/lux_rooms.json`),
-          fetch(`${base}/lux_room_msgs.json`),
-          fetch(`${base}/lux_accounts.json`),
-          fetch(`${base}/lux_coin_transfers.json`),
-          fetch(`${base}/lux_moments.json`),
-          fetch(`${base}/lux_presence.json`)
+          safeFetch(`${base}/lux_inbox.json`),
+          safeFetch(`${base}/lux_red_pockets.json`),
+          safeFetch(`${base}/lux_rooms.json`),
+          safeFetch(`${base}/lux_room_msgs.json`),
+          safeFetch(`${base}/lux_accounts.json`),
+          safeFetch(`${base}/lux_coin_transfers.json`),
+          safeFetch(`${base}/lux_moments.json`),
+          safeFetch(`${base}/lux_presence.json`)
         ]);
         let changed = false;
         if (inboxRes.ok) {
@@ -2220,17 +2336,19 @@
         }
 
         if (inboxRes.status === 404 && base.includes('.firebaseio.com')) {
-          const asiaUrl = base.replace('.firebaseio.com', '.asia-southeast1.firebasedatabase.app');
-          const testAsia = await fetch(`${asiaUrl}/lux_inbox.json`);
-          if (testAsia.ok) {
-            state.firebaseConfig.databaseURL = asiaUrl;
-            saveState();
-            return pullLiveSync();
+          const hit = await tryRegionFallbackUrl(base, 'lux_inbox', 'GET');
+          if (hit) {
+            _syncInFlight = false;
+            setTimeout(pullLiveSync, 50);
+            return;
           }
         }
         state.syncStatus = inboxRes.ok ? 'connected' : 'error';
-        state.syncError = inboxRes.ok ? null : (inboxRes.status === 401 || inboxRes.status === 403 ? 'Firebase Rules Locked (' + inboxRes.status + ')' : 'HTTP ' + inboxRes.status);
-        if (changed) { saveState(); render(); }
+        state.syncError = inboxRes.ok ? null : (inboxRes.status === 401 || inboxRes.status === 403 ? 'Firebase Rules Locked (' + inboxRes.status + ')' : (inboxRes.status === 0 ? 'Network offline' : 'HTTP ' + inboxRes.status));
+        if (changed || state.syncStatus !== prevStatus || state.syncError !== prevErr) {
+          saveState();
+          render();
+        }
       } catch (e) {
         state.syncStatus = 'error';
         state.syncError = 'Network offline';
@@ -6779,6 +6897,17 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
                   <button type="button" data-action="disable-live-sync" class="w-full py-2 rounded-xl bg-white/10 text-xs text-slate-300">Disconnect (Local Only)</button>
                 ` : ''}
               </form>
+              <div class="mt-4 pt-3 border-t border-white/10">
+                <div class="flex items-center justify-between mb-2">
+                  <p class="text-[11px] font-extrabold text-cyan-300">🎙️ LiveKit Cloud Voice Audio</p>
+                  <span class="text-[9px] font-bold ${state.livekitStatus === 'connected' ? 'text-emerald-300' : 'text-slate-400'}">${state.livekitStatus === 'connected' ? '🟢 LiveKit Live' : 'WebRTC Fallback'}</span>
+                </div>
+                <form id="livekit-sync-form" class="space-y-2">
+                  <input id="lk-ws-url" type="url" value="${state.livekitConfig?.url || ''}" placeholder="wss://your-project.livekit.cloud" class="w-full px-3 py-2 rounded-xl bg-black/60 border border-cyan-400/35 text-[11px] text-white" required />
+                  <input id="lk-token-or-url" type="text" value="${state.livekitConfig?.token || ''}" placeholder="LiveKit Token or Token Endpoint URL (https://...)" class="w-full px-3 py-2 rounded-xl bg-black/60 border border-cyan-400/35 text-[11px] text-white" required />
+                  <button type="submit" class="w-full py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-xs font-extrabold text-white">Enable LiveKit Cloud Audio</button>
+                </form>
+              </div>
             </div>
           </div>
         `;
@@ -8824,19 +8953,41 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
         });
       }
 
+      const livekitSyncForm = document.getElementById('livekit-sync-form');
+      if (livekitSyncForm) {
+        livekitSyncForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const url = (document.getElementById('lk-ws-url').value || '').trim();
+          const token = (document.getElementById('lk-token-or-url').value || '').trim();
+          if (!url.startsWith('wss://') && !url.startsWith('ws://')) {
+            showToast('Enter a valid wss:// LiveKit Cloud URL', 'error');
+            return;
+          }
+          state.livekitConfig = { url, token, enabled: true };
+          state.showLiveSyncModal = false;
+          saveState(); render();
+          if (state.activeRoomId) luxLivekitJoin(state.activeRoomId);
+          showToast('🎙️ LiveKit Cloud Voice Audio enabled!');
+        });
+      }
+
       const liveSyncForm = document.getElementById('live-sync-form');
       if (liveSyncForm) {
         liveSyncForm.addEventListener('submit', (e) => {
           e.preventDefault();
-          const url = (document.getElementById('fb-db-url').value || '').trim().replace(/\/+$/, '');
+          const url = normalizeFirebaseDbUrl(document.getElementById('fb-db-url').value || '');
           if (!url.startsWith('https://')) {
             showToast('Enter a valid https:// Firebase Realtime Database URL', 'error');
             return;
           }
           state.firebaseConfig = { databaseURL: url, enabled: true };
           state.syncStatus = 'connected';
+          state.syncError = null;
           state.showLiveSyncModal = false;
           saveState(); render();
+          startFirebaseRealtimeStreams();
+          syncCurrentUserToFirebase(true);
+          pushOnlinePresence();
           pullLiveSync();
           showToast('🌐 Live Multi-User Sync connected!');
         });
