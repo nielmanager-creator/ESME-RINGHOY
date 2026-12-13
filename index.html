@@ -1155,7 +1155,7 @@
         { sender: 'ai', text: 'Hello! I am LUX AI Customer Service 🤖. Ask me about QR Top-Up, 18% Agency Host Invites, Diamond Withdrawals ($10 Min), Red Pockets, Rocket Lv.1–5, or 21+ Account Safety!', time: 'Now' }
       ],
       firebaseConfig: (saved?.firebaseConfig && saved.firebaseConfig.databaseURL) ? saved.firebaseConfig : { databaseURL: 'https://luxvoice-77903-default-rtdb.firebaseio.com', enabled: true },
-      livekitConfig: saved?.livekitConfig || { url: '', token: '', enabled: false },
+      livekitConfig: (saved?.livekitConfig && (saved.livekitConfig.tokenServerId || saved.livekitConfig.url)) ? saved.livekitConfig : { tokenServerId: 'luxuriousvoiceapp-17sgem', url: '', token: '', enabled: true },
       livekitStatus: 'standby',
       showLiveSyncModal: false,
       syncStatus: (saved?.firebaseConfig?.enabled && saved?.firebaseConfig?.databaseURL) ? 'connected' : 'local',
@@ -1669,21 +1669,48 @@
         // ==================== LIVEKIT CLOUD VOICE ENGINE (WITH WEBRTC FALLBACK) ====================
     const luxLivekit = { room: null, roomId: null, connecting: false };
 
-    async function resolveLivekitToken(roomId) {
-      const raw = (state.livekitConfig?.token || '').trim();
-      if (!raw) return '';
+    async function resolveLivekitConnection(roomId) {
+      const cfg = state.livekitConfig || {};
+      const devId = (cfg.tokenServerId || '').trim();
+      if (devId) {
+        try {
+          const resp = await fetch('https://cloud-api.livekit.io/api/sandbox/connection-details', {
+            method: 'POST',
+            headers: { 'X-Sandbox-ID': devId, 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              room_name: 'lux-' + roomId,
+              participant_name: `${state.user?.id || 'guest'}_${state.user?.name || 'Member'}`
+            })
+          });
+          if (resp.ok) {
+            const data = await resp.json();
+            if (data.serverUrl && data.participantToken) {
+              return { url: data.serverUrl, token: data.participantToken };
+            }
+          }
+        } catch (e) {}
+        if (window.LivekitClient?.TokenSource?.developmentTokenServer) {
+          const ts = window.LivekitClient.TokenSource.developmentTokenServer(devId);
+          const res = await ts.fetch({ roomName: 'lux-' + roomId, participantName: state.user?.name || 'Member', participantIdentity: state.user?.id || 'guest' });
+          return { url: res.serverUrl, token: res.participantToken };
+        }
+      }
+      const raw = (cfg.token || '').trim();
+      let wsUrl = (cfg.url || '').trim();
+      if (!raw) return { url: wsUrl, token: '' };
       if (raw.startsWith('http://') || raw.startsWith('https://')) {
         const sep = raw.includes('?') ? '&' : '?';
-        const url = `${raw}${sep}room=${encodeURIComponent(roomId)}&identity=${encodeURIComponent(state.user.id || 'guest')}&name=${encodeURIComponent(state.user.name || 'Member')}`;
+        const url = `${raw}${sep}room=${encodeURIComponent('lux-' + roomId)}&identity=${encodeURIComponent(state.user.id || 'guest')}&name=${encodeURIComponent(state.user.name || 'Member')}`;
         const res = await fetch(url);
         const data = await res.json();
-        return data.token || data.accessToken || '';
+        return { url: data.serverUrl || wsUrl, token: data.token || data.participantToken || data.accessToken || '' };
       }
-      return raw;
+      return { url: wsUrl, token: raw };
     }
 
     async function luxLivekitJoin(roomId) {
-      if (!window.LivekitClient || !state.livekitConfig?.enabled || !state.livekitConfig?.url || luxLivekit.connecting) return false;
+      const cfg = state.livekitConfig || {};
+      if (!window.LivekitClient || !cfg.enabled || (!cfg.tokenServerId && (!cfg.url || !cfg.token)) || luxLivekit.connecting) return false;
       if (luxLivekit.room && luxLivekit.roomId === roomId) {
         await luxLivekitSyncMic();
         return true;
@@ -1691,9 +1718,10 @@
       await luxLivekitLeave();
       luxLivekit.connecting = true;
       state.livekitStatus = 'connecting';
+      state.livekitError = '';
       try {
-        const token = await resolveLivekitToken(roomId);
-        if (!token) throw new Error('Missing LiveKit token');
+        const { url, token } = await resolveLivekitConnection(roomId);
+        if (!url || !token) throw new Error('Missing LiveKit URL or token');
         const lkRoom = new window.LivekitClient.Room({ adaptiveStream: true, dynacast: true });
         lkRoom.on(window.LivekitClient.RoomEvent.TrackSubscribed, (track) => {
           if (track.kind === window.LivekitClient.Track.Kind.Audio) {
@@ -1708,7 +1736,7 @@
           luxLivekit.room = null;
           luxLivekit.roomId = null;
         });
-        await lkRoom.connect(state.livekitConfig.url.trim(), token);
+        await lkRoom.connect(url, token);
         luxLivekit.room = lkRoom;
         luxLivekit.roomId = roomId;
         state.livekitStatus = 'connected';
@@ -1717,6 +1745,7 @@
         return true;
       } catch (e) {
         state.livekitStatus = 'error';
+        state.livekitError = e?.message || 'LiveKit connection failed';
         return false;
       } finally {
         luxLivekit.connecting = false;
@@ -1946,7 +1975,7 @@
     }
 
     function luxRtcJoinRoom(roomId) {
-      if (roomId && state.livekitConfig?.enabled && state.livekitConfig?.url && state.livekitConfig?.token) {
+      if (roomId && state.livekitConfig?.enabled && (state.livekitConfig?.tokenServerId || (state.livekitConfig?.url && state.livekitConfig?.token))) {
         luxLivekitJoin(roomId);
       }
       if (!roomId || !state.firebaseConfig?.enabled || !getCleanDbUrl()) return;
@@ -6900,12 +6929,20 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
               <div class="mt-4 pt-3 border-t border-white/10">
                 <div class="flex items-center justify-between mb-2">
                   <p class="text-[11px] font-extrabold text-cyan-300">🎙️ LiveKit Cloud Voice Audio</p>
-                  <span class="text-[9px] font-bold ${state.livekitStatus === 'connected' ? 'text-emerald-300' : 'text-slate-400'}">${state.livekitStatus === 'connected' ? '🟢 LiveKit Live' : 'WebRTC Fallback'}</span>
+                  <div class="flex items-center gap-2">
+                    <span class="text-[9px] font-bold ${state.livekitStatus === 'connected' ? 'text-emerald-300' : state.livekitStatus === 'error' ? 'text-red-300' : 'text-slate-400'}">${state.livekitStatus === 'connected' ? '🟢 LiveKit Live' : state.livekitStatus === 'error' ? '🔴 Error' : 'WebRTC Fallback'}</span>
+                    <a href="https://cloud.livekit.io/" target="_blank" class="px-2 py-0.5 rounded bg-cyan-950 border border-cyan-400/40 text-[9px] font-bold text-cyan-200">Console ↗</a>
+                  </div>
                 </div>
+                <p class="text-[10px] text-slate-400 mb-2">Enter your <strong>Token Server ID</strong> (from LiveKit Cloud → Settings) OR your <strong>WSS URL + Token/Endpoint</strong>.</p>
                 <form id="livekit-sync-form" class="space-y-2">
-                  <input id="lk-ws-url" type="url" value="${state.livekitConfig?.url || ''}" placeholder="wss://your-project.livekit.cloud" class="w-full px-3 py-2 rounded-xl bg-black/60 border border-cyan-400/35 text-[11px] text-white" required />
-                  <input id="lk-token-or-url" type="text" value="${state.livekitConfig?.token || ''}" placeholder="LiveKit Token or Token Endpoint URL (https://...)" class="w-full px-3 py-2 rounded-xl bg-black/60 border border-cyan-400/35 text-[11px] text-white" required />
+                  <input id="lk-dev-id" type="text" value="${state.livekitConfig?.tokenServerId || ''}" placeholder="Token Server ID (e.g. my-app-12345 — easiest, no backend)" class="w-full px-3 py-2 rounded-xl bg-black/60 border border-cyan-400/35 text-[11px] text-white" />
+                  <input id="lk-ws-url" type="url" value="${state.livekitConfig?.url || ''}" placeholder="OR WSS URL: wss://your-project.livekit.cloud" class="w-full px-3 py-2 rounded-xl bg-black/60 border border-cyan-400/35 text-[11px] text-white" />
+                  <input id="lk-token-or-url" type="text" value="${state.livekitConfig?.token || ''}" placeholder="OR Token / Token Endpoint URL (https://...)" class="w-full px-3 py-2 rounded-xl bg-black/60 border border-cyan-400/35 text-[11px] text-white" />
                   <button type="submit" class="w-full py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-xs font-extrabold text-white">Enable LiveKit Cloud Audio</button>
+                  ${state.livekitConfig?.enabled ? `
+                    <button type="button" data-action="disable-livekit" class="w-full py-1.5 rounded-xl bg-white/10 text-[11px] text-slate-300">Disable LiveKit</button>
+                  ` : ''}
                 </form>
               </div>
             </div>
@@ -7226,6 +7263,7 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
           else if (action === 'test-agency-join') {
             joinAgencyDirectly('AGENCY-DEMO', 'LUX Royal Agency');
           }
+          else if (action === 'disable-livekit') { luxLivekitLeave(); state.livekitConfig = { tokenServerId: '', url: '', token: '', enabled: false }; saveState(); render(); showToast('LiveKit Cloud disabled.'); }
           else if (action === 'disable-live-sync') {
             state.firebaseConfig.enabled = false; state.syncStatus = 'local'; state.showLiveSyncModal = false;
             saveState(); render(); showToast('Switched to Local Mode');
@@ -8992,13 +9030,14 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
       if (livekitSyncForm) {
         livekitSyncForm.addEventListener('submit', (e) => {
           e.preventDefault();
-          const url = (document.getElementById('lk-ws-url').value || '').trim();
-          const token = (document.getElementById('lk-token-or-url').value || '').trim();
-          if (!url.startsWith('wss://') && !url.startsWith('ws://')) {
-            showToast('Enter a valid wss:// LiveKit Cloud URL', 'error');
+          const tokenServerId = (document.getElementById('lk-dev-id')?.value || '').trim();
+          const url = (document.getElementById('lk-ws-url')?.value || '').trim();
+          const token = (document.getElementById('lk-token-or-url')?.value || '').trim();
+          if (!tokenServerId && ((!url.startsWith('wss://') && !url.startsWith('ws://')) || !token)) {
+            showToast('Enter a Token Server ID, or a valid wss:// URL + Token.', 'error');
             return;
           }
-          state.livekitConfig = { url, token, enabled: true };
+          state.livekitConfig = { tokenServerId, url, token, enabled: true };
           state.showLiveSyncModal = false;
           saveState(); render();
           if (state.activeRoomId) luxLivekitJoin(state.activeRoomId);
