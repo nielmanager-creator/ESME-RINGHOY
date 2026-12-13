@@ -15,7 +15,7 @@
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
   <style>
     :root {
       --bg-obsidian: #08090e;
@@ -49,7 +49,59 @@
       min-height: 100dvh;
       overflow-x: hidden;
     }
-    .font-royal { font-family: 'Cinzel', Georgia, serif; letter-spacing: 0.03em; }
+    .font-royal { font-family: 'Cinzel', Georgia, serif; letter-spacing: 0.04em; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.55); }
+    .num-lux, .tabular-nums { font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1, "cv05" 1; letter-spacing: 0.015em; }
+    .lucky-card-3d {
+      background:
+        radial-gradient(circle at 50% 0%, rgba(52, 211, 153, 0.22), transparent 60%),
+        linear-gradient(160deg, rgba(16, 46, 36, 0.94) 0%, rgba(7, 14, 15, 0.98) 100%);
+      border: 1.5px solid rgba(253, 230, 138, 0.42);
+      box-shadow:
+        0 12px 26px rgba(0, 0, 0, 0.68),
+        0 4px 0 rgba(6, 78, 59, 0.85),
+        inset 0 1px 1px rgba(253, 230, 138, 0.38),
+        inset 0 -2px 8px rgba(16, 185, 129, 0.18);
+      transform-style: preserve-3d;
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+    .lucky-card-3d:active {
+      transform: perspective(600px) translateY(2px) rotateX(6deg) scale(0.96);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.7), 0 1px 0 rgba(6,78,59,0.9);
+    }
+    .lucky-card-3d.selected {
+      border-color: #fde68a;
+      box-shadow:
+        0 0 24px rgba(16, 185, 129, 0.45),
+        0 0 12px rgba(253, 230, 138, 0.35),
+        0 4px 0 rgba(180, 130, 22, 0.85),
+        inset 0 1px 2px rgba(255, 255, 255, 0.45);
+    }
+    @keyframes luckySend3D {
+      0% { opacity: 0; transform: perspective(700px) translate3d(0, 110px, -100px) scale(0.45) rotateX(28deg) rotateY(-25deg); }
+      28% { opacity: 1; transform: perspective(700px) translate3d(0, -14px, 60px) scale(1.18) rotateX(0deg) rotateY(360deg); }
+      72% { opacity: 1; transform: perspective(700px) translate3d(0, -18px, 40px) scale(1.06) rotateX(0deg) rotateY(360deg); }
+      100% { opacity: 0; transform: perspective(700px) translate3d(0, -48px, -40px) scale(0.82) rotateX(-14deg) rotateY(380deg); }
+    }
+    .lucky-send-3d {
+      animation: luckySend3D 1.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      transform-style: preserve-3d;
+      filter: drop-shadow(0 16px 28px rgba(16, 185, 129, 0.55)) drop-shadow(0 0 18px rgba(253, 230, 138, 0.65));
+    }
+    @keyframes luckyWinBanner3D {
+      0% { opacity: 0; transform: perspective(900px) translate(-50%, -40%) rotateX(-38deg) scale(0.55); }
+      35% { opacity: 1; transform: perspective(900px) translate(-50%, -50%) rotateX(6deg) scale(1.06); }
+      65% { opacity: 1; transform: perspective(900px) translate(-50%, -50%) rotateX(0deg) scale(1); }
+      100% { opacity: 1; transform: perspective(900px) translate(-50%, -50%) rotateX(0deg) scale(1); }
+    }
+    .lucky-win-3d {
+      animation: luckyWinBanner3D 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      transform-style: preserve-3d;
+    }
+    @keyframes luckyRaysSpin {
+      0% { transform: translate(-50%, -50%) rotate(0deg); }
+      100% { transform: translate(-50%, -50%) rotate(360deg); }
+    }
+    .lucky-rays-spin { animation: luckyRaysSpin 9s linear infinite; }
     .gold-text {
       background: linear-gradient(135deg, #fff9db 0%, #fde68a 30%, #e5b949 65%, #b58316 100%);
       -webkit-background-clip: text;
@@ -566,6 +618,8 @@
           ageBlockedUnder21: state.ageBlockedUnder21,
           referrals: state.referrals,
           qrReceipts: state.qrReceipts,
+          luckyWeeklyStats: state.luckyWeeklyStats,
+          lastLuckyWeeklyAwardWeek: state.lastLuckyWeeklyAwardWeek,
           globalRedPockets: state.globalRedPockets,
           inboxMessages: state.inboxMessages,
           firebaseConfig: state.firebaseConfig,
@@ -737,18 +791,104 @@
     ];
 
     const GIFTS = [
-      { id: 'carpet', name: 'Magic Carpet', price: 1000000, icon: '🧞', cover: ASSETS.coverCarpet, video: ASSETS.giftCarpet, luxury: true },
-      { id: 'lavender', name: 'Lavender Waltz', price: 1000000, icon: '🕊️', cover: ASSETS.coverLavender, video: ASSETS.giftLavender, luxury: true },
-      { id: 'swan', name: 'Swan Palace', price: 1000000, icon: '🦢', cover: ASSETS.coverSwan, video: ASSETS.giftSwan, luxury: true },
-      { id: 'butterfly', name: 'Butterfly Tunnel', price: 1000000, icon: '🦋', cover: ASSETS.coverButterfly, video: ASSETS.giftButterfly, luxury: true },
-      { id: 'moonlight', name: 'Moonlight Waltz', price: 1000000, icon: '🌕', cover: ASSETS.coverMoonlight, video: ASSETS.giftMoonlight, luxury: true },
-      { id: 'ballroom', name: 'Golden Ballroom', price: 1000000, icon: '💃', cover: ASSETS.coverBallroom, video: ASSETS.giftBallroom, luxury: true },
-      { id: 'dragon', name: 'Lightning Dragon', price: 1000000, icon: '🐉', cover: ASSETS.coverDragon, video: ASSETS.giftDragon, luxury: true },
-      { id: 'l_clover', name: 'Lucky Clover', price: 1000, icon: '🍀', lucky: true },
-      { id: 'l_dice', name: 'Lucky Dice', price: 5000, icon: '🎲', lucky: true },
-      { id: 'l_crown', name: 'Lucky Crown', price: 25000, icon: '👑', lucky: true },
-      { id: 'l_dragon', name: 'Lucky Jackpot', price: 100000, icon: '🎰', lucky: true }
+      // Exclusive Gifts (Luxury Animated Video FX)
+      { id: 'carpet', name: 'Magic Carpet', price: 1000000, icon: '🧞', cover: ASSETS.coverCarpet, video: ASSETS.giftCarpet, luxury: true, category: 'exclusive' },
+      { id: 'lavender', name: 'Lavender Waltz', price: 1000000, icon: '🕊️', cover: ASSETS.coverLavender, video: ASSETS.giftLavender, luxury: true, category: 'exclusive' },
+      { id: 'swan', name: 'Swan Palace', price: 1000000, icon: '🦢', cover: ASSETS.coverSwan, video: ASSETS.giftSwan, luxury: true, category: 'exclusive' },
+      { id: 'butterfly', name: 'Butterfly Tunnel', price: 1000000, icon: '🦋', cover: ASSETS.coverButterfly, video: ASSETS.giftButterfly, luxury: true, category: 'exclusive' },
+      { id: 'moonlight', name: 'Moonlight Waltz', price: 1000000, icon: '🌕', cover: ASSETS.coverMoonlight, video: ASSETS.giftMoonlight, luxury: true, category: 'exclusive' },
+      { id: 'ballroom', name: 'Golden Ballroom', price: 1000000, icon: '💃', cover: ASSETS.coverBallroom, video: ASSETS.giftBallroom, luxury: true, category: 'exclusive' },
+      { id: 'dragon', name: 'Lightning Dragon', price: 1000000, icon: '🐉', cover: ASSETS.coverDragon, video: ASSETS.giftDragon, luxury: true, category: 'exclusive' },
+      // Normal Gifts
+      { id: 'n_rose', name: 'Gold Rose', price: 100, icon: '🌹', category: 'normal', tag: 'Normal' },
+      { id: 'n_champagne', name: 'Dom Pérignon', price: 500, icon: '🍾', category: 'normal', tag: 'Normal' },
+      { id: 'n_crown', name: 'Imperial Crown', price: 1500, icon: '👑', category: 'normal', tag: 'Normal' },
+      { id: 'n_yacht', name: 'Diamond Yacht', price: 5000, icon: '🛥️', category: 'normal', tag: 'Normal' },
+      { id: 'n_castle', name: 'Obsidian Palace', price: 12000, icon: '🏰', category: 'normal', tag: 'Normal' },
+      { id: 'n_jet', name: 'Private Jet', price: 25000, icon: '✈️', category: 'normal', tag: 'Normal' },
+      // Lucky Gifts (25% RTP)
+      { id: 'l_clover', name: 'Lucky Clover', price: 1000, icon: '🍀', lucky: true, category: 'lucky' },
+      { id: 'l_dice', name: 'Lucky Dice', price: 5000, icon: '🎲', lucky: true, category: 'lucky' },
+      { id: 'l_crown', name: 'Lucky Crown', price: 25000, icon: '👑', lucky: true, category: 'lucky' },
+      { id: 'l_dragon', name: 'Lucky Jackpot', price: 100000, icon: '🎰', lucky: true, category: 'lucky' },
+      // Country Gifts
+      { id: 'c_ph', name: 'Pearl of Manila', price: 10000, icon: '🇵🇭', category: 'country', tag: 'Philippines' },
+      { id: 'c_sg', name: 'Merlion Crown', price: 15000, icon: '🇸🇬', category: 'country', tag: 'Singapore' },
+      { id: 'c_ae', name: 'Dubai Gold Falcon', price: 50000, icon: '🇦🇪', category: 'country', tag: 'UAE' },
+      { id: 'c_jp', name: 'Sakura Katana', price: 20000, icon: '🇯🇵', category: 'country', tag: 'Japan' },
+      { id: 'c_us', name: 'Liberty Star', price: 25000, icon: '🇺🇸', category: 'country', tag: 'USA' },
+      { id: 'c_id', name: 'Garuda Emerald', price: 12000, icon: '🇮🇩', category: 'country', tag: 'Indonesia' },
+      // Couple Gifts
+      { id: 'cp_ring', name: 'Eternal Diamond Ring', price: 50000, icon: '💍', category: 'couple', tag: 'Couple CP' },
+      { id: 'cp_cupid', name: 'Cupid Gold Arrow', price: 15000, icon: '💘', category: 'couple', tag: 'Couple CP' },
+      { id: 'cp_toast', name: 'Royal Toast', price: 8000, icon: '🥂', category: 'couple', tag: 'Couple CP' },
+      { id: 'cp_roses', name: 'Twin Velvet Roses', price: 3000, icon: '💐', category: 'couple', tag: 'Couple CP' },
+      // Weekly Star Gifts
+      { id: 'ws_trophy', name: 'Weekly Star Trophy', price: 25000, icon: '🌟', category: 'weekly_star', tag: 'Weekly Star' },
+      { id: 'ws_crown', name: 'Sovereign Star Crown', price: 100000, icon: '🏆', category: 'weekly_star', tag: 'Weekly Star' },
+      { id: 'ws_comet', name: 'Celestial Comet', price: 50000, icon: '💫', category: 'weekly_star', tag: 'Weekly Star' },
+      { id: 'ws_scepter', name: 'Grand Star Scepter', price: 250000, icon: '👑', category: 'weekly_star', tag: 'Weekly Star' }
     ];
+
+    const LUX_GIFT_SVGS = {
+      l_clover: `<svg viewBox="0 0 64 64" class="w-full h-full drop-shadow-[0_6px_12px_rgba(16,185,129,0.55)]">
+        <defs>
+          <linearGradient id="lgGoldC" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fff9db"/><stop offset="45%" stop-color="#f5d061"/><stop offset="100%" stop-color="#996515"/></linearGradient>
+          <radialGradient id="lgEmC" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#6ee7b7"/><stop offset="55%" stop-color="#10b981"/><stop offset="100%" stop-color="#064e3b"/></radialGradient>
+        </defs>
+        <circle cx="32" cy="32" r="29" fill="url(#lgGoldC)" opacity="0.22"/>
+        <circle cx="32" cy="32" r="25" fill="#071510" stroke="url(#lgGoldC)" stroke-width="2.6"/>
+        <path d="M32 30 C24 14, 12 20, 22 30 C12 40, 24 46, 32 34 C40 46, 52 40, 42 30 C52 20, 40 14, 32 30 Z" fill="url(#lgEmC)" stroke="url(#lgGoldC)" stroke-width="2"/>
+        <path d="M32 35 L32 49" stroke="url(#lgGoldC)" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="32" cy="30" r="4.5" fill="url(#lgGoldC)"/>
+      </svg>`,
+      l_dice: `<svg viewBox="0 0 64 64" class="w-full h-full drop-shadow-[0_6px_12px_rgba(245,208,97,0.55)]">
+        <defs>
+          <linearGradient id="lgGoldD" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fff9db"/><stop offset="50%" stop-color="#d4af37"/><stop offset="100%" stop-color="#784b0a"/></linearGradient>
+          <linearGradient id="lgOnyxD" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#272b3f"/><stop offset="100%" stop-color="#090a10"/></linearGradient>
+        </defs>
+        <polygon points="32,6 56,19 56,45 32,58 8,45 8,19" fill="url(#lgOnyxD)" stroke="url(#lgGoldD)" stroke-width="2.8" stroke-linejoin="round"/>
+        <polyline points="8,19 32,32 56,19" fill="none" stroke="url(#lgGoldD)" stroke-width="2.2"/>
+        <line x1="32" y1="32" x2="32" y2="58" stroke="url(#lgGoldD)" stroke-width="2.2"/>
+        <circle cx="32" cy="18" r="3.2" fill="url(#lgGoldD)"/>
+        <circle cx="20" cy="34" r="2.8" fill="url(#lgGoldD)"/>
+        <circle cx="20" cy="44" r="2.8" fill="url(#lgGoldD)"/>
+        <circle cx="44" cy="34" r="2.8" fill="#34d399"/>
+        <circle cx="44" cy="44" r="2.8" fill="#34d399"/>
+      </svg>`,
+      l_crown: `<svg viewBox="0 0 64 64" class="w-full h-full drop-shadow-[0_6px_14px_rgba(245,208,97,0.65)]">
+        <defs>
+          <linearGradient id="lgGoldCr" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fffbe6"/><stop offset="40%" stop-color="#fde68a"/><stop offset="75%" stop-color="#d4af37"/><stop offset="100%" stop-color="#854d0e"/></linearGradient>
+          <radialGradient id="lgRubyCr" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#fda4af"/><stop offset="50%" stop-color="#e11d48"/><stop offset="100%" stop-color="#881337"/></radialGradient>
+        </defs>
+        <path d="M10 46 L6 20 L21 31 L32 13 L43 31 L58 20 L54 46 Z" fill="url(#lgGoldCr)" stroke="#fff7d6" stroke-width="1.6" stroke-linejoin="round"/>
+        <rect x="10" y="46" width="44" height="7" rx="3" fill="url(#lgGoldCr)" stroke="#78350f" stroke-width="1.5"/>
+        <circle cx="32" cy="34" r="5" fill="url(#lgRubyCr)" stroke="#fff7d6" stroke-width="1.2"/>
+        <circle cx="18" cy="37" r="3" fill="#34d399"/>
+        <circle cx="46" cy="37" r="3" fill="#34d399"/>
+        <circle cx="32" cy="11" r="3" fill="#fff7d6"/>
+      </svg>`,
+      l_dragon: `<svg viewBox="0 0 64 64" class="w-full h-full drop-shadow-[0_8px_16px_rgba(245,158,11,0.65)]">
+        <defs>
+          <linearGradient id="lgGoldJ" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fff9db"/><stop offset="45%" stop-color="#f5d061"/><stop offset="100%" stop-color="#996515"/></linearGradient>
+          <radialGradient id="lgDiaJ" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#e0f2fe"/><stop offset="50%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#0369a1"/></radialGradient>
+        </defs>
+        <polygon points="32,5 55,22 46,56 18,56 9,22" fill="#141726" stroke="url(#lgGoldJ)" stroke-width="2.8" stroke-linejoin="round"/>
+        <polygon points="32,13 46,24 40,46 24,46 18,24" fill="url(#lgDiaJ)" stroke="url(#lgGoldJ)" stroke-width="1.6"/>
+        <polygon points="32,13 38,24 32,37 26,24" fill="#ffffff" opacity="0.35"/>
+        <text x="32" y="34" text-anchor="middle" font-family="Cinzel, serif" font-size="11" font-weight="900" fill="#fff9db">777</text>
+      </svg>`
+    };
+
+    function getGiftIconHtml(gift, sizeClass = 'w-11 h-11') {
+      if (gift && LUX_GIFT_SVGS[gift.id]) {
+        return `<span class="inline-flex items-center justify-center ${sizeClass} shrink-0">${LUX_GIFT_SVGS[gift.id]}</span>`;
+      }
+      if (gift && gift.cover) {
+        return `<img src="${gift.cover}" alt="${gift.name}" class="${sizeClass} rounded-xl object-cover border border-[#fde68a]/70 shrink-0" />`;
+      }
+      return `<span class="inline-flex items-center justify-center ${sizeClass} text-2xl shrink-0">${gift?.icon || '🎁'}</span>`;
+    }
 
     const INITIAL_MOMENTS = [];
 
@@ -780,7 +920,10 @@
       luckyAutoCombo: false,
       luckyComboCount: 0,
       luckyAutoTimer: null,
-      luckySelectedId: 'lucky_clover',
+      luckySelectedId: 'l_clover',
+      luckyWinBanner3D: null,
+      luckyWeeklyStats: saved?.luckyWeeklyStats || {},
+      lastLuckyWeeklyAwardWeek: saved?.lastLuckyWeeklyAwardWeek || null,
       showRoomYtModal: false,
       viewedProfile: null,
       micTask: saved?.micTask || { date: getTodayDateKey(), secondsByUser: {}, claimedByUser: {} },
@@ -1009,6 +1152,53 @@
       return awarded;
     }
 
+    function getLuckyWeeklyRankings(weekKey = getIsoWeekKey()) {
+      const bucket = (state.luckyWeeklyStats && state.luckyWeeklyStats[weekKey]) || {};
+      const rows = Object.values(bucket).filter(x => x && x.id && (x.totalSpent || 0) > 0);
+      return rows.sort((a, b) => (b.totalSpent || 0) - (a.totalSpent || 0));
+    }
+
+    function claimLuckyWeeklyTop1Prize() {
+      const weekKey = getIsoWeekKey();
+      if (state.lastLuckyWeeklyAwardWeek === weekKey) {
+        showToast(`Top 1 Lucky Weekly Prize for ${weekKey} has already been awarded!`, 'error');
+        return;
+      }
+      const rows = getLuckyWeeklyRankings(weekKey);
+      if (rows.length === 0) {
+        showToast('Send Lucky Gifts in any room first to qualify for this week\'s Top 1 prize!', 'error');
+        return;
+      }
+      const winner = rows[0];
+      const isMe = state.user && state.user.id === winner.id;
+      const targetAcc = isMe ? state.user : (state.accounts || []).find(a => a.id === winner.id);
+      if (!targetAcc) {
+        showToast('Winner account not found in local registry.', 'error');
+        return;
+      }
+      targetAcc.coins = (targetAcc.coins || 0) + 5000000;
+      targetAcc.vipLevel = Math.max(targetAcc.vipLevel || 0, 5);
+      targetAcc.unlockedFrames = Array.from(new Set([...(targetAcc.unlockedFrames || []), 'vip5', 'top1_weekly']));
+      targetAcc.equippedFrame = 'vip5';
+      targetAcc.unlockedRides = Array.from(new Set([...(targetAcc.unlockedRides || []), 'ride_phoenix']));
+      targetAcc.equippedRide = targetAcc.equippedRide || 'ride_phoenix';
+      state.lastLuckyWeeklyAwardWeek = weekKey;
+      notifyNewMessage({
+        fromId: 'SYSTEM_LUCKY_WEEKLY',
+        fromName: 'Lucky Weekly Grand Prize',
+        fromFlag: '🍀',
+        toUserId: targetAcc.id,
+        toName: targetAcc.name,
+        text: `Congratulations! You ranked TOP 1 in Lucky Gifts (${weekKey}) and received +5,000,000 Coins, VIP 5, Golden Coin Phoenix Ride, and VIP V Frame!`
+      });
+      saveState();
+      playLuckyWinChime(2);
+      if (window.confetti) confetti({ particleCount: 110, spread: 95, origin: { y: 0.45 } });
+      showToast(`🏆 Top 1 Prize Awarded to ${targetAcc.name}: +5,000,000 Coins + VIP 5 + Ride + Frame!`);
+      render();
+    }
+
+
     function renderFramedAvatar(avatarSrc, frameId, sizeClass = 'w-20 h-20', imgPad = 'p-[14%]') {
       const frame = VIP_FRAMES.find(f => f.id === frameId);
       if (!frame) {
@@ -1183,12 +1373,32 @@
     }
 
     const ROCKET_LEVELS = [
-      { level: 1, req: 1000000, reward: 200000, title: 'Spark Rocket' },
-      { level: 2, req: 3000000, reward: 600000, title: 'Gold Falcon' },
-      { level: 3, req: 8000000, reward: 1600000, title: 'Royal Meteor' },
-      { level: 4, req: 15000000, reward: 3000000, title: 'Imperial Nova' },
-      { level: 5, req: 30000000, reward: 7500000, title: 'Supreme Galaxy' }
+      { level: 1, req: 10000000, reward: 2000000, title: 'Bomb Lv.1 • Spark Core' },
+      { level: 2, req: 20000000, reward: 4000000, title: 'Bomb Lv.2 • Gold Falcon' },
+      { level: 3, req: 30000000, reward: 6000000, title: 'Bomb Lv.3 • Royal Meteor' },
+      { level: 4, req: 40000000, reward: 8000000, title: 'Bomb Lv.4 • Imperial Nova' },
+      { level: 5, req: 50000000, reward: 10000000, title: 'Bomb Lv.5 • Supreme Galaxy' }
     ];
+
+    function playLuckyWinChime(mult = 1.5) {
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        const ctx = new Ctx();
+        const notes = mult >= 2 ? [523.25, 659.25, 783.99, 1046.5, 1318.5] : [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((freq, idx) => {
+          const o = ctx.createOscillator();
+          const g = ctx.createGain();
+          o.type = 'triangle';
+          const t = ctx.currentTime + idx * 0.065;
+          o.frequency.setValueAtTime(freq, t);
+          g.gain.setValueAtTime(0.09, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+          o.connect(g); g.connect(ctx.destination);
+          o.start(t); o.stop(t + 0.29);
+        });
+      } catch (e) {}
+    }
 
     function playNotifChime() {
       try {
@@ -1478,14 +1688,32 @@
           </div>
         `;
       }
-      // Rocket Explosion Banner
+      // 3D Lucky Win Banner
+      if (state.luckyWinBanner3D) {
+        const lw = state.luckyWinBanner3D;
+        html += `
+          <div class="fixed top-1/2 left-1/2 z-[63] w-[88%] max-w-[360px] lucky-win-3d pointer-events-auto">
+            <div class="relative rounded-3xl p-4 text-center overflow-hidden border-2 border-[#fde68a] bg-gradient-to-b from-[#064e3b]/95 via-[#071a15]/98 to-[#05080b]/98 shadow-[0_24px_60px_rgba(16,185,129,0.55),0_0_40px_rgba(253,230,138,0.45)]">
+              <div class="absolute top-1/2 left-1/2 w-[320px] h-[320px] opacity-25 pointer-events-none lucky-rays-spin" style="background: conic-gradient(from 0deg, transparent 0deg 20deg, #fde68a 20deg 35deg, transparent 35deg 60deg, #34d399 60deg 75deg, transparent 75deg 120deg, #fde68a 120deg 135deg, transparent 135deg 180deg, #34d399 180deg 195deg, transparent 195deg 240deg, #fde68a 240deg 255deg, transparent 255deg 300deg, #34d399 300deg 315deg, transparent 315deg 360deg);"></div>
+              <div class="relative z-10 flex flex-col items-center">
+                <div class="w-16 h-16 mb-1.5">${lw.iconHtml}</div>
+                <span class="px-3 py-0.5 rounded-full bg-emerald-400/20 border border-emerald-300/60 text-[10px] font-black uppercase tracking-widest text-emerald-200">${lw.giftName} • x${lw.mult} JACKPOT</span>
+                <p class="font-royal text-2xl font-black gold-text mt-1 num-lux">+🪙 ${lw.winCoins.toLocaleString()}</p>
+                <p class="text-[11px] text-emerald-100/90 font-semibold mt-0.5">3D Lucky Win Return • Combo #${lw.combo || 1}</p>
+                <button data-action="dismiss-lucky-win" class="mt-2.5 px-5 py-1.5 rounded-full gold-btn text-[11px] font-extrabold">Collect ✨</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+      // Bomb / Rocket Explosion Banner (3D)
       if (state.rocketExplosionBanner) {
         const rx = state.rocketExplosionBanner;
         html += `
-          <div class="fixed top-28 left-1/2 -translate-x-1/2 z-[61] w-[90%] max-w-[390px] rounded-2xl bg-gradient-to-r from-[#2e1065]/95 via-[#7c2d12]/95 to-[#2e1065]/95 border-2 border-[#fde68a] p-3 text-center shadow-[0_0_35px_rgba(245,208,97,0.7)]">
-            <p class="text-sm font-extrabold text-[#fde68a]">🚀💥 ROCKET LV.${rx.level} EXPLODED!</p>
-            <p class="text-[11px] text-white mt-0.5">${rx.title} reached target • +🪙 ${rx.reward.toLocaleString()} Bonus Coins!</p>
-            <button data-action="dismiss-rocket-banner" class="mt-2 px-3 py-1 rounded-full gold-btn text-[10px] font-bold">Awesome!</button>
+          <div class="fixed top-28 left-1/2 z-[61] w-[90%] max-w-[390px] lucky-win-3d rounded-3xl bg-gradient-to-r from-[#2e1065]/95 via-[#7c2d12]/95 to-[#2e1065]/95 border-2 border-[#fde68a] p-4 text-center shadow-[0_0_45px_rgba(245,208,97,0.8)]">
+            <p class="font-royal text-base font-black text-[#fde68a]">💣🚀 BOMB LV.${rx.level} EXPLODED!</p>
+            <p class="text-xs text-white font-semibold mt-1 num-lux">${rx.title} • +🪙 ${rx.reward.toLocaleString()} Bonus Coins!</p>
+            <button data-action="dismiss-rocket-banner" class="mt-2.5 px-4 py-1.5 rounded-full gold-btn text-[11px] font-extrabold">Claim Explosion 💥</button>
           </div>
         `;
       }
@@ -3816,7 +4044,8 @@
       // Generic Luxury Leaderboard / Event Subpage (Honor, Lucky, PK, Game Master, Family, CP, Weekly)
       const titles = {
         honor: { name: 'Wall of Honor', img: ASSETS.bannerHonor, sub: 'Top Prestige Rankings' },
-        lucky: { name: 'Lucky God Treasury', img: ASSETS.bannerLucky, sub: 'Jackpot: 1,850,000 Coins' },
+        lucky: { name: 'Lucky God Treasury', img: ASSETS.bannerLucky, sub: 'Weekly Top 1 Prize: 5,000,000 Coins + VIP 5 + Ride + Frame' },
+        lucky_ranking: { name: 'Lucky Gifts Weekly Ranking', img: ASSETS.bannerLucky, sub: 'Top 1 Grand Prize: 5,000,000 Coins + VIP 5 + Ride + Frame' },
         pk: { name: 'Agent PK Arena', img: ASSETS.bannerHiring, sub: 'Regional & Global Battles' },
         gamemaster: { name: 'Game Master', img: ASSETS.bannerHonor, sub: 'Royal Throne Leaderboard' },
         family: { name: 'Royal Family Hub', img: ASSETS.card3dFamily, sub: 'Create or Join an Elite Clan' },
@@ -3842,8 +4071,8 @@
             </div>
           </div>
           <div class="px-4 space-y-4 mt-3">
-            ${(page === 'honor' || page === 'weekly' || page === 'family') ? (() => {
-              const cat = state.rankingCategory || (page === 'family' ? 'family' : 'room');
+            ${(page === 'honor' || page === 'weekly' || page === 'family' || page === 'lucky' || page === 'lucky_ranking') ? (() => {
+              const cat = (page === 'lucky' || page === 'lucky_ranking') ? 'lucky_weekly' : (state.rankingCategory || (page === 'family' ? 'family' : 'room'));
               const period = cat === 'agency' ? 'monthly' : (state.rankingPeriod || 'daily');
               const pk = getPeriodKeys();
 
@@ -3878,20 +4107,46 @@
                 return { id: f.name, title: f.name, sub: `Total Family Contri: ${formatCoins(f.total || 0)}`, img: ASSETS.card3dFamily, val };
               }).sort((a, b) => b.val - a.val);
 
-              const rows = cat === 'room' ? roomRows : cat === 'agency' ? agencyRows : famRows;
+              const luckyRows = getLuckyWeeklyRankings(pk.weeklyKey).map(u => ({
+                id: u.id,
+                title: `${u.flag || '🌐'} ${u.name}${u.vipLevel ? ` • VIP ${u.vipLevel}` : ''}`,
+                sub: `Lucky Sends: ${u.sendCount || 0} • Won: 🪙 ${formatCoins(u.totalWins || 0)}`,
+                img: u.avatar || state.user.avatar,
+                val: u.totalSpent || 0
+              }));
+              const rows = cat === 'lucky_weekly' ? luckyRows : cat === 'room' ? roomRows : cat === 'agency' ? agencyRows : famRows;
 
               return `
                 <!-- Category Tabs -->
-                <div class="grid grid-cols-3 gap-2">
-                  <button data-action="set-ranking-cat" data-cat="room" class="py-2.5 rounded-xl text-[11px] font-extrabold border transition ${cat === 'room' ? 'gold-btn border-[#fff3c4]' : 'bg-white/5 border-[#d4af37]/30 text-slate-300'}">🏠 Room Contri</button>
-                  <button data-action="set-ranking-cat" data-cat="agency" class="py-2.5 rounded-xl text-[11px] font-extrabold border transition ${cat === 'agency' ? 'gold-btn border-[#fff3c4]' : 'bg-white/5 border-[#d4af37]/30 text-slate-300'}">🏛️ Agency</button>
-                  <button data-action="set-ranking-cat" data-cat="family" class="py-2.5 rounded-xl text-[11px] font-extrabold border transition ${cat === 'family' ? 'gold-btn border-[#fff3c4]' : 'bg-white/5 border-[#d4af37]/30 text-slate-300'}">🏰 Family</button>
+                <div class="grid grid-cols-4 gap-1.5">
+                  <button data-action="set-ranking-cat" data-cat="room" class="py-2.5 rounded-xl text-[10px] font-extrabold border transition ${cat === 'room' ? 'gold-btn border-[#fff3c4]' : 'bg-white/5 border-[#d4af37]/30 text-slate-300'}">🏠 Room</button>
+                  <button data-action="set-ranking-cat" data-cat="lucky_weekly" class="py-2.5 rounded-xl text-[10px] font-extrabold border transition ${cat === 'lucky_weekly' ? 'bg-emerald-400 text-black border-emerald-200' : 'bg-white/5 border-emerald-400/35 text-emerald-200'}">🍀 Lucky</button>
+                  <button data-action="set-ranking-cat" data-cat="agency" class="py-2.5 rounded-xl text-[10px] font-extrabold border transition ${cat === 'agency' ? 'gold-btn border-[#fff3c4]' : 'bg-white/5 border-[#d4af37]/30 text-slate-300'}">🏛️ Agency</button>
+                  <button data-action="set-ranking-cat" data-cat="family" class="py-2.5 rounded-xl text-[10px] font-extrabold border transition ${cat === 'family' ? 'gold-btn border-[#fff3c4]' : 'bg-white/5 border-[#d4af37]/30 text-slate-300'}">🏰 Family</button>
                 </div>
+
+                ${cat === 'lucky_weekly' ? `
+                  <div class="lucky-card-3d rounded-2xl p-4 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                      <span class="px-2.5 py-0.5 rounded-full bg-[#fde68a]/20 border border-[#fde68a]/60 text-[10px] font-black text-[#fde68a] uppercase tracking-wider">👑 Weekly Top 1 Grand Prize</span>
+                      <span class="text-[10px] text-emerald-300 font-bold num-lux">${pk.weeklyKey}</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 text-[11px]">
+                      <div class="px-2.5 py-2 rounded-xl bg-black/45 border border-[#fde68a]/30 flex items-center gap-2"><span class="text-base">🪙</span><div><p class="font-black text-[#fde68a] num-lux">5,000,000</p><p class="text-[9px] text-slate-300">Bonus Coins</p></div></div>
+                      <div class="px-2.5 py-2 rounded-xl bg-black/45 border border-emerald-400/35 flex items-center gap-2"><span class="text-base">💎</span><div><p class="font-black text-emerald-300 num-lux">VIP 5 Upgrade</p><p class="text-[9px] text-slate-300">Royal Tier</p></div></div>
+                      <div class="px-2.5 py-2 rounded-xl bg-black/45 border border-[#fde68a]/30 flex items-center gap-2"><span class="text-base">🔥</span><div><p class="font-black text-white">Luxury Ride</p><p class="text-[9px] text-slate-300">Phoenix Entrance</p></div></div>
+                      <div class="px-2.5 py-2 rounded-xl bg-black/45 border border-emerald-400/35 flex items-center gap-2"><span class="text-base">🖼️</span><div><p class="font-black text-[#fde68a]">VIP V Frame</p><p class="text-[9px] text-slate-300">Royal Pegasus</p></div></div>
+                    </div>
+                    <button data-action="claim-lucky-weekly-top1" class="w-full py-2.5 rounded-xl gold-btn text-xs font-black tracking-wide">🏆 ${state.lastLuckyWeeklyAwardWeek === pk.weeklyKey ? 'Top 1 Prize Awarded ✓' : 'Claim / Award Top 1 Prize'}</button>
+                  </div>
+                ` : ''}
 
                 <!-- Period Tabs -->
                 <div class="flex items-center justify-center gap-2">
                   ${cat === 'agency' ? `
                     <span class="px-4 py-1.5 rounded-full gold-btn text-[11px] font-extrabold">📅 Monthly Ranking</span>
+                  ` : cat === 'lucky_weekly' ? `
+                    <span class="px-4 py-1.5 rounded-full bg-emerald-400 text-black text-[11px] font-black">🍀 Weekly Lucky Gifts Ranking</span>
                   ` : ['daily', 'weekly', 'monthly'].map(p => `
                     <button data-action="set-ranking-period" data-period="${p}" class="px-4 py-1.5 rounded-full text-[11px] font-bold uppercase tracking-wider border ${period === p ? 'bg-[#d4af37]/25 border-[#fde68a] text-[#fde68a]' : 'bg-white/5 border-white/10 text-slate-400'}">${p}</button>
                   `).join('')}
@@ -4867,27 +5122,35 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
                 `;
               })()}
 
-              <!-- Separated Gift Category Tabs + Game Section -->
-              <div class="grid grid-cols-3 gap-1.5 mb-3">
-                <button data-action="set-gift-tab" data-tab="normal" class="py-2 rounded-xl text-[11px] font-extrabold transition ${state.giftTab === 'normal' ? 'gold-btn' : 'bg-white/10 text-slate-300'}">🎁 Luxury</button>
-                <button data-action="set-gift-tab" data-tab="lucky" class="py-2 rounded-xl text-[11px] font-extrabold transition ${state.giftTab === 'lucky' ? 'bg-emerald-500 text-black' : 'bg-white/10 text-emerald-200'}">🍀 Lucky</button>
-                <button data-action="set-gift-tab" data-tab="games" class="py-2 rounded-xl text-[11px] font-extrabold transition ${state.giftTab === 'games' ? 'bg-cyan-500 text-black' : 'bg-white/10 text-cyan-200'}"><img src="${ASSETS.iconGame}" class="w-4 h-4 object-contain inline-block mr-1 align-middle" /> Games</button>
+              <!-- 6 Gift Type Options + Games Tab -->
+              <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 mb-2.5">
+                ${[
+                  { id: 'normal', label: '🎁 Normal', active: 'gold-btn' },
+                  { id: 'lucky', label: '🍀 Lucky', active: 'bg-emerald-500 text-black' },
+                  { id: 'exclusive', label: '👑 Exclusive', active: 'gold-btn' },
+                  { id: 'country', label: '🌍 Country', active: 'bg-sky-400 text-black' },
+                  { id: 'couple', label: '💞 Couple', active: 'bg-pink-500 text-white' },
+                  { id: 'weekly_star', label: '🌟 Weekly Star', active: 'bg-amber-400 text-black' },
+                  { id: 'games', label: '🎮 Games', active: 'bg-cyan-500 text-black' }
+                ].map(tab => `
+                  <button data-action="set-gift-tab" data-tab="${tab.id}" class="px-3 py-1.5 rounded-xl text-[11px] font-extrabold whitespace-nowrap shrink-0 transition ${state.giftTab === tab.id ? tab.active : 'bg-white/10 text-slate-300 hover:bg-white/15'}">${tab.label}</button>
+                `).join('')}
               </div>
 
               ${state.giftTab === 'lucky' ? `
-                <div class="mb-3 p-2.5 rounded-xl bg-emerald-950/60 border border-emerald-400/35 space-y-2">
-                  <div class="flex items-center justify-between text-[10px]">
-                    <span class="text-emerald-200 font-bold">⚡ Lucky Combo & Auto Send • 25% RTP</span>
-                    <span class="text-slate-300">5% Charm, Target & Contri</span>
+                <div class="mb-3 p-2.5 rounded-2xl lucky-card-3d space-y-2">
+                  <div class="flex items-center justify-between text-[10px] gap-2">
+                    <span class="text-emerald-200 font-extrabold">⚡ 3D Lucky Vault • 25% RTP</span>
+                    <button data-action="open-lucky-weekly-rank" class="px-2.5 py-0.5 rounded-full gold-btn text-[10px] font-black shrink-0">🏆 Weekly Top 1</button>
                   </div>
                   <div class="flex items-center justify-between gap-1.5">
                     <div class="flex gap-1">
                       ${[1, 10, 50, 99].map(mult => `
-                        <button data-action="set-mult" data-val="${mult}" class="px-2.5 py-1 rounded-full text-[11px] font-bold ${state.giftMultiplier === mult ? 'bg-emerald-400 text-black' : 'bg-black/40 text-slate-300'}">x${mult}</button>
+                        <button data-action="set-mult" data-val="${mult}" class="px-2.5 py-1 rounded-full text-[11px] font-extrabold num-lux ${state.giftMultiplier === mult ? 'bg-emerald-400 text-black shadow-[0_0_12px_rgba(52,211,153,0.6)]' : 'bg-black/50 text-slate-300 border border-white/10'}">x${mult}</button>
                       `).join('')}
                     </div>
-                    <button data-action="toggle-lucky-auto" class="px-3 py-1 rounded-full text-[11px] font-extrabold ${state.luckyAutoCombo ? 'bg-red-500 text-white animate-pulse' : 'bg-amber-400 text-black'}">
-                      ${state.luckyAutoCombo ? `⏹ Stop Auto (${state.luckyComboCount})` : '⚡ Auto Send'}
+                    <button data-action="toggle-lucky-auto" class="px-3 py-1 rounded-full text-[11px] font-extrabold num-lux ${state.luckyAutoCombo ? 'bg-red-500 text-white animate-pulse' : 'gold-btn'}">
+                      ${state.luckyAutoCombo ? `⏹ Stop (${state.luckyComboCount})` : '⚡ Auto Send'}
                     </button>
                   </div>
                 </div>
@@ -4947,20 +5210,20 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
                     </button>
                   </div>
                 ` : state.giftTab === 'lucky' ? `
-                  <div class="grid grid-cols-2 gap-2">
+                  <div class="grid grid-cols-2 gap-2.5 pb-2">
                     ${GIFTS.filter(g => g.lucky).map(g => `
-                      <button data-action="send-gift" data-id="${g.id}" class="p-3 rounded-2xl bg-gradient-to-b from-emerald-950/85 to-black/75 border ${state.luckySelectedId === g.id ? 'border-emerald-300 ring-1 ring-emerald-300' : 'border-emerald-400/35'} text-center transition active:scale-95">
-                        <div class="text-2xl mb-1">${g.icon}</div>
-                        <p class="text-xs font-bold text-white truncate">${g.name}</p>
-                        <p class="text-[10px] text-emerald-300 font-semibold">🪙 ${formatCoins(g.price * state.giftMultiplier)} (x${state.giftMultiplier})</p>
+                      <button data-action="send-gift" data-id="${g.id}" class="lucky-card-3d ${state.luckySelectedId === g.id ? 'selected' : ''} p-3 rounded-2xl text-center relative overflow-hidden shimmer-sweep">
+                        <div class="flex justify-center mb-1.5">${getGiftIconHtml(g, 'w-12 h-12')}</div>
+                        <p class="text-xs font-extrabold text-white truncate">${g.name}</p>
+                        <p class="text-[11px] text-[#fde68a] font-black num-lux mt-0.5">🪙 ${formatCoins(g.price * state.giftMultiplier)} <span class="text-emerald-300">(x${state.giftMultiplier})</span></p>
                       </button>
                     `).join('')}
                   </div>
-                ` : `
+                ` : state.giftTab === 'exclusive' ? `
                   <div>
-                    <p class="text-[10px] font-bold uppercase tracking-wider text-[#fde68a] mb-1.5">🎬 Luxury Animated Gifts (100% Charm & Target)</p>
-                    <div class="grid grid-cols-3 gap-2">
-                      ${GIFTS.filter(g => g.luxury).map(g => `
+                    <p class="text-[10px] font-bold uppercase tracking-wider text-[#fde68a] mb-1.5">👑 Exclusive Luxury Animated Gifts (100% Charm & Target)</p>
+                    <div class="grid grid-cols-3 gap-2 pb-2">
+                      ${GIFTS.filter(g => g.category === 'exclusive').map(g => `
                         <button data-action="send-gift" data-id="${g.id}" class="relative p-1.5 pb-2 rounded-2xl bg-gradient-to-b from-[#2b2009]/80 to-black/70 border border-[#d4af37]/60 hover:border-[#fde68a] text-center transition active:scale-95 shimmer-sweep overflow-hidden">
                           <div class="relative w-full aspect-[4/3] rounded-xl overflow-hidden mb-1.5 border border-white/10">
                             <img src="${g.cover}" alt="${g.name}" class="w-full h-full object-cover" />
@@ -4972,7 +5235,22 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
                       `).join('')}
                     </div>
                   </div>
-
+                ` : `
+                  <div>
+                    <p class="text-[10px] font-bold uppercase tracking-wider text-[#fde68a] mb-1.5">
+                      ${state.giftTab === 'country' ? '🌍 Country Gifts (100% Charm & Target)' : state.giftTab === 'couple' ? '💞 Couple Gifts (Boosts CP & Intimacy)' : state.giftTab === 'weekly_star' ? '🌟 Weekly Star Gifts (Weekly Leaderboard)' : '🎁 Normal Gifts (100% Charm & Target)'}
+                    </p>
+                    <div class="grid grid-cols-3 gap-2 pb-2">
+                      ${GIFTS.filter(g => g.category === (state.giftTab || 'normal')).map(g => `
+                        <button data-action="send-gift" data-id="${g.id}" class="p-2.5 rounded-2xl bg-gradient-to-b from-[#1a1d2d]/90 to-black/80 border border-[#d4af37]/40 hover:border-[#fde68a] text-center transition active:scale-95 shadow">
+                          <div class="text-2xl mb-1">${g.icon}</div>
+                          <p class="text-[10px] font-bold text-white truncate">${g.name}</p>
+                          <p class="text-[8px] text-slate-400 truncate">${g.tag || ''}</p>
+                          <p class="text-[9px] text-[#fde68a] font-semibold mt-0.5">🪙 ${(g.price * state.giftMultiplier).toLocaleString()}</p>
+                        </button>
+                      `).join('')}
+                    </div>
+                  </div>
                 `}
               </div>
             </div>
@@ -5570,7 +5848,7 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
           <div class="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-5">
             <div class="luxury-card w-full max-w-[360px] rounded-3xl p-5 border-2 border-[#fde68a]/70">
               <div class="flex items-center justify-between mb-3">
-                <h3 class="font-royal text-base font-bold text-[#fde68a] flex items-center gap-2"><img src="${ASSETS.iconRocket}" class="w-6 h-6 object-contain" /> Room Rocket Lv.${rLvl}/5</h3>
+                <h3 class="font-royal text-base font-bold text-[#fde68a] flex items-center gap-2"><img src="${ASSETS.iconRocket}" class="w-6 h-6 object-contain" /> Bomb / Rocket Lv.${rLvl}/5</h3>
                 <button data-action="close-modals" class="w-7 h-7 rounded-full bg-white/10 text-white text-xs">✕</button>
               </div>
               <div class="p-3 rounded-2xl bg-black/50 border border-[#d4af37]/30 mb-3">
@@ -5677,6 +5955,9 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
           else if (action === 'open-inbox-rp-modal') { state.showInboxRedPocketModal = true; render(); }
           else if (action === 'dismiss-msg-notif') { state.activeMessageNotif = null; render(); }
           else if (action === 'dismiss-rocket-banner') { state.rocketExplosionBanner = null; render(); }
+          else if (action === 'dismiss-lucky-win') { state.luckyWinBanner3D = null; render(); }
+          else if (action === 'open-lucky-weekly-rank') { state.showGiftDrawer = false; state.activeRoomId = null; state.subPage = 'lucky_ranking'; state.rankingCategory = 'lucky_weekly'; render(); }
+          else if (action === 'claim-lucky-weekly-top1') { claimLuckyWeeklyTop1Prize(); }
           else if (action === 'open-notif-message') {
             state.activeRoomId = null; state.subPage = null; state.activeTab = 'message';
             markMyMessagesRead();
@@ -8058,7 +8339,7 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
                 state.user.coins += rObj.reward;
                 room.messages.push({
                   type: 'notice',
-                  text: `🚀💥 ROCKET LV.${rObj.level} (${rObj.title}) EXPLODED! +🪙 ${rObj.reward.toLocaleString()} Bonus Coins dropped!`
+                  text: `💣💥 BOMB / ROCKET LV.${rObj.level} (${rObj.title}) EXPLODED! +🪙 ${rObj.reward.toLocaleString()} Bonus Coins dropped!`
                 });
                 state.rocketExplosionBanner = { level: rObj.level, title: rObj.title, reward: rObj.reward };
                 playNotifChime();
@@ -8113,18 +8394,53 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
             }
 
             let luckyWinText = '';
+            let luckyWinMult = 0;
+            let luckyWinCoins = 0;
             if (gift.lucky) {
               state.luckySelectedId = gift.id;
               state.luckyComboCount = (state.luckyComboCount || 0) + 1;
+              const wk = getIsoWeekKey();
+              state.luckyWeeklyStats = state.luckyWeeklyStats || {};
+              state.luckyWeeklyStats[wk] = state.luckyWeeklyStats[wk] || {};
+              const prevStat = state.luckyWeeklyStats[wk][state.user.id] || {
+                id: state.user.id,
+                name: state.user.name,
+                avatar: state.user.avatar,
+                flag: state.user.flag || '🌐',
+                vipLevel: state.user.vipLevel || 0,
+                totalSpent: 0,
+                totalWins: 0,
+                sendCount: 0
+              };
+              prevStat.name = state.user.name;
+              prevStat.avatar = state.user.avatar;
+              prevStat.flag = state.user.flag || '🌐';
+              prevStat.vipLevel = state.user.vipLevel || 0;
+              prevStat.totalSpent = (prevStat.totalSpent || 0) + cost;
+              prevStat.sendCount = (prevStat.sendCount || 0) + 1;
               // Calibrated 25% RTP: 5% * 2.0 + 10% * 1.5 = 0.25 (25% RTP)
               const roll = Math.random();
-              const winMult = roll < 0.05 ? 2 : roll < 0.15 ? 1.5 : 0;
-              if (winMult > 0) {
-                const winCoins = Math.round(cost * winMult);
-                state.user.coins += winCoins;
-                luckyWinText = ` 🍀 LUCKY WIN x${winMult} (+${winCoins.toLocaleString()} Coins)!`;
-                showToast(`🍀 LUCKY x${winMult}! Won ${winCoins.toLocaleString()} Coins!`);
+              luckyWinMult = roll < 0.05 ? 2 : roll < 0.15 ? 1.5 : 0;
+              if (luckyWinMult > 0) {
+                luckyWinCoins = Math.round(cost * luckyWinMult);
+                state.user.coins += luckyWinCoins;
+                prevStat.totalWins = (prevStat.totalWins || 0) + luckyWinCoins;
+                luckyWinText = ` 🍀 LUCKY WIN x${luckyWinMult} (+${luckyWinCoins.toLocaleString()} Coins)!`;
+                state.luckyWinBanner3D = {
+                  giftName: gift.name,
+                  iconHtml: getGiftIconHtml(gift, 'w-16 h-16'),
+                  mult: luckyWinMult,
+                  winCoins: luckyWinCoins,
+                  combo: state.luckyComboCount
+                };
+                playLuckyWinChime(luckyWinMult);
+                showToast(`🍀 3D LUCKY x${luckyWinMult}! Won ${luckyWinCoins.toLocaleString()} Coins!`);
               }
+              state.luckyWeeklyStats[wk][state.user.id] = prevStat;
+              pushFirebaseNode(`lux_lucky_weekly/${wk}/${state.user.id}`, {
+                id: prevStat.id, name: prevStat.name, flag: prevStat.flag, vipLevel: prevStat.vipLevel,
+                totalSpent: prevStat.totalSpent, totalWins: prevStat.totalWins, sendCount: prevStat.sendCount
+              });
             }
 
             const recipientLabel = targetSeats.length > 1
@@ -8143,9 +8459,13 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
             render();
             const stage = document.getElementById('gift-stage');
             if (stage) {
-              stage.innerHTML = `<div class="gift-float px-4 py-2 rounded-full gold-btn text-sm font-extrabold shadow-2xl">${gift.icon} ${gift.name} x${state.giftMultiplier}</div>`;
+              if (gift.lucky) {
+                stage.innerHTML = `<div class="lucky-send-3d px-4 py-2 rounded-2xl bg-gradient-to-r from-emerald-950/95 via-black/90 to-emerald-950/95 border-2 border-[#fde68a] flex items-center gap-2.5 shadow-[0_12px_32px_rgba(16,185,129,0.65)]">${getGiftIconHtml(gift, 'w-9 h-9')}<div class="text-left"><p class="text-xs font-black text-[#fde68a] leading-tight">${gift.name} x${state.giftMultiplier}</p><p class="text-[10px] font-bold text-emerald-300 num-lux">${luckyWinMult > 0 ? `WIN x${luckyWinMult} (+${formatCoins(luckyWinCoins)})` : `Combo #${state.luckyComboCount}`}</p></div></div>`;
+              } else {
+                stage.innerHTML = `<div class="gift-float px-4 py-2 rounded-full gold-btn text-sm font-extrabold shadow-2xl">${gift.icon} ${gift.name} x${state.giftMultiplier}</div>`;
+              }
             }
-            if (window.confetti) confetti({ particleCount: 40, spread: 60, origin: { y: 0.7 } });
+            if (window.confetti) confetti({ particleCount: luckyWinMult > 0 ? 85 : 40, spread: luckyWinMult > 0 ? 85 : 60, origin: { y: 0.65 } });
     }
 
     // ==================== HUNT OCEAN (TREASURES) SLOT ENGINE ====================
