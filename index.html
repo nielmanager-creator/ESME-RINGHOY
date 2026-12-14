@@ -4200,62 +4200,145 @@
       const page = state.subPage;
 
       if (page === 'hiring') {
-        return `
-          <header class="sticky top-0 z-30 px-4 py-3 bg-[#0b0c14]/90 backdrop-blur-md border-b border-[#d4af37]/20 flex items-center gap-3">
-            <button data-action="close-subpage" class="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center text-white"><i data-lucide="chevron-left" class="w-5 h-5"></i></button>
-            <h1 class="font-royal text-sm font-bold gold-text tracking-wider">COUNTRY MANAGER RECRUITMENT</h1>
-          </header>
-          <main class="pb-12">
-            <!-- Hero -->
-            <div class="relative h-56 overflow-hidden">
-              <img src="${ASSETS.bannerHiring}" alt="Hiring Country Manager" class="w-full h-full object-cover" />
-              <div class="absolute inset-0 bg-gradient-to-t from-[#0b0c14] via-black/45 to-transparent"></div>
-              <div class="absolute bottom-4 left-4 right-4">
-                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full gold-btn text-[10px] font-extrabold uppercase mb-2">
-                  <span class="w-1.5 h-1.5 rounded-full bg-red-600 animate-ping"></span> Priority Global Hiring
-                </span>
-                <h2 class="font-royal text-2xl font-extrabold gold-text leading-tight">Lead LUX VOICE CHAT ROOM in Your Country</h2>
-                <p class="text-xs text-slate-200 mt-1">Build top-performing host agencies, manage regional campaigns, and earn executive rewards.</p>
-              </div>
-            </div>
+        const managerRegions = [
+          { num: '01', code: 'PH-01', name: 'Philippines', status: 'Recruiting', countries: [{ flag: '🇵🇭', name: 'Philippines' }] },
+          { num: '02', code: 'SEA-02', name: 'Southeast Asia', status: 'Recruiting', countries: [{ flag: '🇸🇬', name: 'Singapore' }, { flag: '🇮🇩', name: 'Indonesia' }, { flag: '🇲🇾', name: 'Malaysia' }, { flag: '🇹🇭', name: 'Thailand' }, { flag: '🇻🇳', name: 'Vietnam' }] },
+          { num: '03', code: 'GCC-03', name: 'Arabian Peninsula & GCC', status: 'Recruiting', countries: [{ flag: '🇦🇪', name: 'UAE' }, { flag: '🇸🇦', name: 'Saudi Arabia' }, { flag: '🇶🇦', name: 'Qatar' }, { flag: '🇰🇼', name: 'Kuwait' }] },
+          { num: '04', code: 'EA-04', name: 'East Asia', status: 'Recruiting', countries: [{ flag: '🇯🇵', name: 'Japan' }, { flag: '🇰🇷', name: 'South Korea' }, { flag: '🇹🇼', name: 'Taiwan' }] },
+          { num: '05', code: 'AE-05', name: 'Americas & Europe', status: 'Recruiting', countries: [{ flag: '🇺🇸', name: 'USA' }, { flag: '🇨🇦', name: 'Canada' }, { flag: '🇬🇧', name: 'United Kingdom' }] },
+          { num: '06', code: 'SA-06', name: 'South Asia', status: 'Hired', countries: [{ flag: '🇮🇳', name: 'India' }, { flag: '🇵🇰', name: 'Pakistan' }, { flag: '🇧🇩', name: 'Bangladesh' }] }
+        ];
+        const rFilter = state.managerRegionFilter || 'All';
+        const filteredRegions = managerRegions.filter(r => rFilter === 'All' || r.status === rFilter);
 
-            <div class="px-4 space-y-4 mt-2">
-              <!-- Compensation & Perks Grid -->
-                            <button data-action="launch-jackpothero" class="w-full mb-3 p-3 rounded-2xl bg-gradient-to-r from-[#1a1554] via-[#0b4a96] to-[#2f2080] border-2 border-[#fde68a]/80 flex items-center justify-between text-left shadow-lg hover:border-amber-300">
-                <div class="flex items-center gap-3">
-                  <img src="${ASSETS.coverJackpotHero}" alt="Jackpot Hero" class="w-12 h-11 rounded-xl object-cover border border-[#fde68a] shrink-0" />
-                  <div>
-                    <p class="text-xs font-extrabold text-[#fde68a]">Jackpot Hero</p>
-                    <p class="text-[10px] text-cyan-200">Ocean Palace • 4 Progressive Jackpots</p>
-                  </div>
+        return `
+          <header class="sticky top-0 z-30 px-4 py-3 bg-[#15110a]/95 backdrop-blur-md border-b border-[#d4af37]/30 flex items-center justify-between">
+            <button data-action="close-subpage" class="w-8 h-8 rounded-full bg-white/10 border border-[#d4af37]/30 flex items-center justify-center text-[#fde68a]">
+              <i data-lucide="chevron-left" class="w-5 h-5"></i>
+            </button>
+            <h1 class="font-royal text-xs font-extrabold text-[#fde68a] tracking-wider">Recruitment Manager • LUX VOICE</h1>
+            <span class="w-8"></span>
+          </header>
+
+          <main class="pb-14 bg-gradient-to-b from-[#2a1c0a] via-[#120e08] to-[#0b0c14]">
+            <!-- Brand & Title Banner (26272.jpg layout in luxury gold/obsidian) -->
+            <section class="px-5 pt-5 pb-4 border-b border-[#d4af37]/20">
+              <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2.5">
+                  <img src="${ASSETS.appLogo}" alt="LUX VOICE" class="w-9 h-9 rounded-xl object-cover border border-[#fde68a]/80 shadow" />
+                  <span class="font-royal text-sm font-extrabold text-white tracking-wide">LUX VOICE CHAT ROOM</span>
                 </div>
-                <span class="px-3 py-1.5 rounded-full gold-btn text-[11px] font-extrabold">Play</span>
-              </button>
+                <span class="text-[10px] font-extrabold tracking-widest text-[#fde68a] flex items-center gap-1">GROW WITH US <span class="text-amber-400">✦</span></span>
+              </div>
+              <p class="text-[10px] font-bold tracking-[0.18em] text-[#d4af37] uppercase">Country Manager Program</p>
+              <h2 class="font-royal text-3xl font-extrabold text-white mt-1 leading-tight">Recruitment <span class="gold-text">Manager</span></h2>
+              <p class="text-xs text-amber-100/80 mt-1.5">Bring your local community to LUX VOICE CHAT ROOM.</p>
+            </section>
+
+            <div class="px-4 py-5 space-y-6">
+              <!-- Introduce Yourself Card (Telegram @managerniel & WhatsApp +639917005010) -->
+              <section class="rounded-3xl bg-[#17130c]/95 border border-[#d4af37]/45 p-5 shadow-[0_10px_30px_rgba(0,0,0,0.5)] space-y-3.5">
+                <div>
+                  <h3 class="text-base font-extrabold text-white">Introduce yourself</h3>
+                  <p class="text-xs text-slate-300 mt-0.5">Message us directly on Telegram or WhatsApp.</p>
+                </div>
+
+                <div class="rounded-2xl bg-[#241b0e] border border-[#d4af37]/35 p-3.5 flex items-center justify-between gap-3">
+                  <a href="https://t.me/managerniel" target="_blank" rel="noopener noreferrer" class="min-w-0 flex-1">
+                    <p class="text-[9px] font-bold tracking-widest text-[#d4af37] uppercase">Telegram</p>
+                    <p class="text-base font-extrabold text-white mt-0.5 flex items-center gap-1.5">@managerniel <span class="text-xs text-[#fde68a]">↗</span></p>
+                  </a>
+                  <button type="button" data-action="copy-manager-contact" data-val="@managerniel" class="px-4 py-2 rounded-xl gold-btn text-xs font-extrabold shrink-0 shadow">Copy</button>
+                </div>
+
+                <div class="rounded-2xl bg-[#241b0e] border border-[#d4af37]/35 p-3.5 flex items-center justify-between gap-3">
+                  <a href="https://wa.me/639917005010" target="_blank" rel="noopener noreferrer" class="min-w-0 flex-1">
+                    <p class="text-[9px] font-bold tracking-widest text-[#d4af37] uppercase">WhatsApp</p>
+                    <p class="text-base font-extrabold text-white mt-0.5 flex items-center gap-1.5">+639917005010 <span class="text-xs text-[#fde68a]">↗</span></p>
+                  </a>
+                  <button type="button" data-action="copy-manager-contact" data-val="+639917005010" class="px-4 py-2 rounded-xl gold-btn text-xs font-extrabold shrink-0 shadow">Copy</button>
+                </div>
+              </section>
+
+              <!-- Explore Your Opportunities + Available Country Cards -->
+              <section class="space-y-3.5">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <p class="text-[10px] font-bold tracking-[0.16em] text-[#d4af37] uppercase">Explore Your Opportunities</p>
+                    <h3 class="font-royal text-xl font-extrabold text-white mt-0.5">A place for your ambition.</h3>
+                  </div>
+                  <span class="text-2xl text-amber-400">✦</span>
+                </div>
+
+                <!-- Filter Pills -->
+                <div class="flex items-center gap-2">
+                  ${[
+                    { id: 'All', label: 'All regions' },
+                    { id: 'Recruiting', label: 'Recruiting' },
+                    { id: 'Hired', label: 'Hired' }
+                  ].map(tab => `
+                    <button type="button" data-action="set-manager-filter" data-val="${tab.id}" class="px-4 py-2 rounded-full text-xs font-bold transition ${rFilter === tab.id ? 'gold-btn shadow-lg' : 'bg-white/10 border border-[#d4af37]/30 text-slate-200'}">${tab.label}</button>
+                  `).join('')}
+                </div>
+
+                <p class="text-[11px] text-slate-400">${managerRegions.length} regions • Use the region code when applying below.</p>
+
+                <!-- Country Cards -->
+                <div class="space-y-3">
+                  ${filteredRegions.map(reg => `
+                    <div class="rounded-3xl bg-gradient-to-br from-[#1b150b] via-[#13100a] to-[#0d0f18] border border-[#d4af37]/45 p-4 shadow-lg space-y-3">
+                      <div class="flex items-start justify-between gap-3">
+                        <div class="flex items-center gap-3 min-w-0">
+                          <div class="w-11 h-11 rounded-2xl bg-[#2b2009] border border-[#d4af37]/50 flex flex-col items-center justify-center shrink-0">
+                            <span class="text-[7px] font-bold text-[#d4af37] uppercase">Region</span>
+                            <span class="font-royal text-sm font-extrabold text-[#fde68a] leading-none">${reg.num}</span>
+                          </div>
+                          <div class="min-w-0">
+                            <h4 class="text-sm font-extrabold text-white truncate">${reg.name}</h4>
+                            <p class="text-[10px] text-[#d4af37] font-semibold">Code: ${reg.code}</p>
+                          </div>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold shrink-0 ${reg.status === 'Recruiting' ? 'bg-emerald-950/90 border border-emerald-400/50 text-emerald-300' : 'bg-amber-950/90 border border-amber-400/50 text-amber-300'}">${reg.status}</span>
+                      </div>
+
+                      <div class="flex flex-wrap gap-1.5">
+                        ${reg.countries.map(c => `
+                          <button type="button" data-action="select-manager-country" data-country="${c.name}" class="px-2.5 py-1 rounded-full bg-black/50 border border-white/15 hover:border-[#fde68a] text-[11px] text-slate-100 flex items-center gap-1.5 transition">
+                            <span>${c.flag}</span>
+                            <span>${c.name}</span>
+                          </button>
+                        `).join('')}
+                      </div>
+
+                      ${reg.status === 'Recruiting' ? `
+                        <button type="button" data-action="select-manager-country" data-country="${reg.countries[0].name}" class="w-full py-2 rounded-xl bg-white/10 hover:bg-[#d4af37]/25 border border-[#d4af37]/40 text-xs font-bold text-[#fde68a] transition">Apply for ${reg.name} (${reg.code})</button>
+                      ` : ''}
+                    </div>
+                  `).join('')}
+                </div>
+              </section>
+
+              <!-- Compensation & Perks -->
               <div class="flex flex-row flex-nowrap items-stretch gap-2.5 overflow-x-auto no-scrollbar pb-1">
-                <div class="luxury-card rounded-2xl p-3.5">
+                <div class="luxury-card rounded-2xl p-3.5 shrink-0 w-40">
                   <div class="text-lg mb-1">💰</div>
                   <p class="text-xs font-bold text-[#fde68a]">$3,500+ Monthly</p>
-                  <p class="text-[10px] text-slate-400 mt-0.5">Base retainer + regional performance bonus</p>
+                  <p class="text-[10px] text-slate-400 mt-0.5">Base retainer + regional bonus</p>
                 </div>
-                <div class="luxury-card rounded-2xl p-3.5">
+                <div class="luxury-card rounded-2xl p-3.5 shrink-0 w-40">
                   <div class="text-lg mb-1">📈</div>
-                  <p class="text-xs font-bold text-[#fde68a]">Up to 18% Share</p>
-                  <p class="text-[10px] text-slate-400 mt-0.5">Override commission on country agency volume</p>
+                  <p class="text-xs font-bold text-[#fde68a]">18% Agency Share</p>
+                  <p class="text-[10px] text-slate-400 mt-0.5">Automated host gift target cut</p>
                 </div>
-                <div class="luxury-card rounded-2xl p-3.5">
+                <div class="luxury-card rounded-2xl p-3.5 shrink-0 w-40">
                   <div class="text-lg mb-1">👑</div>
                   <p class="text-xs font-bold text-[#fde68a]">Official Crown + SVIP</p>
-                  <p class="text-[10px] text-slate-400 mt-0.5">Exclusive Country Manager badge & frame</p>
-                </div>
-                <div class="luxury-card rounded-2xl p-3.5">
-                  <div class="text-lg mb-1">🚀</div>
-                  <p class="text-xs font-bold text-[#fde68a]">Marketing Budget</p>
-                  <p class="text-[10px] text-slate-400 mt-0.5">Dedicated event coins & talent recruitment fund</p>
+                  <p class="text-[10px] text-slate-400 mt-0.5">Country Manager badge & frame</p>
                 </div>
               </div>
 
               <!-- Application Form -->
-              <div class="luxury-card rounded-2xl p-4">
+              <div id="manager-apply-section" class="luxury-card rounded-2xl p-4 border border-[#d4af37]/40">
                 <h3 class="font-royal text-sm font-bold text-white mb-3 flex items-center gap-2">
                   <i data-lucide="award" class="w-4 h-4 text-[#d4af37]"></i> Submit Executive Application
                 </h3>
@@ -4263,7 +4346,7 @@
                   <div class="p-4 rounded-xl bg-emerald-950/60 border border-emerald-400/40 text-center">
                     <div class="text-2xl mb-1">✨</div>
                     <p class="text-sm font-bold text-emerald-200">Application Received!</p>
-                    <p class="text-xs text-emerald-100/80 mt-1">Our Global Operations Director will review your profile within 24 hours.</p>
+                    <p class="text-xs text-emerald-100/80 mt-1">Message @managerniel on Telegram or +639917005010 on WhatsApp for fast-track review.</p>
                     <button data-action="reset-manager-app" class="mt-3 px-4 py-1.5 rounded-full bg-white/10 text-[11px] text-white">Submit Another Region</button>
                   </div>
                 ` : `
@@ -4276,12 +4359,7 @@
                       <div>
                         <label class="block text-[11px] text-slate-400 mb-1">Target Country</label>
                         <select id="cm-country" class="w-full px-3 py-2.5 rounded-xl bg-black/50 border border-white/15 text-xs text-white focus:outline-none focus:border-[#d4af37]">
-                          <option>Philippines</option>
-                          <option>Indonesia</option>
-                          <option>Malaysia</option>
-                          <option>UAE / MENA</option>
-                          <option>India</option>
-                          <option>Global / Other</option>
+                          ${['Philippines', 'Singapore', 'Indonesia', 'Malaysia', 'Thailand', 'Vietnam', 'UAE', 'Saudi Arabia', 'Qatar', 'Kuwait', 'Japan', 'South Korea', 'Taiwan', 'USA', 'Canada', 'United Kingdom', 'India', 'Global / Other'].map(c => `<option ${state.selectedManagerCountry === c ? 'selected' : ''}>${c}</option>`).join('')}
                         </select>
                       </div>
                       <div>
@@ -7036,9 +7114,12 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
                 <i data-lucide="chevron-right" class="w-4 h-4 text-[#d4af37]"></i>
               </button>
             ` : ''}
-            <button data-action="open-subpage" data-page="hiring" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-white/5">
-              <span class="flex items-center gap-3 text-xs font-semibold text-[#fde68a]"><span>🌍</span> Apply: Country Manager</span>
-              <i data-lucide="chevron-right" class="w-4 h-4 text-[#d4af37]"></i>
+            <button data-action="open-subpage" data-page="hiring" class="w-full px-4 py-3.5 flex items-center justify-between text-left bg-gradient-to-r from-[#2b2009]/45 to-transparent hover:bg-white/5">
+              <span class="flex items-center gap-3 text-xs font-bold text-[#fde68a]"><span>👑</span> Become a Manager</span>
+              <span class="flex items-center gap-1.5">
+                <span class="px-2 py-0.5 rounded-full bg-emerald-950/90 border border-emerald-400/50 text-[9px] font-extrabold text-emerald-300">Recruiting</span>
+                <i data-lucide="chevron-right" class="w-4 h-4 text-[#d4af37]"></i>
+              </span>
             </button>
             <button data-action="open-subpage" data-page="family" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-white/5">
               <span class="flex items-center gap-3 text-xs font-medium text-white"><span>🛡️</span> Family & Clan</span>
@@ -10030,6 +10111,26 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
               saveState();
               render();
             }
+          }
+          else if (action === 'copy-manager-contact') {
+            const val = el.dataset.val || '';
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(val).catch(() => {});
+            }
+            showToast(`Copied ${val}!`);
+          }
+          else if (action === 'set-manager-filter') {
+            state.managerRegionFilter = el.dataset.val || 'All';
+            render();
+          }
+          else if (action === 'select-manager-country') {
+            state.selectedManagerCountry = el.dataset.country || 'Philippines';
+            state.appliedManager = false;
+            render();
+            setTimeout(() => {
+              const sec = document.getElementById('manager-apply-section');
+              if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }, 60);
           }
           else if (action === 'reset-manager-app') {
             state.appliedManager = false;
