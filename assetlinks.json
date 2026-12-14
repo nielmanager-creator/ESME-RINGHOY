@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "io.github.nielmanager_creator.twa",
+        "sha256_cert_fingerprints": ["D0:45:82:57:13:9C:B4:BE:55:BD:F2:E8:1B:BC:07:05:E6:9F:D2:CE:64:BB:54:F7:3F:29:12:B1:AD:05:57:E4"]
+      }
+    }]
