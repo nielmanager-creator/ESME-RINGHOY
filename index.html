@@ -1287,6 +1287,13 @@
       familyContribs: saved?.familyContribs || [],
       activeSeatMenuIdx: null,
       showCharmCalcModal: false,
+      calcTargetSeat: '0',
+      showRoomToolsModal: false,
+      showChangeMicModal: false,
+      showRoomQuickEditModal: false,
+      showVoiceUsersModal: false,
+      showKickRecordModal: false,
+      showRoomBroadcastModal: false,
       calcGiftId: 'carpet',
       calcQty: 1,
       calcCustomCoins: 1000000,
@@ -1774,6 +1781,12 @@
       state.mayaModalPkg = null;
       state.activeSeatMenuIdx = null;
       state.showCharmCalcModal = false;
+      state.showRoomToolsModal = false;
+      state.showChangeMicModal = false;
+      state.showRoomQuickEditModal = false;
+      state.showVoiceUsersModal = false;
+      state.showKickRecordModal = false;
+      state.showRoomBroadcastModal = false;
       state.showRocketModal = false;
       state.showRedPocketModal = false;
       state.showInboxRedPocketModal = false;
@@ -3223,6 +3236,21 @@
       });
     })();
 
+    function renderOfflineBlockedScreen() {
+      return `
+        <div class="min-h-screen flex items-center justify-center p-6 bg-[radial-gradient(ellipse_at_top,_rgba(212,175,55,0.22),_#0b0c14_70%)]">
+          <div class="luxury-card w-full max-w-[360px] rounded-3xl p-6 border-2 border-[#d4af37]/60 text-center space-y-4 shadow-[0_0_40px_rgba(212,175,55,0.25)]">
+            <div class="w-16 h-16 mx-auto rounded-full bg-red-950/80 border-2 border-[#fde68a]/70 flex items-center justify-center text-3xl shadow-lg">📡</div>
+            <h1 class="font-royal text-lg font-extrabold gold-text">INTERNET CONNECTION REQUIRED</h1>
+            <p class="text-xs text-slate-300 leading-relaxed">
+              <strong>LUX VOICE CHAT ROOM</strong> is not supported offline. Please connect to Wi-Fi or mobile data to use voice rooms, live chat, gifts, and games.
+            </p>
+            <button data-action="retry-online" class="w-full py-3 rounded-full gold-btn text-xs font-extrabold shadow-lg">Retry Connection</button>
+          </div>
+        </div>
+      `;
+    }
+
     function render() {
       const prevScrollY = window.scrollY || 0;
       const ae = document.activeElement;
@@ -3233,6 +3261,13 @@
       if (!root) return;
       const hasBottomNav = !!(state.ageVerified21 && state.isLoggedIn && !state.activeGame && !state.activeRoomId && !state.subPage);
       root.className = 'app-shell' + (hasBottomNav ? ' pb-20' : '');
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        root.className = 'app-shell';
+        root.innerHTML = renderOfflineBlockedScreen();
+        bindEvents();
+        safeRefreshIcons();
+        return;
+      }
       if (state.ageBlockedUnder21) {
         root.innerHTML = renderAgeRestrictedScreen() + renderModals();
         bindEvents();
@@ -6871,29 +6906,39 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
     }
 
     // ==================== VOICE ROOM VIEW ====================
-    function renderRoyalThroneSeat(s, totalSeats) {
+    function renderRoyalThroneSeat(s, totalSeats, micTheme) {
       const numStr = String(s.index + 1);
-      const isHost = s.index === 0;
       const isCouple = totalSeats === 2;
       const isMonarch = totalSeats === 1;
-      const isCompact = totalSeats >= 20;
+      const is30 = totalSeats >= 30;
+      const is20 = totalSeats >= 20 && totalSeats < 30;
+      const is15 = totalSeats >= 13 && totalSeats < 20;
 
-      const circleSize = isMonarch ? 'w-24 h-24' : isCouple ? 'w-20 h-20' : totalSeats <= 5 ? 'w-16 h-16' : totalSeats <= 12 ? 'w-14 h-14' : totalSeats <= 15 ? 'w-12 h-12' : isCompact && totalSeats >= 30 ? 'w-10 h-10' : 'w-11 h-11';
+      const circleSize = isMonarch ? 'w-24 h-24' : isCouple ? 'w-20 h-20' : totalSeats <= 5 ? 'w-14 h-14' : is30 ? 'w-10 h-10' : is20 ? 'w-11 h-11' : is15 ? 'w-12 h-12' : 'w-12 h-12';
       const frameId = s.occupiedBy ? (s.occupiedBy.equippedFrame || (s.occupiedBy.id === state.user.id ? state.user.equippedFrame : null)) : null;
 
-      // Exact translucent circular armchair + warm lamp graphic matching provided reference (24667.jpg / 24691.jpg)
+      const themeClasses = {
+        frosted: 'bg-white/15 backdrop-blur-md border border-white/30 shadow-[inset_0_1px_6px_rgba(255,255,255,0.28)]',
+        gold: 'bg-[#2b2009]/55 backdrop-blur-md border border-[#fde68a]/65 shadow-[0_0_10px_rgba(212,175,55,0.3)]',
+        emerald: 'bg-emerald-950/55 backdrop-blur-md border border-emerald-400/55 shadow-[0_0_10px_rgba(16,185,129,0.25)]',
+        purple: 'bg-purple-950/55 backdrop-blur-md border border-purple-400/55 shadow-[0_0_10px_rgba(168,85,247,0.25)]'
+      }[micTheme || 'frosted'] || 'bg-white/15 backdrop-blur-md border border-white/30';
+
       const vacantSofaSvg = `
-        <svg viewBox="0 0 64 64" class="w-3/5 h-3/5 pointer-events-none drop-shadow">
-          <!-- Warm Side Lamp -->
-          <path d="M40 12 L48 12 L50 20 L38 20 Z" fill="#fde68a" opacity="0.9"/>
-          <line x1="44" y1="20" x2="44" y2="34" stroke="#cbd5e1" stroke-width="2" stroke-linecap="round"/>
-          <!-- Plush Armchair / Sofa -->
-          <rect x="14" y="24" width="28" height="14" rx="5" fill="#94a3b8" opacity="0.55"/>
-          <rect x="10" y="32" width="7" height="14" rx="3.5" fill="#cbd5e1" opacity="0.72"/>
-          <rect x="39" y="32" width="7" height="14" rx="3.5" fill="#cbd5e1" opacity="0.72"/>
-          <rect x="15" y="36" width="26" height="10" rx="3" fill="#e2e8f0" opacity="0.78"/>
-          <line x1="17" y1="46" x2="15" y2="51" stroke="#cbd5e1" stroke-width="2.5" stroke-linecap="round" opacity="0.7"/>
-          <line x1="39" y1="46" x2="41" y2="51" stroke="#cbd5e1" stroke-width="2.5" stroke-linecap="round" opacity="0.7"/>
+        <svg viewBox="0 0 64 64" class="w-[58%] h-[58%] pointer-events-none drop-shadow">
+          <path d="M16 20 C16 14, 48 14, 48 20 L48 31 L16 31 Z" fill="#ffffff" opacity="0.88"/>
+          <rect x="10" y="26" width="8" height="17" rx="4" fill="#ffffff" opacity="0.95"/>
+          <rect x="46" y="26" width="8" height="17" rx="4" fill="#ffffff" opacity="0.95"/>
+          <rect x="16" y="32" width="32" height="11" rx="3" fill="#ffffff" opacity="0.95"/>
+          <rect x="17" y="43" width="4" height="5" rx="1.5" fill="#ffffff" opacity="0.85"/>
+          <rect x="43" y="43" width="4" height="5" rx="1.5" fill="#ffffff" opacity="0.85"/>
+        </svg>
+      `;
+
+      const lockSvg = `
+        <svg viewBox="0 0 24 24" class="w-[46%] h-[46%] pointer-events-none text-white/85" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="5" y="11" width="14" height="10" rx="2" fill="currentColor" fill-opacity="0.22"/>
+          <path d="M8 11V7a4 4 0 0 1 8 0v4"/>
         </svg>
       `;
 
@@ -6908,30 +6953,22 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
             ${s.occupiedBy ? `
               <div class="relative w-full h-full flex items-center justify-center">
                 ${!s.muted ? `<span class="seat-3d-wave absolute inset-0 rounded-full border-2 border-[#fde68a]/80 pointer-events-none"></span>` : ''}
-                ${renderFramedAvatar(s.occupiedBy.avatar, frameId, circleSize, 'p-[14%]')}
+                ${renderFramedAvatar(s.occupiedBy.avatar, frameId, circleSize, 'p-[12%]')}
                 <span class="absolute bottom-0 right-0 w-4 h-4 rounded-full ${s.muted ? 'bg-slate-700' : 'bg-sky-500'} border border-white text-[8px] flex items-center justify-center text-white shadow z-20">${s.muted ? '🔇' : '🎙️'}</span>
               </div>
             ` : `
-              <div class="w-full h-full rounded-full bg-black/35 backdrop-blur-sm border border-white/25 flex items-center justify-center shadow-inner group-hover:border-[#fde68a]/70 transition">
-                ${s.locked ? '<span class="text-lg opacity-85">🔒</span>' : vacantSofaSvg}
+              <div class="w-full h-full rounded-full ${themeClasses} flex items-center justify-center group-hover:border-[#fde68a]/80 transition">
+                ${s.locked ? lockSvg : vacantSofaSvg}
               </div>
             `}
           </button>
           ${s.occupiedBy ? `
-            <button data-action="view-seat-profile" data-seat-idx="${s.index}" data-id="${s.occupiedBy.id}" data-name="${s.occupiedBy.name}" data-avatar="${s.occupiedBy.avatar}" class="text-[10px] mt-1 truncate max-w-[74px] text-[#fde68a] font-bold leading-tight drop-shadow">${s.occupiedBy.name}</button>
-            ${(() => {
-              const occAcc = s.occupiedBy.id === state.user.id ? state.user : ((state.accounts || []).find(a => a.id === s.occupiedBy.id) || s.occupiedBy);
-              const wLv = getWealthLevelInfo(getWealthExp(occAcc)).level;
-              const cLv = getCharmLevelInfo(Math.max(occAcc.charm || 0, s.charm || 0)).level;
-              return `
-                <div class="mt-0.5 flex items-center gap-1">
-                  <span class="px-1 py-0.2 rounded-full bg-emerald-950/90 border border-emerald-400/60 text-[7px] font-extrabold text-emerald-200 shadow">⭐${wLv}</span>
-                  <span class="px-1 py-0.2 rounded-full bg-rose-950/90 border border-pink-400/60 text-[7px] font-extrabold text-pink-200 shadow">💖${cLv}</span>
-                </div>
-              `;
-            })()}
+            <button data-action="view-seat-profile" data-seat-idx="${s.index}" data-id="${s.occupiedBy.id}" data-name="${s.occupiedBy.name}" data-avatar="${s.occupiedBy.avatar}" class="text-[9px] mt-0.5 truncate max-w-[58px] text-[#fde68a] font-bold leading-tight drop-shadow">${s.occupiedBy.name}</button>
+            ${(s.coins > 0 || s.charm > 0) ? `
+              <span class="px-1.5 py-0.2 rounded-full bg-black/65 border border-[#d4af37]/50 text-[7px] font-extrabold text-[#fde68a] mt-0.5">🪙 ${formatCoins(s.coins || s.charm)}</span>
+            ` : ''}
           ` : `
-            <span class="text-[10px] mt-1 text-white/75 font-semibold leading-tight">${numStr}</span>
+            <span class="text-[9px] mt-0.5 text-white/90 font-semibold drop-shadow">${numStr}</span>
           `}
         </div>
       `;
@@ -7011,14 +7048,14 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
             <div class="grid ${
               room.seats.length === 1 ? 'grid-cols-1 place-items-center' :
               room.seats.length === 2 ? 'grid-cols-2 gap-3 place-items-center' :
-              room.seats.length === 5 ? 'grid-cols-2 gap-2 place-items-center' :
+              room.seats.length === 5 ? 'grid-cols-5 gap-2 place-items-center' :
               room.seats.length === 10 ? 'grid-cols-5 gap-2 place-items-center' :
-              room.seats.length === 15 ? 'grid-cols-3 gap-2 place-items-center' :
-              room.seats.length === 20 ? 'grid-cols-4 gap-1.5 place-items-center' :
-              room.seats.length >= 30 ? 'grid-cols-5 gap-1 place-items-center' :
+              room.seats.length === 15 ? 'grid-cols-5 gap-1.5 place-items-center' :
+              room.seats.length === 20 ? 'grid-cols-5 gap-1.5 place-items-center' :
+              room.seats.length >= 30 ? 'grid-cols-6 gap-1 place-items-center' :
               'grid-cols-4 gap-2 place-items-center'
             }">
-              ${room.seats.map(s => renderRoyalThroneSeat(s, room.seats.length)).join('')}
+              ${room.seats.map(s => renderRoyalThroneSeat(s, room.seats.length, room.micTheme || 'frosted')).join('')}
             </div>
           </section>
 
@@ -7084,7 +7121,7 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
             <button data-action="quick-room-hi" class="w-9 h-9 rounded-full bg-gradient-to-b from-[#2b220d] to-[#120e05] border-2 border-[#d4af37]/85 flex items-center justify-center text-base shrink-0 shadow" title="Quick Hi">😊</button>
             <button data-action="toggle-room-mute" class="w-9 h-9 rounded-full ${state.roomMuted ? 'bg-red-900/85' : 'bg-gradient-to-b from-[#2b220d] to-[#120e05]'} border-2 border-[#d4af37]/85 flex items-center justify-center text-base shrink-0 shadow" title="Toggle Sound">${state.roomMuted ? '🔇' : '🔊'}</button>
             <button data-action="focus-room-chat" class="w-9 h-9 rounded-full bg-gradient-to-b from-[#2b220d] to-[#120e05] border-2 border-[#d4af37]/85 flex items-center justify-center text-base shrink-0 shadow" title="Chat">💬</button>
-            ${isRoomOwner(room) ? `<button data-action="click-room-cover" class="w-9 h-9 rounded-full bg-gradient-to-b from-[#2b220d] to-[#120e05] border-2 border-[#d4af37]/85 flex items-center justify-center text-base shrink-0 shadow" title="Room Settings">⊞</button>` : ''}
+            <button data-action="open-room-tools" class="w-9 h-9 rounded-full bg-gradient-to-b from-[#2b220d] to-[#120e05] border-2 border-[#d4af37]/85 flex items-center justify-center text-base text-[#fde68a] shrink-0 shadow" title="Room Tools & Settings">⊞</button>
           </footer>
         </div>
       `;
@@ -8031,13 +8068,19 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
 
       if (state.showCharmCalcModal && state.activeRoomId) {
         const rm = state.rooms.find(r => r.id === state.activeRoomId);
-        const totalRoomCharm = (rm?.seats || []).reduce((acc, s) => acc + (s.charm || 0), 0);
+        const seats = rm?.seats || [];
+        const occupiedSeats = seats.filter(s => s.occupiedBy);
+        const totalRoomCharm = seats.reduce((acc, s) => acc + (s.charm || 0), 0);
         const selGift = GIFTS.find(g => g.id === state.calcGiftId);
         const qty = Math.max(1, Number(state.calcQty) || 1);
         const unitCoins = selGift ? selGift.price : Math.max(100, Number(state.calcCustomCoins) || 0);
         const isLucky = Boolean(selGift?.lucky);
-        const totalCost = unitCoins * qty;
+        const targetMode = state.calcTargetSeat || '0';
+        const targetCount = targetMode === 'all_occ' ? Math.max(1, occupiedSeats.length) : targetMode === 'all_seats' ? seats.length : 1;
+        const perSeatCost = unitCoins * qty;
+        const totalCost = perSeatCost * targetCount;
         const ratio = isLucky ? 0.10 : 1.00;
+        const perSeatCharm = Math.round(perSeatCost * ratio);
         const charmAdded = Math.round(totalCost * ratio);
         const isAgencyHost = state.user.role === 'Host' && state.user.agencyId;
         const agencyCut18 = isAgencyHost ? Math.round(charmAdded * 0.18) : 0;
@@ -8049,16 +8092,25 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
 
         html += `
           <div class="fixed inset-0 z-50 bg-black/85 flex items-end sm:items-center justify-center p-4">
-            <div class="luxury-card w-full max-w-[400px] rounded-3xl p-5 border-2 border-pink-400/70 space-y-3.5 max-h-[88vh] overflow-y-auto">
+            <div class="luxury-card w-full max-w-[410px] rounded-3xl p-5 border-2 border-pink-400/70 space-y-3.5 max-h-[88vh] overflow-y-auto">
               <div class="flex items-center justify-between">
                 <div>
-                  <h3 class="font-royal text-base font-extrabold text-[#fde68a]">💖 Real-Time Charm & Gift Calculator</h3>
-                  <p class="text-[10px] text-pink-200">Live Room Charm: <strong>${totalRoomCharm.toLocaleString()}</strong> • Your Charm: <strong>${(state.user.charm || 0).toLocaleString()}</strong></p>
+                  <h3 class="font-royal text-base font-extrabold text-[#fde68a]">💖 Seat Gift & Charm Calculator</h3>
+                  <p class="text-[10px] text-pink-200">Live Room Charm: <strong>${totalRoomCharm.toLocaleString()}</strong> • Seats: <strong>${seats.length}</strong></p>
                 </div>
                 <button data-action="close-modals" class="w-8 h-8 rounded-full bg-white/10 text-white text-xs">✕</button>
               </div>
 
               <div class="space-y-2.5">
+                <div>
+                  <label class="text-[10px] font-bold text-slate-300">Target Seat(s) in Room</label>
+                  <select id="calc-seat-select" class="w-full mt-1 px-3 py-2 rounded-xl bg-black/65 border border-[#d4af37]/45 text-xs text-white">
+                    <option value="all_occ" ${targetMode === 'all_occ' ? 'selected' : ''}>👥 All Occupied Seats (${occupiedSeats.length || 1} Seat${occupiedSeats.length === 1 ? '' : 's'})</option>
+                    <option value="all_seats" ${targetMode === 'all_seats' ? 'selected' : ''}>🪑 All Room Seats (${seats.length} Seats)</option>
+                    ${seats.map(s => `<option value="${s.index}" ${String(targetMode) === String(s.index) ? 'selected' : ''}>Seat #${s.index + 1}${s.occupiedBy ? ` • ${s.occupiedBy.name}` : ' (Vacant)'} — 🪙 ${formatCoins(s.coins || 0)}</option>`).join('')}
+                  </select>
+                </div>
+
                 <div>
                   <label class="text-[10px] font-bold text-slate-300">Select Gift / Custom Amount</label>
                   <select id="calc-gift-select" class="w-full mt-1 px-3 py-2 rounded-xl bg-black/65 border border-[#d4af37]/45 text-xs text-white">
@@ -8075,7 +8127,7 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
                 ` : ''}
 
                 <div>
-                  <label class="text-[10px] font-bold text-slate-300">Quantity / Multiplier</label>
+                  <label class="text-[10px] font-bold text-slate-300">Quantity / Multiplier per Seat</label>
                   <div class="flex items-center gap-1.5 mt-1">
                     ${[1, 7, 10, 30, 99].map(q => `
                       <button type="button" data-action="calc-set-qty" data-val="${q}" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold ${qty === q ? 'gold-btn' : 'bg-white/10 text-slate-300'}">x${q}</button>
@@ -8087,11 +8139,19 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
 
               <div class="rounded-2xl bg-gradient-to-br from-[#2b1022]/85 via-[#131624] to-[#1e1506] border border-pink-400/50 p-3.5 space-y-2">
                 <div class="flex items-center justify-between text-xs">
+                  <span class="text-slate-300">Target Multiplier</span>
+                  <span class="font-bold text-white">${targetCount} Seat${targetCount > 1 ? 's' : ''} × x${qty}</span>
+                </div>
+                <div class="flex items-center justify-between text-xs">
+                  <span class="text-slate-300">Per-Seat Gift / Charm</span>
+                  <span class="font-bold text-[#fde68a]">🪙 ${perSeatCost.toLocaleString()} (+💖 ${perSeatCharm.toLocaleString()})</span>
+                </div>
+                <div class="flex items-center justify-between text-xs">
                   <span class="text-slate-300">Total Gift Cost</span>
                   <span class="font-extrabold text-[#fde68a]">🪙 ${totalCost.toLocaleString()}</span>
                 </div>
                 <div class="flex items-center justify-between text-xs">
-                  <span class="text-pink-200 font-bold">💖 Real-Time Charm Added</span>
+                  <span class="text-pink-200 font-bold">💖 Total Seat Charm Added</span>
                   <span class="font-extrabold text-pink-300">+${charmAdded.toLocaleString()}</span>
                 </div>
                 <div class="flex items-center justify-between text-xs">
@@ -8118,9 +8178,201 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
                 </div>
               </div>
 
+              <div class="rounded-2xl bg-black/50 border border-white/10 p-3 space-y-1.5">
+                <p class="text-[10px] font-bold uppercase tracking-wider text-[#fde68a]">Seat Gift Totals (${seats.length} Seats)</p>
+                <div class="max-h-28 overflow-y-auto no-scrollbar space-y-1">
+                  ${seats.filter(s => s.occupiedBy || s.coins > 0 || s.charm > 0).length === 0 ? `
+                    <p class="text-[10px] text-slate-400">No gifts sent to seats yet.</p>
+                  ` : seats.filter(s => s.occupiedBy || s.coins > 0 || s.charm > 0).map(s => `
+                    <div class="flex items-center justify-between text-[11px] px-2 py-1 rounded-lg bg-white/5">
+                      <span class="text-white truncate">Seat #${s.index + 1} ${s.occupiedBy ? `• ${s.occupiedBy.name}` : ''}</span>
+                      <span class="text-[#fde68a] font-bold shrink-0">🪙 ${formatCoins(s.coins || 0)} • 💖 ${formatCoins(s.charm || 0)}</span>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+
               ${selGift ? `
-                <button data-action="send-calc-gift" class="w-full py-2.5 rounded-xl gold-btn text-xs font-extrabold">🎁 Send ${selGift.icon} ${selGift.name} x${qty} Now</button>
+                <button data-action="send-calc-gift" class="w-full py-2.5 rounded-xl gold-btn text-xs font-extrabold">🎁 Send ${selGift.icon} ${selGift.name} x${qty} (${targetCount} Seat${targetCount > 1 ? 's' : ''})</button>
               ` : ''}
+            </div>
+          </div>
+        `;
+      }
+
+      if (state.showRoomToolsModal && state.activeRoomId) {
+        const rm = state.rooms.find(r => r.id === state.activeRoomId);
+        if (rm) {
+          const basicTools = [
+            { action: 'toggle-room-lock', icon: rm.locked ? '🔓' : '🔒', label: rm.locked ? 'Unlock' : 'Lock off' },
+            { action: 'open-room-settings-full', icon: '⚙️', label: 'Room set' },
+            { action: 'open-room-quick-edit', icon: '📝', label: 'Room Edit' },
+            { action: 'clear-room-charm', icon: '🎁', label: 'Clear charm' },
+            { action: 'clear-room-chat', icon: '🧹', label: 'Clear chat' },
+            { action: 'open-change-mic-modal', icon: '🎙️', label: 'Change mic' },
+            { action: 'cycle-mic-theme', icon: '🪑', label: 'Mic Theme' },
+            { action: 'open-dress-from-room', icon: '👕', label: 'Dress' },
+            { action: 'open-voice-users-modal', icon: '🗣️', label: 'Voice User' },
+            { action: 'open-kick-record-modal', icon: '👟', label: 'Kick out record' },
+            { action: 'toggle-ai-noise', icon: '🎛️', label: rm.aiNoiseReduction === false ? 'Noise Off' : 'AI Noise' },
+            { action: 'toggle-room-effects', icon: '🪄', label: rm.effectsEnabled === false ? 'Effects Off' : 'Effect Switch' }
+          ];
+          const otherTools = [
+            { action: 'open-room-yt', icon: '▶️', label: 'YouTube', color: 'text-red-400 border-red-500/50 bg-red-950/40' },
+            { action: 'toggle-room-pk', icon: '⚔️', label: 'Room PK', color: 'text-lime-300 border-lime-400/40 bg-lime-950/30' },
+            { action: 'open-room-broadcast', icon: '📢', label: 'Broadcast', color: 'text-lime-300 border-lime-400/40 bg-lime-950/30' }
+          ];
+          html += `
+            <div class="fixed inset-0 z-50 bg-black/75 flex items-end justify-center">
+              <div class="w-full max-w-[430px] rounded-t-3xl bg-[#181a20] border-t-2 border-[#d4af37]/50 p-5 pb-7 space-y-5 shadow-2xl">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-sm font-extrabold text-white">Basic Tools</h3>
+                  <button data-action="close-modals" class="w-7 h-7 rounded-full bg-white/10 text-slate-300 text-xs">✕</button>
+                </div>
+                <div class="grid grid-cols-4 gap-y-4 gap-x-2 text-center">
+                  ${basicTools.map(t => `
+                    <button data-action="${t.action}" class="flex flex-col items-center gap-1.5 group">
+                      <div class="w-11 h-11 rounded-2xl bg-white/5 border border-lime-400/35 group-hover:border-[#fde68a] flex items-center justify-center text-xl shadow">${t.icon}</div>
+                      <span class="text-[10px] text-slate-200 leading-tight">${t.label}</span>
+                    </button>
+                  `).join('')}
+                </div>
+                <div class="space-y-3 pt-1 border-t border-white/10">
+                  <h4 class="text-sm font-extrabold text-white">Other Tools</h4>
+                  <div class="grid grid-cols-4 gap-2 text-center">
+                    ${otherTools.map(t => `
+                      <button data-action="${t.action}" class="flex flex-col items-center gap-1.5 group">
+                        <div class="w-11 h-11 rounded-2xl border ${t.color} group-hover:border-[#fde68a] flex items-center justify-center text-xl shadow">${t.icon}</div>
+                        <span class="text-[10px] text-slate-200 leading-tight">${t.label}</span>
+                      </button>
+                    `).join('')}
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+      }
+
+      if (state.showChangeMicModal && state.activeRoomId) {
+        const rm = state.rooms.find(r => r.id === state.activeRoomId);
+        const curLen = (rm?.seats || []).length;
+        html += `
+          <div class="fixed inset-0 z-50 bg-black/80 flex items-end sm:items-center justify-center p-4">
+            <div class="luxury-card w-full max-w-[380px] rounded-3xl p-5 border-2 border-[#d4af37]/60 space-y-4">
+              <div class="flex items-center justify-between">
+                <h3 class="font-royal text-base font-bold text-[#fde68a]">🎙️ Change Mic Seats</h3>
+                <button data-action="close-modals" class="w-7 h-7 rounded-full bg-white/10 text-white text-xs">✕</button>
+              </div>
+              <div class="grid grid-cols-2 gap-2.5">
+                ${[
+                  { n: 10, desc: '5 × 2 Layout' },
+                  { n: 15, desc: '5 × 3 Layout' },
+                  { n: 20, desc: '5 × 4 Layout' },
+                  { n: 30, desc: '6 × 5 Layout' },
+                  { n: 8,  desc: '4 × 2 Layout' },
+                  { n: 12, desc: '4 × 3 Layout' }
+                ].map(opt => `
+                  <button data-action="apply-change-mic" data-count="${opt.n}" class="p-3 rounded-2xl border text-left transition ${curLen === opt.n ? 'gold-btn border-[#fff3c4]' : 'bg-black/50 border-white/15 text-white hover:border-[#d4af37]'}">
+                    <p class="text-sm font-extrabold">${opt.n} Seats</p>
+                    <p class="text-[10px] opacity-80">${opt.desc}</p>
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      if (state.showRoomQuickEditModal && state.activeRoomId) {
+        const rm = state.rooms.find(r => r.id === state.activeRoomId);
+        html += `
+          <div class="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
+            <div class="luxury-card w-full max-w-[360px] rounded-3xl p-5 border-2 border-[#d4af37]/60 space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="font-royal text-base font-bold text-[#fde68a]">📝 Room Edit</h3>
+                <button data-action="close-modals" class="w-7 h-7 rounded-full bg-white/10 text-white text-xs">✕</button>
+              </div>
+              <form id="room-quick-edit-form" class="space-y-3">
+                <div>
+                  <label class="text-[10px] text-slate-300">Room Title</label>
+                  <input id="rqe-title" type="text" value="${rm?.title || ''}" class="w-full mt-1 px-3 py-2 rounded-xl bg-black/60 border border-[#d4af37]/40 text-xs text-white" required />
+                </div>
+                <div>
+                  <label class="text-[10px] text-slate-300">Welcome Notice</label>
+                  <input id="rqe-sub" type="text" value="${rm?.subtitle || ''}" class="w-full mt-1 px-3 py-2 rounded-xl bg-black/60 border border-[#d4af37]/40 text-xs text-white" />
+                </div>
+                <button type="submit" class="w-full py-2.5 rounded-xl gold-btn text-xs font-extrabold">Save Changes</button>
+              </form>
+            </div>
+          </div>
+        `;
+      }
+
+      if (state.showVoiceUsersModal && state.activeRoomId) {
+        const rm = state.rooms.find(r => r.id === state.activeRoomId);
+        const seated = (rm?.seats || []).filter(s => s.occupiedBy);
+        html += `
+          <div class="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
+            <div class="luxury-card w-full max-w-[360px] rounded-3xl p-5 border-2 border-[#d4af37]/60 space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="font-royal text-base font-bold text-[#fde68a]">🗣️ Voice Users (${seated.length})</h3>
+                <button data-action="close-modals" class="w-7 h-7 rounded-full bg-white/10 text-white text-xs">✕</button>
+              </div>
+              <div class="space-y-2 max-h-64 overflow-y-auto">
+                ${seated.length === 0 ? '<p class="text-xs text-slate-400 text-center py-4">No users currently seated.</p>' : seated.map(s => `
+                  <div class="flex items-center justify-between p-2.5 rounded-xl bg-black/50 border border-white/10">
+                    <div class="flex items-center gap-2 min-w-0">
+                      <img src="${s.occupiedBy.avatar}" class="w-8 h-8 rounded-full object-cover" />
+                      <div class="min-w-0">
+                        <p class="text-xs font-bold text-white truncate">${s.occupiedBy.name}</p>
+                        <p class="text-[10px] text-slate-400">Seat #${s.index + 1}</p>
+                      </div>
+                    </div>
+                    <button data-action="seat-menu-mute" data-idx="${s.index}" class="px-2.5 py-1 rounded-lg bg-white/10 text-[10px] font-bold text-[#fde68a]">${s.muted ? 'Unmute' : 'Mute'}</button>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      if (state.showKickRecordModal && state.activeRoomId) {
+        const rm = state.rooms.find(r => r.id === state.activeRoomId);
+        const banned = rm?.bannedUsers || [];
+        html += `
+          <div class="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
+            <div class="luxury-card w-full max-w-[360px] rounded-3xl p-5 border-2 border-[#d4af37]/60 space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="font-royal text-base font-bold text-[#fde68a]">👟 Kick Out Record (${banned.length})</h3>
+                <button data-action="close-modals" class="w-7 h-7 rounded-full bg-white/10 text-white text-xs">✕</button>
+              </div>
+              <div class="space-y-2 max-h-64 overflow-y-auto">
+                ${banned.length === 0 ? '<p class="text-xs text-slate-400 text-center py-4">No kicked or banned users.</p>' : banned.map(u => `
+                  <div class="flex items-center justify-between p-2.5 rounded-xl bg-black/50 border border-white/10">
+                    <span class="text-xs font-bold text-white">${u.name || u.id}</span>
+                    <button data-action="unban-room-user" data-id="${u.id}" class="px-2.5 py-1 rounded-lg bg-emerald-900/70 text-[10px] font-bold text-emerald-200">Restore</button>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      if (state.showRoomBroadcastModal && state.activeRoomId) {
+        html += `
+          <div class="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
+            <div class="luxury-card w-full max-w-[360px] rounded-3xl p-5 border-2 border-[#d4af37]/60 space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="font-royal text-base font-bold text-[#fde68a]">📢 Room Broadcast</h3>
+                <button data-action="close-modals" class="w-7 h-7 rounded-full bg-white/10 text-white text-xs">✕</button>
+              </div>
+              <form id="room-broadcast-form" class="space-y-3">
+                <input id="rb-text" type="text" placeholder="Enter announcement for all listeners..." class="w-full px-3 py-2 rounded-xl bg-black/60 border border-[#d4af37]/40 text-xs text-white" required />
+                <button type="submit" class="w-full py-2.5 rounded-xl gold-btn text-xs font-extrabold">Send Broadcast</button>
+              </form>
             </div>
           </div>
         `;
@@ -8232,7 +8484,7 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
             state.activeGame = null; state.hoAuto = false; state.jhAuto = false;
             state.hoSpinning = false; state.jhSpinning = false;
             render();
-          } else if (state.showEditProfile || state.showLogoutConfirm || state.showCreateRoom || state.showCreateMoment || state.showExitDialog || state.showRuleModal || state.showRoomGamesModal || state.showInstallModal || state.showRoomRewardsModal || state.gpayModalPkg || state.mayaModalPkg || state.activeSeatMenuIdx !== null || state.showCharmCalcModal || state.showRocketModal || state.showRedPocketModal || state.showInboxRedPocketModal || state.showLiveSyncModal || state.showAiSupportModal || state.showRevenueCatModal || state.showInviteModal || state.showPrivacyModal || state.showRoomYtModal || state.activeThirdPartyGame || state.showJackpotHeroModal || state.showHuntOceanModal || state.showGiftDrawer) {
+          } else if (state.showEditProfile || state.showLogoutConfirm || state.showCreateRoom || state.showCreateMoment || state.showExitDialog || state.showRuleModal || state.showRoomGamesModal || state.showInstallModal || state.showRoomRewardsModal || state.gpayModalPkg || state.mayaModalPkg || state.activeSeatMenuIdx !== null || state.showCharmCalcModal || state.showRoomToolsModal || state.showChangeMicModal || state.showRoomQuickEditModal || state.showVoiceUsersModal || state.showKickRecordModal || state.showRoomBroadcastModal || state.showRocketModal || state.showRedPocketModal || state.showInboxRedPocketModal || state.showLiveSyncModal || state.showAiSupportModal || state.showRevenueCatModal || state.showInviteModal || state.showPrivacyModal || state.showRoomYtModal || state.activeThirdPartyGame || state.showJackpotHeroModal || state.showHuntOceanModal || state.showGiftDrawer) {
             state.showGiftDrawer = false;
             closeAllModals();
             render();
@@ -9106,6 +9358,7 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
             state.showAiSupportModal = false;
             state.gpayModalPkg = null;
             state.mayaModalPkg = null; launchPinataWins(); }
+          else if (action === 'retry-online') { if (navigator.onLine !== false) { render(); } else { showToast('Still offline. Please check your internet connection.', 'error'); } }
           else if (action === 'close-modals') {
             closeAllModals();
             render();
@@ -9259,10 +9512,115 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
             render();
           }
           else if (action === 'send-calc-gift') {
+            const rm = state.rooms.find(r => r.id === state.activeRoomId);
             const gid = state.calcGiftId === 'custom' ? 'carpet' : state.calcGiftId;
             state.giftMultiplier = Math.max(1, Number(state.calcQty) || 1);
+            const mode = state.calcTargetSeat || '0';
             state.showCharmCalcModal = false;
-            sendRoomGift(gid);
+            if (rm && (mode === 'all_occ' || mode === 'all_seats')) {
+              const targets = mode === 'all_occ' ? rm.seats.filter(s => s.occupiedBy) : rm.seats;
+              const list = targets.length ? targets : [rm.seats[0]];
+              list.forEach(s => { state.selectedGiftSeatIdx = s.index; sendRoomGift(gid); });
+              state.selectedGiftSeatIdx = 0;
+            } else {
+              state.selectedGiftSeatIdx = Math.max(0, Number(mode) || 0);
+              sendRoomGift(gid);
+            }
+          }
+          else if (action === 'open-room-tools') { state.showRoomToolsModal = true; render(); }
+          else if (action === 'open-change-mic-modal') { state.showRoomToolsModal = false; state.showChangeMicModal = true; render(); }
+          else if (action === 'open-room-quick-edit') { state.showRoomToolsModal = false; state.showRoomQuickEditModal = true; render(); }
+          else if (action === 'open-voice-users-modal') { state.showRoomToolsModal = false; state.showVoiceUsersModal = true; render(); }
+          else if (action === 'open-kick-record-modal') { state.showRoomToolsModal = false; state.showKickRecordModal = true; render(); }
+          else if (action === 'open-room-broadcast') { state.showRoomToolsModal = false; state.showRoomBroadcastModal = true; render(); }
+          else if (action === 'open-room-settings-full') {
+            const rm = state.rooms.find(r => r.id === state.activeRoomId);
+            state.showRoomToolsModal = false;
+            if (rm) { state.settingsReturnRoomId = rm.id; state.activeRoomId = null; state.subPage = 'room_settings'; render(); }
+          }
+          else if (action === 'open-dress-from-room') {
+            state.showRoomToolsModal = false;
+            state.settingsReturnRoomId = state.activeRoomId;
+            state.activeRoomId = null;
+            state.subPage = 'frames';
+            render();
+          }
+          else if (action === 'toggle-room-lock') {
+            const rm = state.rooms.find(r => r.id === state.activeRoomId);
+            if (rm) {
+              rm.locked = !rm.locked;
+              rm.seats.forEach((s, i) => { if (i > 0 && !s.occupiedBy) s.locked = rm.locked && i < 2; });
+              pushRoomMessage(rm, { type: 'notice', text: `${state.user.name} ${rm.locked ? 'locked' : 'unlocked'} room seats.` });
+              saveState(); render();
+              showToast(rm.locked ? '🔒 Room seats locked' : '🔓 Room seats unlocked');
+            }
+          }
+          else if (action === 'clear-room-charm') {
+            const rm = state.rooms.find(r => r.id === state.activeRoomId);
+            if (rm) {
+              rm.seats.forEach(s => { s.coins = 0; s.charm = 0; });
+              pushRoomMessage(rm, { type: 'notice', text: `${state.user.name} cleared seat charm counters.` });
+              state.showRoomToolsModal = false;
+              saveState(); render();
+              showToast('Seat charm cleared');
+            }
+          }
+          else if (action === 'clear-room-chat') {
+            const rm = state.rooms.find(r => r.id === state.activeRoomId);
+            if (rm) {
+              rm.messages = [{ type: 'notice', text: 'Welcome to ' + rm.title }];
+              state.showRoomToolsModal = false;
+              saveState(); render();
+              showToast('Room chat cleared');
+            }
+          }
+          else if (action === 'cycle-mic-theme') {
+            const rm = state.rooms.find(r => r.id === state.activeRoomId);
+            if (rm) {
+              const themes = ['frosted', 'gold', 'emerald', 'purple'];
+              const next = themes[(themes.indexOf(rm.micTheme || 'frosted') + 1) % themes.length];
+              rm.micTheme = next;
+              saveState(); render();
+              showToast(`Mic Theme: ${next.toUpperCase()}`);
+            }
+          }
+          else if (action === 'toggle-ai-noise') {
+            const rm = state.rooms.find(r => r.id === state.activeRoomId);
+            if (rm) {
+              rm.aiNoiseReduction = rm.aiNoiseReduction === false ? true : false;
+              saveState(); render();
+              showToast(`AI Noise Reduction ${rm.aiNoiseReduction ? 'ON' : 'OFF'}`);
+            }
+          }
+          else if (action === 'toggle-room-effects') {
+            const rm = state.rooms.find(r => r.id === state.activeRoomId);
+            if (rm) {
+              rm.effectsEnabled = rm.effectsEnabled === false ? true : false;
+              saveState(); render();
+              showToast(`Room Effects ${rm.effectsEnabled ? 'ON' : 'OFF'}`);
+            }
+          }
+          else if (action === 'toggle-room-pk') {
+            const rm = state.rooms.find(r => r.id === state.activeRoomId);
+            state.showRoomToolsModal = false;
+            if (rm) {
+              pushRoomMessage(rm, { type: 'notice', text: `⚔️ ${state.user.name} started a Room PK Battle!` });
+              saveState(); render();
+              showToast('⚔️ Room PK Battle Started!');
+            }
+          }
+          else if (action === 'apply-change-mic') {
+            const rm = state.rooms.find(r => r.id === state.activeRoomId);
+            const newCount = Number(el.dataset.count) || 10;
+            if (rm) {
+              const oldCount = rm.seats.length;
+              const nextSeats = Array.from({ length: newCount }, (_, i) => rm.seats[i] ? { ...rm.seats[i], index: i } : { index: i, occupiedBy: null, muted: false, locked: false, coins: 0, charm: 0 });
+              rm.seats = nextSeats;
+              pushRoomMessage(rm, { type: 'notice', text: `${state.user.name} changed ${oldCount} to ${newCount} seats.` });
+              state.showChangeMicModal = false;
+              saveState(); render();
+              showToast(`Changed to ${newCount} seats!`);
+            }
           }
           else if (action === 'room-chat-tab') { state.roomChatTab = el.dataset.val; render(); }
           else if (action === 'quick-room-hi') {
@@ -10326,7 +10684,33 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
         });
       }
 
-            const calcGiftSel = document.getElementById('calc-gift-select');
+            const calcSeatSel = document.getElementById('calc-seat-select');
+      if (calcSeatSel) calcSeatSel.addEventListener('change', (e) => { state.calcTargetSeat = e.target.value; render(); });
+      const rqeForm = document.getElementById('room-quick-edit-form');
+      if (rqeForm) rqeForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const rm = state.rooms.find(r => r.id === state.activeRoomId);
+        if (rm) {
+          rm.title = (document.getElementById('rqe-title')?.value || rm.title).trim();
+          rm.subtitle = (document.getElementById('rqe-sub')?.value || rm.subtitle).trim();
+          state.showRoomQuickEditModal = false;
+          saveState(); render();
+          showToast('Room updated!');
+        }
+      });
+      const rbForm = document.getElementById('room-broadcast-form');
+      if (rbForm) rbForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const txt = (document.getElementById('rb-text')?.value || '').trim();
+        const rm = state.rooms.find(r => r.id === state.activeRoomId);
+        if (rm && txt) {
+          pushRoomMessage(rm, { type: 'notice', text: `📢 BROADCAST: ${txt}` });
+          state.showRoomBroadcastModal = false;
+          saveState(); render();
+          showToast('Broadcast sent!');
+        }
+      });
+      const calcGiftSel = document.getElementById('calc-gift-select');
       if (calcGiftSel) {
         calcGiftSel.addEventListener('change', (e) => {
           state.calcGiftId = e.target.value;
@@ -10982,6 +11366,9 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
         const link = document.getElementById('pwa-manifest');
         if (isHttp) {
           if (link) link.href = './manifest.json';
+          window.addEventListener('offline', () => { render(); });
+          window.addEventListener('online', () => { render(); if (typeof syncFromFirebase === 'function') syncFromFirebase(); });
+          if ('caches' in window) { caches.keys().then(ks => ks.forEach(k => caches.delete(k))).catch(() => {}); }
           if ('serviceWorker' in navigator) {
             navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
           }
