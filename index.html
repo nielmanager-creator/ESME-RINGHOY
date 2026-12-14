@@ -997,6 +997,54 @@
       { code: 'Malaysia', name: 'Malaysia', flag: '🇲🇾', bg: 'from-blue-900/80 to-amber-800/70', landmark: 'Kuala Lumpur' }
     ];
 
+
+    function buildCountryCsRooms() {
+      const codes = {
+        'Philippines': 'PH',
+        'Singapore': 'SG',
+        'United Arab Emirates': 'AE',
+        'Japan': 'JP',
+        'United States': 'US',
+        'Indonesia': 'ID',
+        'Malaysia': 'MY'
+      };
+      return DISCOVER_COUNTRIES.filter(c => c.code !== 'All').map(c => {
+        const shortCode = codes[c.code] || c.name.slice(0, 2).toUpperCase();
+        const csId = `CS-${shortCode}-01`;
+        const agentId = `CS-AGENT-${shortCode}`;
+        const agentName = `${c.name} Human CS`;
+        const agentAvatar = createDefaultAvatarSvg('CS', '#d4af37', '#0a3829');
+        return {
+          id: csId,
+          title: `${c.flag} ${c.name} Customer Service`,
+          subtitle: `Official Real Human Support • ${c.landmark}`,
+          tag: '🎧 Human CS',
+          isCustomerService: true,
+          flag: c.flag,
+          country: c.code,
+          listeners: 1,
+          cover: ASSETS.roomEmerald,
+          category: 'Hot',
+          isMine: false,
+          ownerId: agentId,
+          hostName: agentName,
+          seats: Array.from({ length: 10 }, (_, i) => ({
+            index: i,
+            occupiedBy: i === 0 ? { id: agentId, name: agentName, avatar: agentAvatar } : null,
+            locked: false,
+            muted: false,
+            coins: 0
+          })),
+          messages: [
+            {
+              type: 'notice',
+              text: `🎧 Welcome to ${c.flag} ${c.name} Real Human Customer Service! Hop on an open mic seat or type your concern below for live human assistance.`
+            }
+          ]
+        };
+      });
+    }
+
     const RIDES = [
       { id: 'ride_tiger', name: 'Flame Thunder Tiger', cover: ASSETS.coverRideTiger, video: ASSETS.rideTiger, tag: 'Mythic' },
       { id: 'ride_lion', name: 'Golden Winged Lion', cover: ASSETS.coverRideLion, video: ASSETS.rideLion, tag: 'Imperial' },
@@ -2756,23 +2804,117 @@
     }
 
     function generateAiSupportReply(qRaw) {
-      const q = (qRaw || '').toLowerCase();
-      if (q.includes('agency') || q.includes('host') || q.includes('18%') || q.includes('invite')) {
-        return '🏛️ Agency System: Share your Host Invite Link from Me → Agency 18% Fixed Commission. Any user who clicks your link immediately becomes a Host under your Agency, and 18% of all their gift Target is automatically cut and credited to your Agency Owner Diamonds!';
+      const raw = (qRaw || '').trim();
+      const q = raw.toLowerCase();
+      const u = state.user || {};
+
+      // 1. Live Personalized Account / Balance / ID Queries
+      if (/(my balance|my coins|how many coins|my diamonds|my target|my charm|my id|my role|my vip|who am i|profile)/.test(q)) {
+        const usdWithdraw = ((u.diamonds || 0) / 2000000).toFixed(2);
+        return `👤 Your Account (${u.name || 'Member'} • ID: ${u.id || 'N/A'}):\n• Role: ${u.role || 'Member'} | VIP ${u.vipLevel || 0}\n• Coins: 🪙 ${(u.coins || 0).toLocaleString()}\n• Diamonds: 💎 ${(u.diamonds || 0).toLocaleString()} (≈ $${usdWithdraw} USD)\n• Charm: ${(u.charm || 0).toLocaleString()} | Target: ${(u.target || 0).toLocaleString()}`;
       }
-      if (q.includes('qr') || q.includes('top up') || q.includes('coin') || q.includes('buy') || q.includes('seller')) {
-        return '💳 QR Top-Up: $1.00 = 1,000,000 Coins via InstaPay QR only. Upload your receipt & reference number; Admin/CEO approves it before coins credit. Coin Seller applications require a $300.00 minimum QR top-up.';
+
+      // 2. Live Math & USD <-> Coin / Diamond Converter
+      const mathClean = raw.replace(/[^0-9+\-*/().% ]/g, '').trim();
+      if (/^[0-9(). ]+[+\-*/%][0-9+\-*/(). %]+$/.test(mathClean) && mathClean.length <= 40) {
+        try {
+          const val = Function('"use strict"; return (' + mathClean + ')')();
+          if (typeof val === 'number' && isFinite(val)) {
+            return `🧮 Calculation: ${mathClean} = **${val.toLocaleString()}**`;
+          }
+        } catch (e) {}
       }
-      if (q.includes('withdraw') || q.includes('diamond') || q.includes('cash')) {
-        return '💎 Withdrawals: Minimum withdrawal is $10.00 USD (20,000,000 Diamonds). Open Me → Diamonds & Withdraw to submit your payout request.';
+      const usdMatch = q.match(/\$?\s*(\d+(?:\.\d+)?)\s*(?:usd|dollar|dollars|\$)?\s*(?:to|in|is|=)?\s*(coin|coins|diamond|diamonds)/i)
+        || q.match(/(?:coin|coins|diamond|diamonds).*?\$(\d+(?:\.\d+)?)/i);
+      if (usdMatch) {
+        const amt = parseFloat(usdMatch[1]);
+        if (!isNaN(amt)) {
+          return `💱 Rate Conversion for $${amt.toLocaleString()} USD:\n• Top-Up: 🪙 ${(amt * 1000000).toLocaleString()} Coins ($1 = 1,000,000 Coins)\n• Cashout: 💎 ${(amt * 2000000).toLocaleString()} Diamonds ($10 Min = 20M Diamonds)`;
+        }
       }
-      if (q.includes('red pocket') || q.includes('rocket') || q.includes('gift') || q.includes('rtp')) {
-        return '🧧🚀 Room Features: Send Red Pockets in rooms (floating banner visible across all rooms & countries) or via Inbox. Gifts charge the Room Rocket (Lv.1–5) for bonus coin explosions! Lucky Gifts & Games run at 25% RTP.';
+
+      // 3. Greetings (English, Tagalog, Bisaya)
+      if (/^(hi|hello|hey|good morning|good afternoon|good evening|kumusta|kamusta|musta|maayong|yo|sup)[!?. ]*$/.test(q)) {
+        return `👋 Hello ${u.name || 'there'}! I'm **LUX AI Assistant** — ask me anything about LUX VOICE CHAT ROOM, your account, math/conversions, or any general question!`;
       }
-      if (q.includes('21') || q.includes('pin') || q.includes('safety') || q.includes('account') || q.includes('sync') || q.includes('message')) {
-        return '🛡️ Safety & Sync: LUX VOICE CHAT ROOM is strictly 21+ only and limited to 2 accounts per device/IP with PIN protection. Live multi-user messaging is synced via Firebase Realtime Database.';
+
+      // 4. App Topics
+      if (q.includes('agency') || q.includes('host') || q.includes('18%') || q.includes('invite') || q.includes('bd') || q.includes('manager') || q.includes('ceo') || q.includes('admin')) {
+        return '🏛️ Hierarchy & 18% Agency System: CEO → Country Manager → Admin → BD → Agency → Host. Share your Host Invite Link from Me → Agency 18% Fixed Commission; anyone who joins via your link becomes a Host under your Agency, and 18% of their gift Target is automatically credited to the Agency Owner Diamonds!';
       }
-      return '🤖 LUX AI Support: I can help with QR Top-Ups ($1 = 1M Coins), Agency Host Invite Links (18% automated cut), Diamond Withdrawals ($10 Min), Red Pockets, Rocket Lv.1–5, and 21+ Account Safety. Tap a quick topic or ask your question!';
+      if (q.includes('qr') || q.includes('top up') || q.includes('topup') || q.includes('recharge') || q.includes('coin') || q.includes('buy') || q.includes('seller') || q.includes('instapay')) {
+        return '💳 QR Top-Up ($1.00 = 1,000,000 Coins): Open Me → Recharge, scan the InstaPay QR, and submit your receipt & reference number for Admin/CEO approval. Official Coin Seller applications require a $300.00 minimum QR top-up.';
+      }
+      if (q.includes('withdraw') || q.includes('diamond') || q.includes('cashout') || q.includes('payout')) {
+        return '💎 Withdrawals: Minimum cashout is $10.00 USD (20,000,000 Diamonds). Go to Me → Diamonds & Withdraw to submit your payout request.';
+      }
+      if (q.includes('hunt ocean') || q.includes('jungle hunt') || q.includes('pinata') || q.includes('game') || q.includes('slot') || q.includes('rtp') || q.includes('paytable') || q.includes('win')) {
+        return '🎮 Luxury Games (25% RTP): Play Jungle Hunt (15 paylines), Hunt Ocean (12 paylines), and Piñata Wins from Events or inside any Voice Room (🎮 icon). Hit 3x+ for BIG WIN, 8x+ for MEGA WIN, and 15x+ for SUPER WIN!';
+      }
+      if (q.includes('red pocket') || q.includes('rocket') || q.includes('gift') || q.includes('auto send') || q.includes('luxury')) {
+        return '🧧🚀 Gifts, Red Pockets & Rocket: Send Luxury Animated Gifts (100% Charm/Target) or Lucky Gifts (10% Charm/Target, 25% RTP with continuous ⚡ Auto Send). Gifts charge the Room Rocket (Lv.1–5) for bonus coin explosions, and Red Pockets broadcast a floating banner across all rooms!';
+      }
+      if (q.includes('vip') || q.includes('frame') || q.includes('ride') || q.includes('svip')) {
+        return '👑 VIP, Frames & Rides: Unlock VIP I–XV in Me → VIP, equip animated headwear frames in Me → Frames, and ride mythic entrances (Flame Thunder Tiger, Sun God Chariot, etc.) in Me → Rides.';
+      }
+      if (q.includes('room') || q.includes('seat') || q.includes('mic') || q.includes('youtube') || q.includes('yt') || q.includes('translate') || q.includes('kick') || q.includes('ban')) {
+        return '🎙️ Voice Rooms: Hosts can tap the Room Cover for Room Settings (4/8/10/12 seats, cover upload, mic mode, kick/ban). Rooms also include ▶ YT YouTube player, 🌐 Auto-Translate, and 🏆 10% Weekly Room Reward.';
+      }
+      if (q.includes('21') || q.includes('pin') || q.includes('safety') || q.includes('account') || q.includes('sync') || q.includes('firebase') || q.includes('password') || q.includes('recovery')) {
+        return '🛡️ Safety & Sync: Strictly 21+ only, max 2 accounts per device/IP, protected by 6-digit PIN & Recovery Key (Me → Account Safety). Messages & Red Pockets sync live across devices via Firebase RTDB.';
+      }
+      return null;
+    }
+
+    async function askLuxAiSupport(qRaw) {
+      const q = (qRaw || '').trim();
+      if (!q) return;
+      state.aiSupportMessages.push({ sender: 'user', text: q, time: 'Now' });
+      const localReply = generateAiSupportReply(q);
+      if (localReply) {
+        state.aiSupportMessages.push({ sender: 'ai', text: localReply, time: 'Now' });
+        saveState(); render();
+        return;
+      }
+      // Show live thinking bubble and query free open AI + Wikipedia fallback for ANY general question
+      const pendingIdx = state.aiSupportMessages.length;
+      state.aiSupportMessages.push({ sender: 'ai', text: '🤖 Thinking...', time: 'Now' });
+      render();
+
+      let answer = '';
+      try {
+        const sysPrompt = 'You are LUX AI, the helpful, friendly assistant inside LUX VOICE CHAT ROOM. Answer the user question clearly and concisely in the same language they used.';
+        const url = 'https://text.pollinations.ai/' + encodeURIComponent(q) + '?system=' + encodeURIComponent(sysPrompt);
+        const ctrl = new AbortController();
+        const tid = setTimeout(() => ctrl.abort(), 9000);
+        const res = await fetch(url, { signal: ctrl.signal });
+        clearTimeout(tid);
+        if (res.ok) {
+          const txt = (await res.text()).trim();
+          if (txt && txt.length > 1 && !txt.startsWith('<!DOCTYPE')) answer = txt;
+        }
+      } catch (e) {}
+
+      if (!answer) {
+        try {
+          const topic = q.replace(/^(what is|who is|tell me about|explain|define|ano ang|sino si)\s+/i, '').replace(/[?]+$/, '').trim();
+          if (topic) {
+            const wRes = await fetch('https://en.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(topic));
+            if (wRes.ok) {
+              const wData = await wRes.json();
+              if (wData && wData.extract) answer = '📖 ' + wData.extract;
+            }
+          }
+        } catch (e) {}
+      }
+
+      if (!answer) {
+        answer = `🤖 I received your question: "${q}". While offline or in preview mode, I can answer anything about your account, math/conversions, Voice Rooms, 18% Agency, QR Top-Ups, Withdrawals, Games (Hunt Ocean / Jungle Hunt), and VIP Perks — and when opened online on your live site, I also answer any general question!`;
+      }
+
+      state.aiSupportMessages[pendingIdx] = { sender: 'ai', text: answer, time: 'Now' };
+      saveState();
+      render();
     }
 
     // ==================== RENDER ENGINE ====================
@@ -2783,6 +2925,17 @@
     }
     window.addEventListener('error', (e) => { e.preventDefault(); });
     window.addEventListener('unhandledrejection', (e) => { e.preventDefault(); });
+
+    // Ensure 1 Real Human Customer Service room exists per country
+    (function ensureCountryCsRooms() {
+      const defaults = buildCountryCsRooms();
+      state.rooms = state.rooms || [];
+      defaults.forEach(csRoom => {
+        if (!state.rooms.some(r => r.id === csRoom.id)) {
+          state.rooms.push(csRoom);
+        }
+      });
+    })();
 
     function render() {
       const prevScrollY = window.scrollY || 0;
@@ -7067,7 +7220,7 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
                   <div class="w-9 h-9 rounded-full gold-btn flex items-center justify-center text-lg">🤖</div>
                   <div>
                     <h3 class="font-royal text-sm font-bold text-[#fde68a]">LUX AI Customer Service</h3>
-                    <p class="text-[10px] text-emerald-300">● Online 24/7 • Instant Concierge</p>
+                    <p class="text-[10px] text-emerald-300">● Online 24/7 • Answers Any Question</p>
                   </div>
                 </div>
                 <button data-action="close-modals" class="w-7 h-7 rounded-full bg-white/10 text-white text-xs">✕</button>
@@ -7087,7 +7240,7 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
                 `).join('')}
               </div>
               <form id="ai-support-form" class="pt-2 border-t border-white/10 flex gap-2">
-                <input id="ai-support-input" type="text" placeholder="Ask AI Customer Service..." class="flex-1 px-3 py-2 rounded-xl bg-black/60 border border-[#d4af37]/40 text-xs text-white" required />
+                <input id="ai-support-input" type="text" placeholder="Ask any question (app, math, general)..." class="flex-1 px-3 py-2 rounded-xl bg-black/60 border border-[#d4af37]/40 text-xs text-white" required />
                 <button type="submit" class="px-4 py-2 rounded-xl gold-btn text-xs font-extrabold">Ask</button>
               </form>
             </div>
@@ -7474,9 +7627,7 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
           else if (action === 'open-ai-support') { state.showAiSupportModal = true; render(); }
           else if (action === 'ai-quick-q') {
             const q = el.dataset.q || '';
-            state.aiSupportMessages.push({ sender: 'user', text: q, time: 'Now' });
-            state.aiSupportMessages.push({ sender: 'ai', text: generateAiSupportReply(q), time: 'Now' });
-            saveState(); render();
+            askLuxAiSupport(q);
           }
           else if (action === 'copy-agency-link') {
             copyToClipboard(el.dataset.link, 'Agency Host Invite Link copied!');
@@ -9286,9 +9437,7 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
           const inp = document.getElementById('ai-support-input');
           const q = (inp?.value || '').trim();
           if (!q) return;
-          state.aiSupportMessages.push({ sender: 'user', text: q, time: 'Now' });
-          state.aiSupportMessages.push({ sender: 'ai', text: generateAiSupportReply(q), time: 'Now' });
-          saveState(); render();
+          askLuxAiSupport(q);
         });
       }
 
