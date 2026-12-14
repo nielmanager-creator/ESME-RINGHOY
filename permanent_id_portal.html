@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>LUX VOICE — Permanent User ID Portal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background: radial-gradient(circle at top, #1b1507 0%, #0b0c14 55%, #05060a 100%);
+      color: #f8fafc;
+      min-height: 100vh;
+    }
+    .font-royal { font-family: 'Cinzel', serif; }
+    .gold-text {
+      background: linear-gradient(135deg, #fff3c4 0%, #d4af37 50%, #fde68a 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .gold-btn {
+      background: linear-gradient(135deg, #fde68a 0%, #d4af37 55%, #9a7412 100%);
+      color: #140e02;
+      box-shadow: 0 4px 18px rgba(212, 175, 55, 0.35);
+    }
+    .luxury-card {
+      background: linear-gradient(180deg, rgba(22, 25, 40, 0.92) 0%, rgba(11, 12, 20, 0.96) 100%);
+      border: 1px solid rgba(212, 175, 55, 0.35);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+    }
+  </style>
+</head>
+<body class="px-4 py-6">
+  <div class="max-w-lg mx-auto space-y-5">
+    <header class="text-center space-y-1.5">
+      <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-950/70 border border-emerald-400/50 text-[11px] font-bold text-emerald-300">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        <span id="db-status">Connecting to Firebase Permanent ID Registry...</span>
+      </div>
+      <h1 class="font-royal text-2xl font-extrabold gold-text tracking-wide pt-1">PERMANENT USER ID PORTAL</h1>
+      <p class="text-xs text-slate-300">Official Cloud ID Registry for <strong>LUX VOICE CHAT ROOM</strong> — issue, verify, or reset permanent user IDs across all devices.</p>
+    </header>
+
+    <!-- User Claim / Lookup Permanent ID -->
+    <section class="luxury-card rounded-3xl p-5 space-y-3.5">
+      <h2 class="text-xs font-extrabold text-[#fde68a] uppercase tracking-wider">🆔 Claim or Look Up Permanent User ID</h2>
+      <form id="claim-form" class="space-y-3">
+        <div>
+          <label class="block text-[11px] text-slate-300 mb-1">Account Email</label>
+          <input id="claim-email" type="email" placeholder="you@example.com" class="w-full px-3.5 py-2.5 rounded-xl bg-black/60 border border-[#d4af37]/35 text-xs text-white focus:outline-none focus:border-[#fde68a]" required />
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] text-slate-300 mb-1">Display Name</label>
+            <input id="claim-name" type="text" placeholder="Your Name" class="w-full px-3 py-2.5 rounded-xl bg-black/60 border border-[#d4af37]/35 text-xs text-white focus:outline-none focus:border-[#fde68a]" required />
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-300 mb-1">Country</label>
+            <select id="claim-country" class="w-full px-3 py-2.5 rounded-xl bg-black/60 border border-[#d4af37]/35 text-xs text-white">
+              <option value="🇵🇭|Philippines">🇵🇭 Philippines</option>
+              <option value="🇸🇬|Singapore">🇸🇬 Singapore</option>
+              <option value="🇦🇪|UAE">🇦🇪 UAE</option>
+              <option value="🇺🇸|USA">🇺🇸 USA</option>
+              <option value="🇮🇩|Indonesia">🇮🇩 Indonesia</option>
+              <option value="🇲🇾|Malaysia">🇲🇾 Malaysia</option>
+            </select>
+          </div>
+        </div>
+        <button type="submit" class="w-full py-3 rounded-xl gold-btn text-xs font-extrabold uppercase tracking-wider">Get Permanent User ID</button>
+      </form>
+
+      <div id="claim-result" class="hidden rounded-2xl p-4 bg-emerald-950/50 border border-emerald-400/50 text-center space-y-2">
+        <p class="text-[11px] text-emerald-200 font-semibold">Locked Permanent User ID</p>
+        <p id="result-id" class="font-royal text-2xl font-extrabold text-[#fde68a] tracking-widest"></p>
+        <p id="result-meta" class="text-[11px] text-slate-300"></p>
+        <div class="flex gap-2 justify-center pt-1">
+          <button id="copy-id-btn" type="button" class="px-4 py-1.5 rounded-full gold-btn text-[11px] font-extrabold">Copy ID</button>
+          <a href="https://nielmanager-creator.github.io/ESME-RINGHOY/" target="_blank" rel="noopener noreferrer" class="px-4 py-1.5 rounded-full bg-white/10 border border-[#d4af37]/50 text-[11px] font-bold text-[#fde68a]">Open App</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- CEO Global Reset & Live Registry -->
+    <section class="luxury-card rounded-3xl p-5 space-y-3.5 border-red-400/40">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h2 class="text-xs font-extrabold text-[#fde68a] uppercase tracking-wider">👑 CEO Global ID Reset & Registry</h2>
+          <p class="text-[10px] text-slate-400">Reset all old User IDs in Firebase Cloud and issue fresh permanent LUX- IDs.</p>
+        </div>
+        <button id="refresh-btn" type="button" class="px-3 py-1.5 rounded-full bg-white/10 border border-[#d4af37]/40 text-[10px] font-bold text-[#fde68a]">Refresh</button>
+      </div>
+
+      <div class="flex gap-2">
+        <input id="ceo-email-input" type="email" placeholder="Enter CEO Email to authorize reset" class="flex-1 px-3 py-2 rounded-xl bg-black/60 border border-white/15 text-xs text-white" />
+        <button id="reset-all-btn" type="button" class="px-4 py-2 rounded-xl bg-gradient-to-r from-red-700 to-amber-700 border border-[#fde68a] text-[11px] font-extrabold text-white shrink-0">🔄 Reset All IDs</button>
+      </div>
+
+      <p id="status-msg" class="text-[11px] text-emerald-300 hidden"></p>
+
+      <div class="space-y-2 max-h-72 overflow-y-auto pr-1" id="registry-list">
+        <p class="text-xs text-slate-400 text-center py-4">Loading permanent ID registry...</p>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const CEO_EMAIL = 'nielmanager@gmail.com';
+    const DB_PRIMARY = 'https://luxvoice-77903-default-rtdb.firebaseio.com';
+    const DB_FALLBACK = 'https://luxvoice-77903-default-rtdb.asia-southeast1.firebasedatabase.app';
+    let activeDb = DB_PRIMARY;
+    let registryCache = {};
+    let accountsCache = {};
+
+    function emailToKey(email) {
+      return (email || '').toLowerCase().trim().replace(/[^a-z0-9]/g, '_') || 'guest';
+    }
+
+    function generatePermanentId(email) {
+      const clean = (email || '').toLowerCase().trim();
+      if (clean === CEO_EMAIL) return 'CEO-001';
+      let h = 2166136261;
+      const salted = 'lux_v2_' + clean;
+      for (let i = 0; i < salted.length; i++) {
+        h ^= salted.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return 'LUX-' + (1000000 + ((h >>> 0) % 9000000));
+    }
+
+    async function dbGet(path) {
+      for (const base of [activeDb, DB_PRIMARY, DB_FALLBACK]) {
+        try {
+          const r = await fetch(`${base}/${path}.json`);
+          if (r.ok) {
+            activeDb = base;
+            return await r.json();
+          }
+        } catch (e) {}
+      }
+      return null;
+    }
+
+    async function dbPut(path, data) {
+      const r = await fetch(`${activeDb}/${path}.json`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      });
+      return r.ok;
+    }
+
+    async function dbDelete(path) {
+      await fetch(`${activeDb}/${path}.json`, { method: 'DELETE' }).catch(() => {});
+    }
+
+    function setStatus(txt, isErr = false) {
+      const el = document.getElementById('status-msg');
+      el.textContent = txt;
+      el.className = `text-[11px] font-semibold ${isErr ? 'text-red-300' : 'text-emerald-300'}`;
+      el.classList.remove('hidden');
+    }
+
+    async function loadRegistry() {
+      const [reg, accs] = await Promise.all([dbGet('lux_id_registry'), dbGet('lux_accounts')]);
+      registryCache = (reg && typeof reg === 'object') ? reg : {};
+      accountsCache = (accs && typeof accs === 'object') ? accs : {};
+      document.getElementById('db-status').textContent = `Connected • ${activeDb.replace('https://', '')}`;
+      renderList();
+    }
+
+    function renderList() {
+      const listEl = document.getElementById('registry-list');
+      const entries = Object.values(registryCache);
+      Object.values(accountsCache).forEach(a => {
+        if (a && a.id && !entries.some(e => e && (e.id === a.id || (a.email && e.email === a.email.toLowerCase())))) {
+          entries.push({ id: a.id, email: a.email || '', name: a.name || a.id, country: a.country || 'Global', flag: a.flag || '🌐', permanentId: !!a.permanentId });
+        }
+      });
+      if (!entries.length) {
+        listEl.innerHTML = '<p class="text-xs text-slate-400 text-center py-4">No registered users yet. Claim a Permanent ID above.</p>';
+        return;
+      }
+      listEl.innerHTML = entries.map(u => `
+        <div class="p-3 rounded-2xl bg-black/50 border border-[#d4af37]/25 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <p class="text-xs font-bold text-white truncate">${u.flag || '🌐'} ${u.name || 'Member'}</p>
+            <p class="text-[10px] text-slate-400 truncate">${u.email || 'No email'} • ${u.country || 'Global'}</p>
+          </div>
+          <span class="px-2.5 py-1 rounded-full bg-[#d4af37]/15 border border-[#fde68a]/60 font-mono text-[11px] font-extrabold text-[#fde68a] shrink-0">${u.id}</span>
+        </div>
+      `).join('');
+    }
+
+    document.getElementById('claim-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('claim-email').value.trim().toLowerCase();
+      const name = document.getElementById('claim-name').value.trim();
+      const [flag, country] = document.getElementById('claim-country').value.split('|');
+      const key = emailToKey(email);
+
+      let existing = registryCache[key] || Object.values(accountsCache).find(a => a && (a.email || '').toLowerCase().trim() === email);
+      const permId = (existing && existing.id && !String(existing.id).startsWith('AUR-')) ? existing.id : generatePermanentId(email);
+
+      const record = {
+        id: permId,
+        email,
+        name: existing?.name || name,
+        flag: existing?.flag || flag,
+        country: existing?.country || country,
+        permanentId: true,
+        updatedAt: Date.now()
+      };
+      await dbPut(`lux_id_registry/${key}`, record);
+      if (!accountsCache[permId]) {
+        await dbPut(`lux_accounts/${permId}`, {
+          id: permId,
+          email,
+          name: record.name,
+          flag: record.flag,
+          country: record.country,
+          role: email === CEO_EMAIL ? 'CEO' : 'Member',
+          vipLevel: email === CEO_EMAIL ? 15 : 0,
+          permanentId: true
+        });
+      }
+      document.getElementById('result-id').textContent = permId;
+      document.getElementById('result-meta').textContent = `${record.flag} ${record.name} (${record.email})`;
+      document.getElementById('claim-result').classList.remove('hidden');
+      await loadRegistry();
+    });
+
+    document.getElementById('copy-id-btn').addEventListener('click', async () => {
+      const txt = document.getElementById('result-id').textContent.trim();
+      try { await navigator.clipboard.writeText(txt); } catch (e) {}
+      setStatus(`Copied Permanent ID: ${txt}`);
+    });
+
+    document.getElementById('refresh-btn').addEventListener('click', loadRegistry);
+
+    document.getElementById('reset-all-btn').addEventListener('click', async () => {
+      const entered = (document.getElementById('ceo-email-input').value || '').trim().toLowerCase();
+      if (entered !== CEO_EMAIL) {
+        setStatus('CEO email required to reset all user IDs.', true);
+        return;
+      }
+      setStatus('Resetting all user IDs in Firebase Cloud...');
+      const allAccs = Object.values(accountsCache || {});
+      let count = 0;
+      for (const acc of allAccs) {
+        if (!acc || !acc.id) continue;
+        const em = (acc.email || '').toLowerCase().trim();
+        const newId = generatePermanentId(em || acc.name || acc.id);
+        const oldId = acc.id;
+        acc.id = newId;
+        acc.permanentId = true;
+        await dbPut(`lux_accounts/${newId}`, acc);
+        if (em) {
+          await dbPut(`lux_id_registry/${emailToKey(em)}`, {
+            id: newId, email: em, name: acc.name || 'Member', flag: acc.flag || '🌐', country: acc.country || 'Global', permanentId: true, updatedAt: Date.now()
+          });
+        }
+        if (oldId !== newId) await dbDelete(`lux_accounts/${oldId}`);
+        count++;
+      }
+      await loadRegistry();
+      setStatus(`Reset ${count} user accounts to permanent LUX- / CEO-001 IDs.`);
+    });
+
+    loadRegistry();
+  </script>
+</body>
+</html>

@@ -745,6 +745,7 @@
           rooms: state.rooms,
           familyContribs: state.familyContribs,
           moments: state.moments,
+          idResetVersion: state.idResetVersion,
           appliedManager: state.appliedManager,
           joinedEvents: state.joinedEvents,
           micTask: state.micTask,
@@ -809,28 +810,77 @@
     function getWealthLevelInfo(exp) { return computeLevelInfo(exp, 'wealth'); }
     function getCharmLevelInfo(exp) { return computeLevelInfo(exp, 'charm'); }
 
+    function emailToRegistryKey(email) {
+      return (email || '').toLowerCase().trim().replace(/[^a-z0-9]/g, '_') || 'guest';
+    }
+
     function generatePermanentUserId(email) {
       const clean = (email || '').toLowerCase().trim();
       if (clean === CEO_EMAIL) return 'CEO-001';
       let h = 2166136261;
-      for (let i = 0; i < clean.length; i++) {
-        h ^= clean.charCodeAt(i);
+      const salted = 'lux_v2_' + clean;
+      for (let i = 0; i < salted.length; i++) {
+        h ^= salted.charCodeAt(i);
         h = Math.imul(h, 16777619);
       }
       const num = 1000000 + ((h >>> 0) % 9000000);
-      let candidate = 'AUR-' + num;
+      let candidate = 'LUX-' + num;
       let guard = 0;
       while ((state.accounts || []).some(a => a.id === candidate && (a.email || '').toLowerCase().trim() !== clean) && guard < 50) {
         guard++;
-        candidate = 'AUR-' + (1000000 + ((num + guard) % 9000000));
+        candidate = 'LUX-' + (1000000 + ((num + guard) % 9000000));
       }
       return candidate;
+    }
+
+    function migrateUserIdsToV2() {
+      if (state.idResetVersion >= 2) return false;
+      const idMap = {};
+      const mapId = (acc) => {
+        if (!acc || !acc.id) return acc?.id;
+        if (idMap[acc.id]) return idMap[acc.id];
+        const em = (acc.email || '').toLowerCase().trim();
+        const nextId = em === CEO_EMAIL ? 'CEO-001' : generatePermanentUserId(em || acc.name || acc.id);
+        idMap[acc.id] = nextId;
+        return nextId;
+      };
+      (state.accounts || []).forEach(a => {
+        const oldId = a.id;
+        const newId = mapId(a);
+        a.id = newId;
+        a.permanentId = true;
+        if (oldId !== newId && state.user && state.user.id === oldId) state.user.id = newId;
+      });
+      if (state.user && state.user.id) {
+        const em = (state.user.email || '').toLowerCase().trim();
+        if (em === CEO_EMAIL) state.user.id = 'CEO-001';
+        else if (idMap[state.user.id]) state.user.id = idMap[state.user.id];
+        else if (String(state.user.id).startsWith('AUR-')) state.user.id = generatePermanentUserId(em || state.user.name || state.user.id);
+        state.user.permanentId = true;
+      }
+      (state.rooms || []).forEach(rm => {
+        if (rm.ownerId && idMap[rm.ownerId]) rm.ownerId = idMap[rm.ownerId];
+        (rm.seats || []).forEach(s => {
+          if (s.occupiedBy && s.occupiedBy.id && idMap[s.occupiedBy.id]) s.occupiedBy.id = idMap[s.occupiedBy.id];
+        });
+      });
+      (state.agencyMembers || []).forEach(m => {
+        if (m.hostId && idMap[m.hostId]) m.hostId = idMap[m.hostId];
+        if (m.agencyId && idMap[m.agencyId]) m.agencyId = idMap[m.agencyId];
+      });
+      (state.inboxMessages || []).forEach(m => {
+        if (m.fromId && idMap[m.fromId]) m.fromId = idMap[m.fromId];
+        if (m.toUserId && idMap[m.toUserId]) m.toUserId = idMap[m.toUserId];
+      });
+      state.localAccountIds = Array.from(new Set((state.localAccountIds || []).map(x => idMap[x] || x)));
+      state.idResetVersion = 2;
+      return idMap;
     }
 
     const DEFAULT_USER = {
       name: 'New Member',
       email: '',
-      id: 'AUR-10001',
+      id: 'LUX-10001',
       bio: 'Brand new on LUX VOICE CHAT ROOM',
       country: 'Philippines',
       flag: '🇵🇭',
@@ -1056,6 +1106,7 @@
       lastLuckyWeeklyAwardWeek: saved?.lastLuckyWeeklyAwardWeek || null,
       showRoomYtModal: false,
       viewedProfile: null,
+      idResetVersion: saved?.idResetVersion || 0,
       micTask: saved?.micTask || { date: getTodayDateKey(), secondsByUser: {}, claimedByUser: {} },
       vipPreviewLevel: null,
       activeChatPeer: null,
@@ -2274,7 +2325,9 @@
       if (_ssePullTimer) return;
       _ssePullTimer = setTimeout(() => {
         _ssePullTimer = null;
-        if (state.isLoggedIn && state.firebaseConfig?.enabled && getCleanDbUrl()) pullLiveSync();
+        const _idMigrated = migrateUserIdsToV2();
+      if (_idMigrated) saveState();
+      if (state.isLoggedIn && state.firebaseConfig?.enabled && getCleanDbUrl()) pullLiveSync();
       }, 150);
     }
 
@@ -3878,6 +3931,16 @@
             <h1 class="font-royal text-sm font-bold gold-text">👑 CEO COMMAND CENTER</h1>
           </header>
           <main class="p-4 space-y-4 pb-12">
+                        <!-- 0. Reset All Users' IDs & Permanent ID Registry -->
+            <section class="luxury-card rounded-2xl p-4 space-y-2.5 border border-red-400/50 bg-gradient-to-br from-[#2a0a0a]/80 to-[#0b0c14]">
+              <div class="flex items-center justify-between">
+                <h3 class="text-xs font-extrabold text-[#fde68a] uppercase">🆔 Permanent User ID Reset & Registry</h3>
+                <span class="px-2 py-0.5 rounded-full bg-emerald-950 text-emerald-300 text-[9px] font-bold">${(state.accounts || []).length} Accounts</span>
+              </div>
+              <p class="text-[11px] text-slate-300 leading-relaxed">Reset all old User IDs and issue fresh, permanent <strong class="text-[#fde68a]">LUX-</strong> IDs synced across Firebase Cloud (<code class="text-emerald-300">lux_id_registry</code>).</p>
+              <button data-action="ceo-reset-all-ids" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-red-700 to-amber-700 border border-[#fde68a] text-xs font-extrabold text-white shadow">🔄 Reset All Users' IDs Globally</button>
+            </section>
+
             <!-- 1. Approve Country Manager Applications -->
             <section class="luxury-card rounded-2xl p-4 space-y-2.5">
               <h3 class="text-xs font-bold text-[#fde68a] uppercase">Pending Manager Applications (${state.managerApps.filter(a => a.status === 'pending').length})</h3>
@@ -7990,6 +8053,28 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
             }
           }
           else if (action === 'set-topup-method') { state.topupMethod = el.dataset.method; render(); }
+                    else if (action === 'ceo-reset-all-ids') {
+            if ((state.user.email || '').toLowerCase() !== CEO_EMAIL) return;
+            state.idResetVersion = 0;
+            const idMap = migrateUserIdsToV2() || {};
+            const base = getCleanDbUrl();
+            (state.accounts || []).forEach(acc => {
+              const p = sanitizeAccountForSync(acc);
+              if (p) pushFirebaseNode(`lux_accounts/${acc.id}`, p);
+              if (acc.email) {
+                pushFirebaseNode(`lux_id_registry/${emailToRegistryKey(acc.email)}`, {
+                  id: acc.id, email: acc.email.toLowerCase().trim(), name: acc.name, permanentId: true, updatedAt: Date.now()
+                });
+              }
+            });
+            Object.keys(idMap).forEach(oldId => {
+              if (oldId && oldId !== idMap[oldId] && base) deleteFirebaseNode(`lux_accounts/${oldId}`);
+            });
+            (state.rooms || []).forEach(rm => syncRoomToFirebase(rm));
+            saveState();
+            render();
+            showToast('All User IDs reset & locked permanently in Firebase!');
+          }
           else if (action === 'ceo-approve-app') {
             const app = state.managerApps.find(a => a.id === el.dataset.id);
             if (app) {
@@ -8711,6 +8796,7 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
           state.localAccountIds = Array.from(new Set([...(state.localAccountIds || []), newUser.id]));
           state.user = newUser;
           pushFirebaseNode(`lux_accounts/${newUser.id}`, sanitizeAccountForSync(newUser));
+          pushFirebaseNode(`lux_id_registry/${emailToRegistryKey(email)}`, { id: newUser.id, email: emailLower, name: newUser.name, permanentId: true, updatedAt: Date.now() });
           state.authAvatarTemp = null;
           state.isLoggedIn = true;
           state.activeTab = 'home';
