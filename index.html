@@ -744,6 +744,8 @@
           globalRedPockets: state.globalRedPockets,
           inboxMessages: state.inboxMessages,
           firebaseConfig: state.firebaseConfig,
+          wsConfig: state.wsConfig,
+          lastCloudBackup: state.lastCloudBackup,
           revenueCatConfig: state.revenueCatConfig,
           livekitConfig: state.livekitConfig,
           agencyMembers: state.agencyMembers,
@@ -1883,6 +1885,7 @@
     }
 
     async function pushFirebaseNode(pathSuffix, data) {
+      if (!String(pathSuffix || '').startsWith('lux_presence/')) broadcastWsPulse('node_push', pathSuffix);
       let base = getCleanDbUrl();
       if (!base || !state.firebaseConfig?.enabled) return;
       const prevStatus = state.syncStatus;
@@ -2404,6 +2407,112 @@
       if (_idMigrated) saveState();
       if (state.isLoggedIn && state.firebaseConfig?.enabled && getCleanDbUrl()) pullLiveSync();
       }, 150);
+    }
+
+    // ==================== REAL-TIME WEBSOCKET (WSS) & ONLINE SAFE BACKUP ====================
+    let _luxWs = null;
+    let _wsReconnectTimer = null;
+    let _wsPingTimer = null;
+
+    function getWsPublishUrl(wsUrl) {
+      const u = String(wsUrl || '').trim();
+      if (u.startsWith('wss://ntfy.sh/') && u.endsWith('/ws')) {
+        return 'https://ntfy.sh/' + u.slice('wss://ntfy.sh/'.length, -3);
+      }
+      return '';
+    }
+
+    function broadcastWsPulse(eventType, nodePath) {
+      if (!state.wsConfig?.enabled || !state.wsConfig?.url) return;
+      const payload = JSON.stringify({
+        app: 'LUX_VOICE',
+        type: eventType || 'sync',
+        node: nodePath || '',
+        from: state.user?.id || 'anon',
+        ts: Date.now()
+      });
+      try {
+        if (_luxWs && _luxWs.readyState === 1 && !state.wsConfig.url.includes('ntfy.sh')) {
+          _luxWs.send(payload);
+        }
+        const pubUrl = getWsPublishUrl(state.wsConfig.url);
+        if (pubUrl) {
+          fetch(pubUrl, { method: 'POST', body: payload }).catch(() => {});
+        }
+      } catch (e) {}
+    }
+
+    function initWebSocketSync() {
+      if (_wsReconnectTimer) { clearTimeout(_wsReconnectTimer); _wsReconnectTimer = null; }
+      if (_wsPingTimer) { clearInterval(_wsPingTimer); _wsPingTimer = null; }
+      if (_luxWs) { try { _luxWs.close(); } catch (e) {} _luxWs = null; }
+      const url = (state.wsConfig?.url || '').trim();
+      if (!state.wsConfig?.enabled || !url || typeof WebSocket === 'undefined') {
+        state.wsStatus = 'offline';
+        return;
+      }
+      state.wsStatus = 'connecting';
+      try {
+        const ws = new WebSocket(url);
+        _luxWs = ws;
+        ws.onopen = () => {
+          state.wsStatus = 'connected';
+          render();
+          _wsPingTimer = setInterval(() => {
+            try {
+              if (ws.readyState === 1 && !url.includes('ntfy.sh')) {
+                ws.send(JSON.stringify({ type: 'ping', ts: Date.now() }));
+              }
+            } catch (e) {}
+          }, 25000);
+        };
+        ws.onmessage = (ev) => {
+          try {
+            const raw = typeof ev.data === 'string' ? ev.data : '';
+            if (!raw) return;
+            const parsed = JSON.parse(raw);
+            const inner = parsed.message ? JSON.parse(parsed.message) : parsed;
+            if (inner && inner.app === 'LUX_VOICE' && inner.from !== state.user?.id) {
+              scheduleSsePull();
+            }
+          } catch (e) {
+            scheduleSsePull();
+          }
+        };
+        ws.onerror = () => {
+          state.wsStatus = 'reconnecting';
+        };
+        ws.onclose = () => {
+          if (_wsPingTimer) { clearInterval(_wsPingTimer); _wsPingTimer = null; }
+          if (state.wsConfig?.enabled) {
+            state.wsStatus = 'reconnecting';
+            _wsReconnectTimer = setTimeout(initWebSocketSync, 5000);
+          } else {
+            state.wsStatus = 'offline';
+          }
+        };
+      } catch (e) {
+        state.wsStatus = 'reconnecting';
+        _wsReconnectTimer = setTimeout(initWebSocketSync, 6000);
+      }
+    }
+
+    async function saveOnlineCloudBackup() {
+      if (!state.user?.id) return;
+      const snap = {
+        userId: state.user.id,
+        userName: state.user.name,
+        user: sanitizeAccountForSync(state.user),
+        roomsCount: (state.rooms || []).length,
+        inboxCount: (state.inboxMessages || []).length,
+        savedAt: Date.now()
+      };
+      state.lastCloudBackup = new Date().toLocaleString();
+      saveState();
+      await pushFirebaseNode(`lux_cloud_backups/${state.user.id}`, snap);
+      broadcastWsPulse('cloud_backup', `lux_cloud_backups/${state.user.id}`);
+      render();
+      showToast('☁️ Safe Cloud Backup saved online & synced via WebSocket!');
     }
 
     function startFirebaseRealtimeStreams() {
@@ -3128,6 +3237,12 @@
     }
 
     // ==================== AUTH SCREEN (LOG OUT / SIGN IN) ====================
+    function isRoomOwner(rm) {
+      if (!rm || !state.user) return false;
+      if (rm.ownerId) return rm.ownerId === state.user.id;
+      return Boolean(rm.isMine);
+    }
+
     function renderAuthScreen() {
       const previewAvatar = state.authAvatarTemp || state.user.avatar;
       return `
@@ -3166,37 +3281,32 @@
               `;
             })()}
             ${state.authMode === 'signin' ? `
-              ${state.accounts.length > 0 ? `
+              ${(state.user && state.user.id && state.user.id !== 'AUR-10001') ? `
                 <div class="mb-4 space-y-2">
-                  <p class="text-[11px] text-slate-400 font-semibold">Saved Accounts on This Device (${state.accounts.length}/2):</p>
-                  <div class="grid grid-cols-1 gap-2">
-                    ${state.accounts.map(acc => `
-                      <button type="button" data-action="select-saved-account" data-id="${acc.id}" class="p-2.5 rounded-xl bg-black/45 border ${state.user.id === acc.id ? 'border-[#fde68a]' : 'border-white/10'} flex items-center gap-3 text-left">
-                        <img src="${acc.avatar}" class="w-10 h-10 rounded-full object-cover border border-[#d4af37]" />
-                        <div class="flex-1 min-w-0">
-                          <p class="text-xs font-bold text-white truncate">${acc.name} ${acc.flag} ${acc.role === 'CEO' ? '👑' : ''}</p>
-                          <p class="text-[10px] text-[#d4af37]">${acc.email || acc.id} • 🪙 ${acc.coins.toLocaleString()}</p>
-                        </div>
-                        <span class="text-[10px] text-emerald-300 font-bold">Saved ✓</span>
-                      </button>
-                    `).join('')}
-                  </div>
+                  <p class="text-[11px] text-slate-400 font-semibold">Your Account on This Device:</p>
+                  <button type="button" data-action="select-saved-account" data-id="${state.user.id}" class="w-full p-2.5 rounded-xl bg-black/45 border border-[#fde68a]/70 flex items-center gap-3 text-left">
+                    <img src="${state.user.avatar}" class="w-10 h-10 rounded-full object-cover border border-[#d4af37]" />
+                    <div class="flex-1 min-w-0">
+                      <p class="text-xs font-bold text-white truncate">${state.user.name} ${state.user.flag || ''}</p>
+                      <p class="text-[10px] text-[#d4af37]">ID: ${state.user.id}</p>
+                    </div>
+                    <span class="text-[10px] text-emerald-300 font-bold">Your Account ✓</span>
+                  </button>
                 </div>
               ` : `
                 <div class="mb-4 p-3 rounded-xl bg-emerald-950/35 border border-emerald-400/35 text-center space-y-1.5">
-                  <p class="text-xs text-emerald-200 font-semibold">🌐 Firebase Cloud Login Ready</p>
-                  <p class="text-[11px] text-slate-300">Sign in with your Email, ID, or Name + PIN from any device, or create a new profile.</p>
-                  <button type="button" data-action="sync-cloud-login" class="px-3 py-1 rounded-full bg-white/10 border border-[#d4af37]/50 text-[10px] font-bold text-[#fde68a]">↻ Sync Cloud Accounts</button>
+                  <p class="text-xs text-emerald-200 font-semibold">🔒 Private Sign In</p>
+                  <p class="text-[11px] text-slate-300">Enter your Email, Account ID, or Name and your Security PIN to sign in.</p>
                 </div>
               `}
               <form id="signin-form" class="space-y-3">
                 <div>
                   <label class="block text-[11px] text-slate-400 mb-1">Email, Account ID, or Name</label>
-                  <input type="text" id="signin-name" value="${state.accounts.length ? (state.user.email || state.user.id) : ''}" placeholder="e.g. Nielmanager@gmail.com or AUR-..." class="w-full px-3.5 py-2.5 rounded-xl bg-black/50 border border-white/15 text-sm text-white focus:outline-none focus:border-[#d4af37]" required />
+                  <input type="text" id="signin-name" value="${(state.user && state.user.id && state.user.id !== 'AUR-10001') ? (state.user.id || '') : ''}" placeholder="Enter Email, Account ID, or Name" class="w-full px-3.5 py-2.5 rounded-xl bg-black/50 border border-white/15 text-sm text-white focus:outline-none focus:border-[#d4af37]" required />
                 </div>
                 <div>
                   <label class="block text-[11px] text-slate-400 mb-1">Security PIN</label>
-                  <input type="password" id="signin-pin" value="${state.accounts.length ? (state.user.pin || '') : ''}" placeholder="Enter PIN" class="w-full px-3.5 py-2.5 rounded-xl bg-black/50 border border-white/15 text-sm text-white focus:outline-none focus:border-[#d4af37]" required />
+                  <input type="password" id="signin-pin" value="" placeholder="Enter PIN" class="w-full px-3.5 py-2.5 rounded-xl bg-black/50 border border-white/15 text-sm text-white focus:outline-none focus:border-[#d4af37]" required />
                 </div>
                 <button type="submit" class="w-full py-3 rounded-xl gold-btn font-bold text-sm tracking-wide mt-2">Unlock & Continue Progress</button>
               </form>
@@ -4986,7 +5096,7 @@
         const prof = state.viewedProfile || state.user;
         const isSelf = prof.id === state.user.id;
         const returnRoom = state.profileReturnRoomId ? state.rooms.find(r => r.id === state.profileReturnRoomId) : null;
-        const canModerate = returnRoom && !isSelf && (returnRoom.isMine || returnRoom.ownerId === state.user.id || (state.user.email || '').toLowerCase() === CEO_EMAIL);
+        const canModerate = returnRoom && !isSelf && isRoomOwner(returnRoom);
         const isFollowing = (state.followedUserIds || []).includes(prof.id);
         const pTab = state.profileTab || 'profile';
         const vipLvl = Number(prof.vipLevel || 0);
@@ -5271,8 +5381,8 @@
       }
 
       if (page === 'room_settings') {
-        const rm = state.rooms.find(r => r.id === state.settingsReturnRoomId) || state.rooms[0];
-        if (!rm) { state.subPage = null; return ''; }
+        const rm = state.rooms.find(r => r.id === state.settingsReturnRoomId);
+        if (!rm || !isRoomOwner(rm)) { state.subPage = null; return ''; }
         const seatCount = (rm.seats || []).length || 8;
         const micMode = rm.micMode || 'Open Mic';
         const banned = rm.bannedUsers || [];
@@ -6535,7 +6645,7 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
             <button data-action="quick-room-hi" class="w-9 h-9 rounded-full bg-gradient-to-b from-[#2b220d] to-[#120e05] border-2 border-[#d4af37]/85 flex items-center justify-center text-base shrink-0 shadow" title="Quick Hi">😊</button>
             <button data-action="toggle-room-mute" class="w-9 h-9 rounded-full ${state.roomMuted ? 'bg-red-900/85' : 'bg-gradient-to-b from-[#2b220d] to-[#120e05]'} border-2 border-[#d4af37]/85 flex items-center justify-center text-base shrink-0 shadow" title="Toggle Sound">${state.roomMuted ? '🔇' : '🔊'}</button>
             <button data-action="focus-room-chat" class="w-9 h-9 rounded-full bg-gradient-to-b from-[#2b220d] to-[#120e05] border-2 border-[#d4af37]/85 flex items-center justify-center text-base shrink-0 shadow" title="Chat">💬</button>
-            <button data-action="click-room-cover" class="w-9 h-9 rounded-full bg-gradient-to-b from-[#2b220d] to-[#120e05] border-2 border-[#d4af37]/85 flex items-center justify-center text-base shrink-0 shadow" title="Room Settings / Info">⊞</button>
+            ${isRoomOwner(room) ? `<button data-action="click-room-cover" class="w-9 h-9 rounded-full bg-gradient-to-b from-[#2b220d] to-[#120e05] border-2 border-[#d4af37]/85 flex items-center justify-center text-base shrink-0 shadow" title="Room Settings">⊞</button>` : ''}
           </footer>
         </div>
       `;
@@ -7371,6 +7481,23 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
                   <button type="button" data-action="disable-live-sync" class="w-full py-2 rounded-xl bg-white/10 text-xs text-slate-300">Disconnect (Local Only)</button>
                 ` : ''}
               </form>
+                            <div class="mt-4 pt-3 border-t border-white/10 space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <p class="text-[11px] font-extrabold text-[#fde68a]">🔌 WebSocket (WSS) Live Relay</p>
+                  <span class="text-[9px] font-bold ${state.wsStatus === 'connected' ? 'text-emerald-300' : state.wsStatus === 'reconnecting' ? 'text-amber-300' : 'text-slate-400'}">
+                    ${state.wsStatus === 'connected' ? '🟢 WSS Connected' : state.wsStatus === 'reconnecting' ? '🟡 Reconnecting' : '⚪ Offline'}
+                  </span>
+                </div>
+                <form id="ws-sync-form" class="space-y-2">
+                  <input id="ws-relay-url" type="url" value="${state.wsConfig?.url || ''}" placeholder="wss://ntfy.sh/luxvoice_77903_global_sync/ws" class="w-full px-3 py-2 rounded-xl bg-black/60 border border-[#d4af37]/40 text-[11px] text-white" required />
+                  <button type="submit" class="w-full py-2 rounded-xl bg-gradient-to-r from-[#d4af37] to-[#f5d061] text-[#1a1102] text-[11px] font-extrabold">Connect WebSocket (WSS)</button>
+                </form>
+                <div class="grid grid-cols-2 gap-2 pt-1">
+                  <button type="button" data-action="save-cloud-backup" class="py-2 rounded-xl bg-emerald-950/80 border border-emerald-400/50 text-[10px] font-bold text-emerald-200">☁️ Save Cloud Backup</button>
+                  <button type="button" data-action="download-safe-backup" class="py-2 rounded-xl bg-white/10 border border-[#d4af37]/40 text-[10px] font-bold text-[#fde68a]">💾 Export Safe JSON</button>
+                </div>
+                ${state.lastCloudBackup ? `<p class="text-[9px] text-emerald-300 text-center">Last Online Safe Backup: ${state.lastCloudBackup}</p>` : ''}
+              </div>
               <div class="mt-4 pt-3 border-t border-white/10">
                 <div class="flex items-center justify-between mb-2">
                   <p class="text-[11px] font-extrabold text-cyan-300">🎙️ LiveKit Cloud Voice Audio</p>
@@ -7674,6 +7801,18 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
             saveState(); render();
           }
           else if (action === 'open-live-sync') { state.showLiveSyncModal = true; render(); }
+          else if (action === 'save-cloud-backup') { saveOnlineCloudBackup(); }
+          else if (action === 'download-safe-backup') {
+            try {
+              const dataStr = JSON.stringify({ user: state.user, rooms: state.rooms, inboxMessages: state.inboxMessages, moments: state.moments, exportedAt: new Date().toISOString() }, null, 2);
+              const blob = new Blob([dataStr], { type: 'application/json' });
+              const a = document.createElement('a');
+              a.href = URL.createObjectURL(blob);
+              a.download = `luxvoice_safe_backup_${state.user.id || 'user'}.json`;
+              a.click();
+              showToast('💾 Safe Backup JSON downloaded!');
+            } catch (err) { showToast('Backup export ready.', 'error'); }
+          }
           else if (action === 'open-revenuecat-modal') { state.showRevenueCatModal = true; render(); }
           else if (action === 'rc-restore') { syncRevenueCatCustomer(false); }
           else if (action === 'buy-coins-rc') { purchaseWithRevenueCat(Number(el.dataset.coins), el.dataset.usd); }
@@ -7971,7 +8110,7 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
           else if (action === 'click-room-cover') {
             const rm = state.rooms.find(r => r.id === state.activeRoomId);
             if (!rm) return;
-            const isOwner = rm.isMine || rm.ownerId === state.user.id || (state.user.email || '').toLowerCase() === CEO_EMAIL;
+            const isOwner = isRoomOwner(rm);
             if (isOwner) {
               state.settingsReturnRoomId = rm.id;
               state.activeRoomId = null;
@@ -9531,6 +9670,22 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
           await syncRevenueCatCustomer(false);
           state.showRevenueCatModal = false;
           render();
+        });
+      }
+
+      const wsSyncForm = document.getElementById('ws-sync-form');
+      if (wsSyncForm) {
+        wsSyncForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const url = (document.getElementById('ws-relay-url')?.value || '').trim();
+          if (!url.startsWith('ws://') && !url.startsWith('wss://')) {
+            showToast('Enter a valid wss:// or ws:// WebSocket URL.', 'error');
+            return;
+          }
+          state.wsConfig = { url, enabled: true };
+          saveState();
+          initWebSocketSync();
+          showToast('🔌 WebSocket (WSS) connected!');
         });
       }
 
