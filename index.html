@@ -412,6 +412,16 @@
     * { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
     html, body { overscroll-behavior-y: contain; scroll-behavior: smooth; }
     .rp-banner-anim, .win-banner-3d, .slot-reel-spin { will-change: transform; }
+    html { scroll-behavior: smooth; overscroll-behavior-y: contain; -webkit-tap-highlight-color: transparent; }
+    * { -webkit-overflow-scrolling: touch; }
+    @keyframes luxSmoothIn {
+      0% { opacity: 0; transform: translateY(8px) scale(0.985); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .luxury-card, main, section { will-change: auto; }
+    .fixed.inset-0 > div { animation: luxSmoothIn 0.18s cubic-bezier(0.22, 1, 0.36, 1); }
+    button { transition: transform 0.14s ease, opacity 0.14s ease, background-color 0.18s ease, border-color 0.18s ease; }
+    button:active { transform: scale(0.96); }
   </style>
 </head>
 <body>
@@ -1186,6 +1196,8 @@
       micTask: saved?.micTask || { date: getTodayDateKey(), secondsByUser: {}, claimedByUser: {} },
       vipPreviewLevel: null,
       activeChatPeer: null,
+      subPageHistory: [],
+      subPageReturnRoomId: null,
       onlineUsers: [],
       userSearchQuery: '',
       userSearchCountry: 'All',
@@ -1648,11 +1660,60 @@
       { level: 5, req: 50000000, reward: 10000000, title: 'Bomb Lv.5 • Supreme Galaxy' }
     ];
 
-    function playLuckyWinChime(mult = 1.5) {
+    window._luxAudioCtx = null;
+    function getLuxAudioCtx() {
       try {
         const Ctx = window.AudioContext || window.webkitAudioContext;
-        if (!Ctx) return;
-        const ctx = new Ctx();
+        if (!Ctx) return null;
+        if (!window._luxAudioCtx || window._luxAudioCtx.state === 'closed') {
+          window._luxAudioCtx = new Ctx();
+        }
+        if (window._luxAudioCtx.state === 'suspended') {
+          window._luxAudioCtx.resume().catch(() => {});
+        }
+        return window._luxAudioCtx;
+      } catch (e) { return null; }
+    }
+    window.addEventListener('error', (ev) => {
+      try { console.warn('LUX recovered error:', ev.message); } catch (e) {}
+    });
+    window.addEventListener('unhandledrejection', (ev) => {
+      try { ev.preventDefault(); } catch (e) {}
+    });
+
+    function closeAllModals() {
+      state.showEditProfile = false;
+      state.showLogoutConfirm = false;
+      state.showCreateRoom = false;
+      state.showCreateMoment = false;
+      if (!state.luckyAutoCombo) state.showGiftDrawer = false;
+      state.showExitDialog = false;
+      state.showRuleModal = false;
+      state.showRoomGamesModal = false;
+      state.showInstallModal = false;
+      state.showRoomRewardsModal = false;
+      state.gpayModalPkg = null;
+      state.mayaModalPkg = null;
+      state.activeSeatMenuIdx = null;
+      state.showCharmCalcModal = false;
+      state.showRocketModal = false;
+      state.showRedPocketModal = false;
+      state.showInboxRedPocketModal = false;
+      state.showLiveSyncModal = false;
+      state.showAiSupportModal = false;
+      state.showRevenueCatModal = false;
+      state.showInviteModal = false;
+      state.showPrivacyModal = false;
+      state.showRoomYtModal = false;
+      state.activeThirdPartyGame = null;
+      state.showJackpotHeroModal = false;
+      state.showHuntOceanModal = false;
+    }
+
+    function playLuckyWinChime(mult = 1.5) {
+      try {
+        const ctx = getLuxAudioCtx();
+        if (!ctx) return;
         const notes = mult >= 2 ? [523.25, 659.25, 783.99, 1046.5, 1318.5] : [523.25, 659.25, 783.99, 1046.5];
         notes.forEach((freq, idx) => {
           const o = ctx.createOscillator();
@@ -1670,9 +1731,8 @@
 
     function playNotifChime() {
       try {
-        const Ctx = window.AudioContext || window.webkitAudioContext;
-        if (!Ctx) return;
-        const ctx = new Ctx();
+        const ctx = getLuxAudioCtx();
+        if (!ctx) return;
         const o = ctx.createOscillator();
         const g = ctx.createGain();
         o.type = 'sine';
@@ -2710,7 +2770,7 @@
             state.claimedTransfers = state.claimedTransfers || [];
             Object.values(remoteTrs).forEach(tr => {
               if (!tr || !tr.id) return;
-              if (tr.toId === state.user.id && !state.claimedTransfers.includes(tr.id)) {
+              if ((tr.toId || '').toUpperCase() === (state.user.id || '').toUpperCase() && !state.claimedTransfers.includes(tr.id)) {
                 const amt = Number(tr.amount || 0);
                 if (amt > 0) {
                   state.user.coins = (state.user.coins || 0) + amt;
@@ -3801,7 +3861,8 @@
       }
 
       state.user.coins -= amt;
-      const recId = targetAcc ? targetAcc.id : recipientQuery.trim();
+      const rawRec = recipientQuery.trim();
+      const recId = targetAcc ? targetAcc.id : (/^aur-/i.test(rawRec) ? rawRec.toUpperCase() : rawRec);
       const recName = targetAcc ? targetAcc.name : recipientQuery.trim();
       const recCountry = targetAcc ? `${targetAcc.flag || '🌐'} ${targetAcc.country || 'Global'}` : (countryLabel || '🌍 Any Country');
 
@@ -5323,8 +5384,9 @@
                 </section>
 
                 ${!isSelf ? `
-                  <div class="grid ${returnRoom ? 'grid-cols-3' : 'grid-cols-2'} gap-2 pt-1">
+                  <div class="grid grid-cols-2 gap-2 pt-1">
                     ${returnRoom ? `<button data-action="gift-seated-user" data-seat-idx="${state.viewedSeatIdx ?? 0}" class="py-2.5 rounded-xl bg-gradient-to-r from-rose-700 to-amber-700 border border-[#fde68a] text-xs font-extrabold text-[#fde68a]">🎁 Gift</button>` : ''}
+                    <button data-action="send-coins-to-profile" data-id="${prof.id}" class="py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-400 text-[#1a1102] text-xs font-extrabold shadow">🪙 Send Coins</button>
                     <button data-action="toggle-follow-user" data-id="${prof.id}" class="py-2.5 rounded-xl text-xs font-extrabold ${isFollowing ? 'bg-white/10 text-emerald-300 border border-emerald-400/40' : 'gold-btn'}">${isFollowing ? 'Following ✓' : '+ Follow'}</button>
                     <button data-action="copy-profile-invite" data-id="${prof.id}" class="py-2.5 rounded-xl bg-white/10 border border-[#d4af37]/40 text-xs font-bold text-[#fde68a]">Copy ID</button>
                   </div>
@@ -7772,7 +7834,41 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
     }
 
     // ==================== EVENT BINDING ====================
+    if (!window._luxGlobalKeysBound) {
+      window._luxGlobalKeysBound = true;
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          if (state.activeGame) {
+            state.activeGame = null; state.hoAuto = false; state.jhAuto = false;
+            state.hoSpinning = false; state.jhSpinning = false;
+            render();
+          } else if (state.showEditProfile || state.showLogoutConfirm || state.showCreateRoom || state.showCreateMoment || state.showExitDialog || state.showRuleModal || state.showRoomGamesModal || state.showInstallModal || state.showRoomRewardsModal || state.gpayModalPkg || state.mayaModalPkg || state.activeSeatMenuIdx !== null || state.showCharmCalcModal || state.showRocketModal || state.showRedPocketModal || state.showInboxRedPocketModal || state.showLiveSyncModal || state.showAiSupportModal || state.showRevenueCatModal || state.showInviteModal || state.showPrivacyModal || state.showRoomYtModal || state.activeThirdPartyGame || state.showJackpotHeroModal || state.showHuntOceanModal || state.showGiftDrawer) {
+            state.showGiftDrawer = false;
+            closeAllModals();
+            render();
+          } else if (state.activeChatPeer) {
+            state.activeChatPeer = null;
+            render();
+          } else if (state.subPage) {
+            if (state.subPageHistory && state.subPageHistory.length > 0) state.subPage = state.subPageHistory.pop();
+            else {
+              state.subPage = null;
+              if (state.subPageReturnRoomId) { state.activeRoomId = state.subPageReturnRoomId; state.subPageReturnRoomId = null; }
+            }
+            render();
+          }
+        }
+      });
+    }
     function bindEvents() {
+      document.querySelectorAll('.fixed.inset-0').forEach(overlay => {
+        overlay.addEventListener('click', (e) => {
+          if (e.target === overlay && !state.activeGiftVideo) {
+            closeAllModals();
+            render();
+          }
+        });
+      });
       document.querySelectorAll('[data-action]').forEach(el => {
         el.addEventListener('click', (e) => {
           const action = el.dataset.action;
@@ -7792,7 +7888,13 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
           else if (action === 'dismiss-msg-notif') { state.activeMessageNotif = null; render(); }
           else if (action === 'dismiss-rocket-banner') { state.rocketExplosionBanner = null; render(); }
           else if (action === 'dismiss-lucky-win') { state.luckyWinBanner3D = null; render(); }
-          else if (action === 'open-lucky-weekly-rank') { state.showGiftDrawer = false; state.activeRoomId = null; state.subPage = 'lucky_ranking'; state.rankingCategory = 'lucky_weekly'; render(); }
+          else if (action === 'open-lucky-weekly-rank') {
+            closeAllModals();
+            if (state.activeRoomId) { state.subPageReturnRoomId = state.activeRoomId; state.activeRoomId = null; }
+            if (state.subPage) { state.subPageHistory = state.subPageHistory || []; state.subPageHistory.push(state.subPage); }
+            state.subPage = 'lucky_ranking'; state.rankingCategory = 'lucky_weekly';
+            render();
+          }
           else if (action === 'claim-lucky-weekly-top1') { claimLuckyWeeklyTop1Prize(); }
           else if (action === 'open-notif-message') {
             state.activeRoomId = null; state.subPage = null; state.activeTab = 'message';
@@ -8453,7 +8555,21 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
               render();
             }
           }
-          else if (action === 'open-subpage') { if (el.dataset.page === 'pinata') { launchPinataWins(); } else { state.subPage = el.dataset.page; render(); } }
+          else if (action === 'open-subpage') {
+            if (el.dataset.page === 'pinata') { launchPinataWins(); return; }
+            closeAllModals();
+            if (state.activeRoomId) {
+              state.subPageReturnRoomId = state.activeRoomId;
+              state.activeRoomId = null;
+            }
+            if (state.subPage && state.subPage !== el.dataset.page) {
+              state.subPageHistory = state.subPageHistory || [];
+              state.subPageHistory.push(state.subPage);
+            }
+            state.subPage = el.dataset.page;
+            window.scrollTo(0, 0);
+            render();
+          }
                     else if (action === 'claim-mic-task') {
             const mt = ensureMicTaskToday();
             const uid = state.user.id;
@@ -8485,7 +8601,18 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
             state.activeTab = 'home';
             render();
           }
-          else if (action === 'close-subpage') { state.subPage = null; render(); }
+          else if (action === 'close-subpage') {
+            if (state.subPageHistory && state.subPageHistory.length > 0) {
+              state.subPage = state.subPageHistory.pop();
+            } else {
+              state.subPage = null;
+              if (state.subPageReturnRoomId) {
+                state.activeRoomId = state.subPageReturnRoomId;
+                state.subPageReturnRoomId = null;
+              }
+            }
+            render();
+          }
           else if (action === 'toggle-search') { state.showSearch = !state.showSearch; render(); }
           else if (action === 'clear-search') { state.searchQuery = ''; state.showSearch = false; render(); }
           else if (action === 'open-edit-profile') { state.editAvatarTemp = null; state.showEditProfile = true; render(); }
@@ -8516,8 +8643,7 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
             render();
           }
           else if (action === 'launch-junglehunt') {
-            state.showRoomGamesModal = false;
-            state.showGiftDrawer = false;
+            closeAllModals();
             state.activeGame = 'junglehunt';
             render();
           }
@@ -8538,9 +8664,19 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
           }
           else if (action === 'jh-spin') { spinJungleHunt(); }
           else if (action === 'launch-huntocean') {
-            state.showRoomGamesModal = false;
-            state.showGiftDrawer = false;
-            state.showHuntOceanModal = true;
+            closeAllModals();
+            state.activeGame = 'huntocean';
+            render();
+          }
+          else if (action === 'close-game') {
+            state.activeGame = null;
+            state.hoAuto = false;
+            state.jhAuto = false;
+            state.hoSpinning = false;
+            state.jhSpinning = false;
+            state.hoWinTier = null;
+            state.jhWinTier = null;
+            state.showHuntOceanModal = false;
             render();
           }
           else if (action === 'close-huntocean') {
@@ -8574,20 +8710,7 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
             state.gpayModalPkg = null;
             state.mayaModalPkg = null; launchPinataWins(); }
           else if (action === 'close-modals') {
-            state.showEditProfile = false;
-            state.showLogoutConfirm = false;
-            state.showCreateRoom = false;
-            state.showCreateMoment = false;
-            if (!state.luckyAutoCombo) state.showGiftDrawer = false;
-            state.showExitDialog = false;
-            state.showRuleModal = false;
-            state.showRoomGamesModal = false;
-            state.showInstallModal = false;
-            state.showRoomRewardsModal = false;
-            state.gpayModalPkg = null;
-            state.mayaModalPkg = null;
-            state.activeSeatMenuIdx = null;
-            state.showCharmCalcModal = false;
+            closeAllModals();
             render();
           }
           else if (action === 'enter-room') {
@@ -10675,9 +10798,8 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
 
     function playSlotSpinMusic(theme = 'ocean', turbo = false) {
       try {
-        const Ctx = window.AudioContext || window.webkitAudioContext;
-        if (!Ctx) return;
-        const ctx = new Ctx();
+        const ctx = getLuxAudioCtx();
+        if (!ctx) return;
         const notes = theme === 'jungle'
           ? [293.66, 369.99, 440.00, 587.33, 440.00, 659.25]
           : [261.63, 329.63, 392.00, 523.25, 392.00, 659.25];
@@ -10797,7 +10919,7 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
           <!-- Top Control Strip -->
           <div class="px-3 py-2 bg-gradient-to-b from-[#7e22ce] to-[#4c1d95] border-y border-purple-300/35 flex items-center justify-between gap-2 shadow-lg">
             <div class="flex items-center gap-1.5">
-              <button data-action="close-game" class="w-9 h-8 rounded-lg bg-[#9333ea] border border-purple-200/40 flex items-center justify-center text-sm font-black shadow">✕</button>
+              <button data-action="close-game" class="px-2.5 h-8 rounded-lg bg-[#9333ea] border border-purple-200/50 flex items-center justify-center gap-1 text-[11px] font-black shadow" title="Exit Game">✕ Exit</button>
               <button data-action="ho-toggle-history" class="w-9 h-8 rounded-lg bg-[#9333ea] border border-purple-200/40 flex items-center justify-center text-sm shadow">🕒</button>
             </div>
             <div class="flex-1 max-w-[165px] px-3 py-1 rounded-full bg-[#1e0b36] border border-purple-300/40 flex items-center justify-between text-xs font-extrabold">
@@ -11024,7 +11146,7 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
           <!-- Top Control Strip -->
           <div class="px-3 py-2 bg-gradient-to-b from-[#8c4820] to-[#592b12] border-y border-amber-400/40 flex items-center justify-between gap-2 shadow-lg">
             <div class="flex items-center gap-1.5">
-              <button data-action="close-game" class="w-9 h-8 rounded-lg bg-[#9a4d22] border border-amber-300/40 flex items-center justify-center text-sm font-black shadow">✕</button>
+              <button data-action="close-game" class="px-2.5 h-8 rounded-lg bg-[#9a4d22] border border-amber-300/50 flex items-center justify-center gap-1 text-[11px] font-black shadow" title="Exit Game">✕ Exit</button>
               <button data-action="jh-toggle-history" class="w-9 h-8 rounded-lg bg-[#9a4d22] border border-amber-300/40 flex items-center justify-center text-sm shadow">🕒</button>
             </div>
             <div class="flex-1 max-w-[165px] px-3 py-1 rounded-full bg-[#2b1205] border border-amber-300/45 flex items-center justify-between text-xs font-extrabold">
