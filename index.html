@@ -912,6 +912,27 @@
       }
     });
 
+    function compressImageToDataUrl(file, maxDim, cb) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+          const w = Math.max(1, Math.round(img.width * scale));
+          const h = Math.max(1, Math.round(img.height * scale));
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          cb(canvas.toDataURL('image/jpeg', 0.82));
+        };
+        img.onerror = () => cb(reader.result);
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
     function createDefaultAvatarSvg(initials, bg1 = '#d4af37', bg2 = '#6b4c00') {
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160">
         <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${bg1}"/><stop offset="100%" stop-color="${bg2}"/></linearGradient></defs>
@@ -1579,6 +1600,7 @@
       familyContribs: saved?.familyContribs || [],
       families: saved?.families || [],
       selectedFamilyCrest: '🏰',
+      tempFamilyPhoto: '',
       activeSeatMenuIdx: null,
       showCharmCalcModal: false,
       calcTargetSeat: '0',
@@ -6784,7 +6806,11 @@
                   <h2 class="text-xs font-bold text-slate-200 tracking-wide">Family</h2>
                   <button ${isSelf ? 'data-action="open-subpage" data-page="family"' : ''} class="w-full rounded-2xl bg-gradient-to-r from-[#0a3326] via-[#0e4433] to-[#0a3326] border-2 border-[#d4af37]/75 p-3.5 flex items-center justify-between text-left shadow-lg">
                     <div class="flex items-center gap-3 min-w-0">
-                      <div class="w-12 h-12 rounded-xl bg-black/40 border border-[#fde68a]/60 flex items-center justify-center text-2xl shrink-0">🏰</div>
+                      ${(prof.familyPhoto || (isSelf && state.user.familyPhoto)) ? `
+                        <img src="${prof.familyPhoto || state.user.familyPhoto}" alt="Family" class="w-12 h-12 rounded-xl object-cover border-2 border-[#fde68a]/80 shrink-0 shadow" />
+                      ` : `
+                        <div class="w-12 h-12 rounded-xl bg-black/40 border border-[#fde68a]/60 flex items-center justify-center text-2xl shrink-0">${prof.familyCrest || '🏰'}</div>
+                      `}
                       <div class="min-w-0">
                         <p class="font-royal text-sm font-extrabold text-[#fde68a] truncate">${prof.familyName || prof.agencyName || 'LUX VOICE FAMILY'}</p>
                         <p class="text-[10px] text-emerald-200/80 truncate">${prof.agencyName ? 'Official Agency & Family Crest' : (isSelf ? 'Tap to manage or join a Family' : 'Active Community Member')}</p>
@@ -7405,9 +7431,13 @@
                 <!-- My Active Family Card -->
                 <section class="luxury-card rounded-2xl p-4 border-2 border-[#fde68a]/60 bg-gradient-to-br from-[#0b2e22]/85 via-[#0f1722] to-[#1f1606]/85 space-y-3">
                   <div class="flex items-center justify-between gap-3">
-                    <div class="flex items-center gap-3 min-w-0">
-                      <div class="w-13 h-13 rounded-2xl bg-black/50 border-2 border-[#fde68a] flex items-center justify-center text-3xl shrink-0 shadow-lg">${myFam?.crest || state.user.familyCrest || '🏰'}</div>
-                      <div class="min-w-0">
+                    <div class="flex items-center gap-3 min-w-0 flex-1">
+                      ${(myFam?.photo || state.user.familyPhoto) ? `
+                        <img src="${myFam?.photo || state.user.familyPhoto}" alt="${myFamName}" class="w-14 h-14 rounded-2xl object-cover border-2 border-[#fde68a] shrink-0 shadow-lg" />
+                      ` : `
+                        <div class="w-14 h-14 rounded-2xl bg-black/50 border-2 border-[#fde68a] flex items-center justify-center text-3xl shrink-0 shadow-lg">${myFam?.crest || state.user.familyCrest || '🏰'}</div>
+                      `}
+                      <div class="min-w-0 flex-1">
                         <div class="flex items-center gap-1.5">
                           <h3 class="font-royal text-base font-extrabold text-[#fde68a] truncate">${myFamName}</h3>
                           <span class="px-2 py-0.5 rounded-full bg-emerald-900/80 border border-emerald-400/50 text-[9px] font-bold text-emerald-200 shrink-0">${state.user.familyRole || 'Member'}</span>
@@ -7422,9 +7452,13 @@
                     <div class="rounded-xl bg-black/40 p-2"><p class="text-xs font-extrabold text-emerald-300">${formatCoins(myContrib.weekly || 0)}</p><p class="text-[9px] text-slate-400">Weekly</p></div>
                     <div class="rounded-xl bg-black/40 p-2"><p class="text-xs font-extrabold text-white">${formatCoins(myContrib.total || 0)}</p><p class="text-[9px] text-slate-400">Total</p></div>
                   </div>
-                  <div class="grid grid-cols-2 gap-2">
-                    <button data-action="copy-family-invite" class="py-2.5 rounded-xl gold-btn text-xs font-extrabold">🔗 Invite to Family</button>
-                    <button data-action="leave-family" class="py-2.5 rounded-xl bg-red-950/70 border border-red-400/40 text-xs font-bold text-red-200">Leave Family</button>
+                  <div class="grid grid-cols-3 gap-2">
+                    <label class="py-2.5 px-2 rounded-xl bg-white/10 border border-[#fde68a]/60 text-[11px] font-bold text-[#fde68a] text-center cursor-pointer flex items-center justify-center gap-1 hover:bg-white/15">
+                      <span>📷</span><span>Upload Photo</span>
+                      <input type="file" id="fam-active-photo-input" accept="image/*" class="hidden" />
+                    </label>
+                    <button data-action="copy-family-invite" class="py-2.5 px-2 rounded-xl gold-btn text-[11px] font-extrabold">🔗 Invite</button>
+                    <button data-action="leave-family" class="py-2.5 px-2 rounded-xl bg-red-950/70 border border-red-400/40 text-[11px] font-bold text-red-200">Leave</button>
                   </div>
                 </section>
               ` : ''}
@@ -7436,6 +7470,25 @@
                   <span class="px-2 py-0.5 rounded-full bg-emerald-950/80 border border-emerald-400/40 text-[9px] font-bold text-emerald-300">Free Creation</span>
                 </div>
                 <form id="create-family-form" class="space-y-3">
+                  <div>
+                    <label class="block text-[10px] text-slate-300 mb-1.5">Upload Family Photo (Optional)</label>
+                    <div class="flex items-center gap-3 p-2.5 rounded-xl bg-black/45 border border-[#d4af37]/35">
+                      ${state.tempFamilyPhoto ? `
+                        <img id="fam-create-photo-preview" src="${state.tempFamilyPhoto}" class="w-12 h-12 rounded-xl object-cover border-2 border-[#fde68a] shrink-0" />
+                      ` : `
+                        <div class="w-12 h-12 rounded-xl bg-[#0b2e22]/80 border border-[#d4af37]/50 flex items-center justify-center text-2xl shrink-0">${selCrest}</div>
+                      `}
+                      <div class="flex-1 flex flex-wrap items-center gap-2">
+                        <label class="px-3 py-1.5 rounded-lg gold-btn text-[11px] font-extrabold cursor-pointer inline-flex items-center gap-1.5">
+                          <span>📷</span><span>Choose Family Photo</span>
+                          <input type="file" id="fam-create-photo-input" accept="image/*" class="hidden" />
+                        </label>
+                        ${state.tempFamilyPhoto ? `
+                          <button type="button" data-action="clear-family-photo" class="px-2.5 py-1.5 rounded-lg bg-red-950/70 border border-red-400/40 text-[10px] font-bold text-red-200">Remove</button>
+                        ` : `<span class="text-[10px] text-slate-400">or pick a crest below</span>`}
+                      </div>
+                    </div>
+                  </div>
                   <div>
                     <label class="block text-[10px] text-slate-300 mb-1">Select Family Crest</label>
                     <div class="grid grid-cols-8 gap-1.5">
@@ -7469,7 +7522,11 @@
                       return `
                         <div class="p-3 rounded-xl bg-black/45 border ${isJoined ? 'border-[#fde68a]/70' : 'border-white/10'} flex items-center justify-between gap-3">
                           <div class="flex items-center gap-2.5 min-w-0">
-                            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#0c3326] to-black border border-[#d4af37]/50 flex items-center justify-center text-xl shrink-0">${f.crest || '🏰'}</div>
+                            ${f.photo ? `
+                              <img src="${f.photo}" alt="${f.name}" class="w-10 h-10 rounded-xl object-cover border border-[#fde68a]/80 shrink-0" />
+                            ` : `
+                              <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#0c3326] to-black border border-[#d4af37]/50 flex items-center justify-center text-xl shrink-0">${f.crest || '🏰'}</div>
+                            `}
                             <div class="min-w-0">
                               <p class="text-xs font-extrabold text-white truncate">${f.name}</p>
                               <p class="text-[10px] text-slate-400 truncate">Leader: ${f.leaderName || 'Founder'} • 👥 ${(f.members || [1]).length} • 🪙 ${formatCoins(fc?.total || 0)}</p>
@@ -10740,6 +10797,7 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
             state.activeTab = 'home';
             render();
           }
+          else if (action === 'clear-family-photo') { state.tempFamilyPhoto = ''; render(); }
           else if (action === 'select-family-crest') {
             state.selectedFamilyCrest = el.dataset.crest || '🏰';
             render();
@@ -10752,6 +10810,7 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
               state.user.familyId = fam.id;
               state.user.familyName = fam.name;
               state.user.familyCrest = fam.crest || '🏰';
+              state.user.familyPhoto = fam.photo || '';
               state.user.familyRole = (fam.leaderId === state.user.id) ? 'Leader' : 'Member';
               if (state.viewedProfile && state.viewedProfile.id === state.user.id) state.viewedProfile = { ...state.user };
               saveState(true);
@@ -10766,6 +10825,7 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
             state.user.familyId = '';
             state.user.familyName = '';
             state.user.familyCrest = '';
+            state.user.familyPhoto = '';
             state.user.familyRole = '';
             if (state.viewedProfile && state.viewedProfile.id === state.user.id) state.viewedProfile = { ...state.user };
             saveState(true);
@@ -12404,6 +12464,42 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
         });
       }
 
+      const famCreatePhotoInput = document.getElementById('fam-create-photo-input');
+      if (famCreatePhotoInput) {
+        famCreatePhotoInput.addEventListener('change', (e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          compressImageToDataUrl(file, 320, (dataUrl) => {
+            state.tempFamilyPhoto = dataUrl;
+            render();
+            showToast('Family photo ready! Click Create Royal Family to save.');
+          });
+        });
+      }
+
+      const famActivePhotoInput = document.getElementById('fam-active-photo-input');
+      if (famActivePhotoInput) {
+        famActivePhotoInput.addEventListener('change', (e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          compressImageToDataUrl(file, 320, (dataUrl) => {
+            const myFamName = (state.user.familyName || '').trim();
+            const myFam = (state.families || []).find(f => f.id === state.user.familyId || f.name === myFamName);
+            if (myFam) {
+              myFam.photo = dataUrl;
+              pushFirebaseNode(`lux_families/${myFam.id}`, myFam);
+            }
+            state.user.familyPhoto = dataUrl;
+            if (state.viewedProfile && state.viewedProfile.id === state.user.id) {
+              state.viewedProfile = { ...state.user };
+            }
+            saveState(true);
+            render();
+            showToast('📷 Family photo updated!');
+          });
+        });
+      }
+
       const createFamilyForm = document.getElementById('create-family-form');
       if (createFamilyForm) {
         createFamilyForm.addEventListener('submit', (e) => {
@@ -12422,10 +12518,12 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
           }
           const crest = state.selectedFamilyCrest || '🏰';
           const famId = 'FAM-' + Math.floor(1000 + Math.random() * 9000);
+          const famPhoto = state.tempFamilyPhoto || '';
           const fam = {
             id: famId,
             name,
             crest,
+            photo: famPhoto,
             motto,
             leaderId: state.user.id,
             leaderName: state.user.name,
@@ -12436,7 +12534,9 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
           state.user.familyId = famId;
           state.user.familyName = name;
           state.user.familyCrest = crest;
+          state.user.familyPhoto = famPhoto;
           state.user.familyRole = 'Leader';
+          state.tempFamilyPhoto = '';
           if (state.viewedProfile && state.viewedProfile.id === state.user.id) state.viewedProfile = { ...state.user };
           const pk = getPeriodKeys();
           state.familyContribs = state.familyContribs || [];
