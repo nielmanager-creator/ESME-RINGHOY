@@ -205,6 +205,46 @@
       100% { transform: translate(-50%, -50%) rotate(360deg); }
     }
     .lucky-rays-spin { animation: luckyRaysSpin 9s linear infinite; }
+    @keyframes luxShockwaveRing {
+      0% { opacity: 0.9; transform: translate(-50%, -50%) scale(0.35); border-width: 4px; }
+      70% { opacity: 0.45; transform: translate(-50%, -50%) scale(1.65); border-width: 2px; }
+      100% { opacity: 0; transform: translate(-50%, -50%) scale(2.15); border-width: 1px; }
+    }
+    .lux-shockwave-ring {
+      position: absolute; top: 50%; left: 50%; width: 110px; height: 110px;
+      border-radius: 9999px; border: 3px solid #fde68a;
+      box-shadow: 0 0 22px rgba(253, 230, 138, 0.8), inset 0 0 14px rgba(16, 185, 129, 0.55);
+      animation: luxShockwaveRing 0.95s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      pointer-events: none; will-change: transform, opacity;
+    }
+    @keyframes luxCoinShower3D {
+      0% { opacity: 0; transform: translate3d(0, -28px, 0) scale(0.45) rotateY(0deg) rotateZ(0deg); }
+      14% { opacity: 1; transform: translate3d(var(--dx, 12px), 10px, 20px) scale(1.05) rotateY(180deg) rotateZ(25deg); }
+      75% { opacity: 1; transform: translate3d(calc(var(--dx, 12px) * 1.4), 155px, 10px) scale(0.95) rotateY(540deg) rotateZ(95deg); }
+      100% { opacity: 0; transform: translate3d(calc(var(--dx, 12px) * 1.7), 225px, -10px) scale(0.65) rotateY(720deg) rotateZ(140deg); }
+    }
+    .lux-coin-disc {
+      position: absolute; top: -8px; width: 20px; height: 20px; border-radius: 9999px;
+      background: radial-gradient(circle at 32% 28%, #fffbeb 0%, #fde68a 35%, #d4af37 72%, #854d0e 100%);
+      border: 1.5px solid #fef3c7;
+      box-shadow: 0 3px 10px rgba(245, 158, 11, 0.75), inset 0 1px 2px rgba(255,255,255,0.85);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 10px; font-weight: 900; color: #78350f;
+      animation: luxCoinShower3D var(--dur, 1.35s) cubic-bezier(0.25, 0.46, 0.45, 0.94) var(--delay, 0s) forwards;
+      pointer-events: none; will-change: transform, opacity; transform-style: preserve-3d;
+    }
+    @keyframes luxSparkleBurst {
+      0% { opacity: 0; transform: translate(-50%, -50%) scale(0.3); }
+      30% { opacity: 1; transform: translate(calc(-50% + var(--sx, 28px)), calc(-50% + var(--sy, -28px))) scale(1.15); }
+      100% { opacity: 0; transform: translate(calc(-50% + var(--sx, 28px) * 1.5), calc(-50% + var(--sy, -28px) * 1.5)) scale(0.3); }
+    }
+    .lux-sparkle-dot {
+      position: absolute; top: 50%; left: 50%; width: 7px; height: 7px; border-radius: 9999px;
+      background: radial-gradient(circle, #ffffff 0%, #fde68a 55%, transparent 100%);
+      box-shadow: 0 0 10px #fde68a;
+      animation: luxSparkleBurst 0.85s ease-out var(--delay, 0s) forwards;
+      pointer-events: none; will-change: transform, opacity;
+    }
     .gold-text {
       background: linear-gradient(120deg, #fff9db 0%, #fde68a 24%, #ffffff 42%, #e5b949 62%, #b58316 82%, #fff9db 100%);
       background-size: 220% auto;
@@ -789,10 +829,12 @@
     let _saveTimer = null;
     function _flushSaveState() {
       try {
-        if (Array.isArray(state.inboxMessages) && state.inboxMessages.length > 120) state.inboxMessages = state.inboxMessages.slice(0, 120);
-        if (Array.isArray(state.globalRedPockets) && state.globalRedPockets.length > 25) state.globalRedPockets = state.globalRedPockets.slice(0, 25);
+        if (Array.isArray(state.inboxMessages) && state.inboxMessages.length > 80) state.inboxMessages = state.inboxMessages.slice(0, 80);
+        if (Array.isArray(state.globalRedPockets) && state.globalRedPockets.length > 20) state.globalRedPockets = state.globalRedPockets.slice(0, 20);
         if (Array.isArray(state.agencyLedger) && state.agencyLedger.length > 60) state.agencyLedger = state.agencyLedger.slice(0, 60);
-        if (Array.isArray(state.rooms)) state.rooms.forEach(r => { if (Array.isArray(r.messages) && r.messages.length > 80) r.messages = r.messages.slice(-80); });
+        if (Array.isArray(state.cmLedger) && state.cmLedger.length > 60) state.cmLedger = state.cmLedger.slice(0, 60);
+        if (Array.isArray(state.aiSupportMessages) && state.aiSupportMessages.length > 40) state.aiSupportMessages = state.aiSupportMessages.slice(-40);
+        if (Array.isArray(state.rooms)) state.rooms.forEach(r => { if (Array.isArray(r.messages) && r.messages.length > 50) r.messages = r.messages.slice(-50); });
         localStorage.setItem('aurelia_voice_state_v2', JSON.stringify({
           isLoggedIn: state.isLoggedIn,
           user: state.user,
@@ -804,7 +846,7 @@
           claimedTransfers: state.claimedTransfers,
           coinTransferHistory: state.coinTransferHistory,
           withdrawHistory: state.withdrawHistory,
-          transactions: (state.transactions || []).slice(0, 250),
+          transactions: (state.transactions || []).slice(0, 100),
           mayaConfig: state.mayaConfig,
           gcashConfig: state.gcashConfig,
           gpayConfig: state.gpayConfig,
@@ -858,8 +900,16 @@
       if (_saveTimer) clearTimeout(_saveTimer);
       _saveTimer = setTimeout(() => { _saveTimer = null; _flushSaveState(); }, 180);
     }
-    window.addEventListener('pagehide', () => { if (_saveTimer) { clearTimeout(_saveTimer); _saveTimer = null; _flushSaveState(); } });
-    document.addEventListener('visibilitychange', () => { if (document.hidden && _saveTimer) { clearTimeout(_saveTimer); _saveTimer = null; _flushSaveState(); } });
+    window.addEventListener('pagehide', () => {
+      if (state.luckyAutoTimer) { clearInterval(state.luckyAutoTimer); state.luckyAutoTimer = null; state.luckyAutoCombo = false; }
+      if (_saveTimer) { clearTimeout(_saveTimer); _saveTimer = null; _flushSaveState(); }
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        if (state.luckyAutoTimer) { clearInterval(state.luckyAutoTimer); state.luckyAutoTimer = null; state.luckyAutoCombo = false; }
+        if (_saveTimer) { clearTimeout(_saveTimer); _saveTimer = null; _flushSaveState(); }
+      }
+    });
 
     function createDefaultAvatarSvg(initials, bg1 = '#d4af37', bg2 = '#6b4c00') {
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160">
@@ -1864,7 +1914,7 @@
       });
       saveState();
       playLuckyWinChime(2);
-      if (window.confetti) confetti({ particleCount: 110, spread: 95, origin: { y: 0.45 } });
+      luxConfetti({ particleCount: 110, spread: 95, origin: { y: 0.45 } });
       showToast(`🏆 Top 1 Prize Awarded to ${targetAcc.name}: +5,000,000 Coins + VIP 5 + Ride + Frame!`);
       render();
     }
@@ -2093,6 +2143,36 @@
       { level: 5, req: 50000000, reward: 10000000, title: 'Bomb Lv.5 • Supreme Galaxy' }
     ];
 
+    window._luxVideoBlobCache = window._luxVideoBlobCache || {};
+    function getVideoBlobUrl(src) {
+      try {
+        if (!src || typeof src !== 'string' || !src.startsWith('data:')) return src;
+        if (window._luxVideoBlobCache[src]) return window._luxVideoBlobCache[src];
+        const comma = src.indexOf(',');
+        if (comma < 0) return src;
+        const mimeMatch = src.slice(5, comma).match(/^([^;]+)/);
+        const mime = mimeMatch ? mimeMatch[1] : 'video/mp4';
+        const binStr = atob(src.slice(comma + 1));
+        const bytes = new Uint8Array(binStr.length);
+        for (let i = 0; i < binStr.length; i++) bytes[i] = binStr.charCodeAt(i);
+        const url = URL.createObjectURL(new Blob([bytes], { type: mime }));
+        window._luxVideoBlobCache[src] = url;
+        return url;
+      } catch (e) { return src; }
+    }
+
+    let _lastConfettiTs = 0;
+    function luxConfetti(opts = {}) {
+      try {
+        if (!window.confetti) return;
+        const now = Date.now();
+        if (now - _lastConfettiTs < 650) return;
+        _lastConfettiTs = now;
+        const safeOpts = { ...opts, particleCount: Math.min(Number(opts.particleCount || 45), 75) };
+        window.confetti(safeOpts);
+      } catch (e) {}
+    }
+
     window._luxAudioCtx = null;
     function getLuxAudioCtx() {
       try {
@@ -2184,17 +2264,20 @@
         if (state.roomMuted) return;
         const ctx = getLuxAudioCtx();
         if (!ctx) return;
-        if (ctx.state === 'suspended') ctx.resume().catch(() => {});
-        const o = ctx.createOscillator();
-        const g = ctx.createGain();
-        o.type = 'sine';
-        const t = ctx.currentTime;
-        o.frequency.setValueAtTime(587.33, t);
-        o.frequency.exponentialRampToValueAtTime(987.77, t + 0.09);
-        g.gain.setValueAtTime(0.055, t);
-        g.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
-        o.connect(g); g.connect(ctx.destination);
-        o.start(t); o.stop(t + 0.15);
+        const now = ctx.currentTime;
+        // Realistic metallic coin-flick + soft silk whoosh
+        [1318.5, 1975.5].forEach((freq, i) => {
+          const o = ctx.createOscillator();
+          const g = ctx.createGain();
+          o.type = i === 0 ? 'sine' : 'triangle';
+          const t = now + i * 0.025;
+          o.frequency.setValueAtTime(freq, t);
+          o.frequency.exponentialRampToValueAtTime(freq * 1.18, t + 0.08);
+          g.gain.setValueAtTime(i === 0 ? 0.065 : 0.035, t);
+          g.gain.exponentialRampToValueAtTime(0.0008, t + 0.14);
+          o.connect(g); g.connect(ctx.destination);
+          o.start(t); o.stop(t + 0.15);
+        });
       } catch (e) {}
     }
 
@@ -2203,20 +2286,31 @@
         if (state.roomMuted) return;
         const ctx = getLuxAudioCtx();
         if (!ctx) return;
-        if (ctx.state === 'suspended') ctx.resume().catch(() => {});
-        const notes = mult >= 10
-          ? [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98, 2093.0]
-          : [523.25, 659.25, 783.99, 1046.5, 1318.5];
-        notes.forEach((freq, idx) => {
+        const now = ctx.currentTime;
+        // Realistic cascading gold coin clinks + royal triumph chord
+        const clinks = mult >= 10 ? [1760, 2093, 2349, 2637, 3136, 3520] : [1760, 2093, 2637, 3136];
+        clinks.forEach((freq, idx) => {
           const o = ctx.createOscillator();
           const g = ctx.createGain();
-          o.type = mult >= 10 ? 'triangle' : 'sine';
-          const t = ctx.currentTime + idx * 0.06;
+          o.type = 'sine';
+          const t = now + idx * 0.055;
           o.frequency.setValueAtTime(freq, t);
-          g.gain.setValueAtTime(0.11, t);
-          g.gain.exponentialRampToValueAtTime(0.001, t + 0.34);
+          g.gain.setValueAtTime(0.075, t);
+          g.gain.exponentialRampToValueAtTime(0.0008, t + 0.22);
           o.connect(g); g.connect(ctx.destination);
-          o.start(t); o.stop(t + 0.35);
+          o.start(t); o.stop(t + 0.23);
+        });
+        const chord = mult >= 10 ? [523.25, 659.25, 783.99, 1046.5] : [523.25, 659.25, 783.99];
+        chord.forEach((freq) => {
+          const o = ctx.createOscillator();
+          const g = ctx.createGain();
+          o.type = 'triangle';
+          const t = now + 0.14;
+          o.frequency.setValueAtTime(freq, t);
+          g.gain.setValueAtTime(0.055, t);
+          g.gain.exponentialRampToValueAtTime(0.0008, t + 0.55);
+          o.connect(g); g.connect(ctx.destination);
+          o.start(t); o.stop(t + 0.56);
         });
       } catch (e) {}
     }
@@ -2389,7 +2483,7 @@
           saveState();
           render();
           showToast(`RevenueCat Purchase Complete: +🪙 ${Number(coins).toLocaleString()} Coins!`);
-          if (window.confetti) confetti({ particleCount: 70, spread: 80 });
+          luxConfetti({ particleCount: 70, spread: 80 });
         }
       } catch (e) {
         if (e && e.userCancelled) {
@@ -3433,29 +3527,53 @@
       // Floating Global Gift / Lucky Send Effect Stage (always above drawer)
       if (state.giftStageEffect && state.activeRoomId) {
         const gs = state.giftStageEffect;
+        const sparkles = gs.lucky ? [
+          { sx: '-36px', sy: '-26px', delay: '0s' },
+          { sx: '38px', sy: '-22px', delay: '0.08s' },
+          { sx: '-42px', sy: '18px', delay: '0.14s' },
+          { sx: '40px', sy: '22px', delay: '0.06s' },
+          { sx: '0px', sy: '-38px', delay: '0.12s' }
+        ].map(sp => `<span class="lux-sparkle-dot" style="--sx:${sp.sx};--sy:${sp.sy};--delay:${sp.delay}"></span>`).join('') : '';
         html += `
           <div data-seq="${gs.seq}" class="fixed top-[20%] left-1/2 -translate-x-1/2 z-[64] pointer-events-none flex flex-col items-center">
-            <div class="lucky-send-3d px-4 py-2 rounded-2xl ${gs.lucky ? 'bg-gradient-to-r from-emerald-950/95 via-[#07261c]/95 to-emerald-950/95 shadow-[0_12px_36px_rgba(16,185,129,0.75)]' : 'bg-gradient-to-r from-[#1a1408]/95 via-black/90 to-[#1a1408]/95 shadow-[0_12px_32px_rgba(212,175,55,0.65)]'} border-2 border-[#fde68a] flex items-center gap-2.5">
+            <div class="relative lucky-send-3d px-4 py-2.5 rounded-2xl ${gs.lucky ? 'bg-gradient-to-r from-emerald-950/95 via-[#07261c]/95 to-emerald-950/95 shadow-[0_14px_40px_rgba(16,185,129,0.8)]' : 'bg-gradient-to-r from-[#1a1408]/95 via-black/90 to-[#1a1408]/95 shadow-[0_12px_32px_rgba(212,175,55,0.65)]'} border-2 border-[#fde68a] flex items-center gap-3 overflow-visible">
+              ${gs.lucky ? '<span class="lux-shockwave-ring"></span>' : ''}
+              ${sparkles}
               <div class="relative shrink-0">
+                ${gs.lucky ? '<div class="absolute inset-0 rounded-full bg-amber-300/25 blur-md scale-125"></div>' : ''}
                 ${gs.iconHtml}
                 ${gs.lucky ? `<span class="absolute -top-2 -right-2 text-sm lucky-coin-float">✨</span>` : ''}
               </div>
-              <div class="text-left">
-                <p class="text-xs font-black text-[#fde68a] leading-tight whitespace-nowrap">${gs.giftName} x${gs.mult}</p>
+              <div class="text-left relative z-10">
+                <p class="text-xs font-black text-[#fde68a] leading-tight whitespace-nowrap drop-shadow">${gs.giftName} x${gs.mult}</p>
                 <p class="text-[10px] font-extrabold ${gs.winMult > 0 ? 'text-amber-300' : (gs.lucky ? 'text-emerald-300' : 'text-amber-200')} num-lux whitespace-nowrap">
-                  ${gs.winMult > 0 ? `🍀 WIN ${gs.winMult}x • +🪙 ${formatCoins(gs.winCoins)}` : (gs.lucky ? `🍀 Combo #${gs.combo}` : `🪙 ${formatCoins(gs.totalCost)}`)}
+                  ${gs.winMult > 0 ? `🍀 WIN ${gs.winMult}x • +🪙 ${formatCoins(gs.winCoins)}` : (gs.lucky ? `🍀 Combo #${gs.combo} • x${gs.mult}` : `🪙 ${formatCoins(gs.totalCost)}`)}
                 </p>
               </div>
             </div>
           </div>
         `;
       }
-      // Winged Golden Crown Lucky Win Crest
+      // Winged Golden Crown Lucky Win Crest + 3D Spinning Gold Coin Shower
       if (state.luckyWinBanner3D) {
         const lw = state.luckyWinBanner3D;
+        const coinRainHtml = [
+          { left: '8%', dx: '-18px', dur: '1.25s', delay: '0s' },
+          { left: '16%', dx: '14px', dur: '1.4s', delay: '0.12s' },
+          { left: '25%', dx: '-12px', dur: '1.2s', delay: '0.05s' },
+          { left: '34%', dx: '20px', dur: '1.45s', delay: '0.18s' },
+          { left: '44%', dx: '-16px', dur: '1.3s', delay: '0.02s' },
+          { left: '54%', dx: '16px', dur: '1.35s', delay: '0.15s' },
+          { left: '64%', dx: '-14px', dur: '1.25s', delay: '0.08s' },
+          { left: '74%', dx: '18px', dur: '1.42s', delay: '0.2s' },
+          { left: '84%', dx: '-12px', dur: '1.28s', delay: '0.04s' },
+          { left: '91%', dx: '14px', dur: '1.38s', delay: '0.16s' }
+        ].map(c => `<div class="lux-coin-disc" style="left:${c.left};--dx:${c.dx};--dur:${c.dur};--delay:${c.delay}">$</div>`).join('');
         html += `
           <div data-win-seq="${lw.seq || 1}" class="fixed top-[34%] left-1/2 z-[65] w-[88%] max-w-[340px] lucky-win-3d pointer-events-auto">
-            <div class="relative rounded-3xl p-4 pt-6 text-center overflow-visible border-2 border-[#fde68a] bg-gradient-to-b from-[#6b0f1a]/95 via-[#2a060b]/98 to-[#0c0708]/98 shadow-[0_24px_60px_rgba(212,175,55,0.7),0_0_48px_rgba(253,230,138,0.55)]">
+            <div class="relative rounded-3xl p-4 pt-6 text-center overflow-visible border-2 border-[#fde68a] bg-gradient-to-b from-[#6b0f1a]/95 via-[#2a060b]/98 to-[#0c0708]/98 shadow-[0_24px_60px_rgba(212,175,55,0.75),0_0_52px_rgba(253,230,138,0.6)]">
+              <span class="lux-shockwave-ring" style="width:160px;height:160px;"></span>
+              ${coinRainHtml}
               <div class="absolute -top-6 left-1/2 -translate-x-1/2 flex items-center justify-center gap-1.5 pointer-events-none">
                 <span class="text-2xl drop-shadow-[0_2px_8px_rgba(253,230,138,0.85)]">🪽</span>
                 <div class="w-12 h-12 rounded-full bg-gradient-to-b from-[#fff3c4] via-[#d4af37] to-[#7c5308] border-2 border-[#fff9db] flex items-center justify-center shadow-[0_0_24px_rgba(253,230,138,0.95)]">
@@ -3463,10 +3581,10 @@
                 </div>
                 <span class="text-2xl drop-shadow-[0_2px_8px_rgba(253,230,138,0.85)] scale-x-[-1]">🪽</span>
               </div>
-              <div class="absolute top-1/2 left-1/2 w-[280px] h-[280px] opacity-30 pointer-events-none lucky-rays-spin" style="background: conic-gradient(from 0deg, transparent 0deg 20deg, #fde68a 20deg 35deg, transparent 35deg 60deg, #f59e0b 60deg 75deg, transparent 75deg 120deg, #fde68a 120deg 135deg, transparent 135deg 180deg, #f59e0b 180deg 195deg, transparent 195deg 240deg, #fde68a 240deg 255deg, transparent 255deg 300deg, #f59e0b 300deg 315deg, transparent 315deg 360deg);"></div>
+              <div class="absolute top-1/2 left-1/2 w-[280px] h-[280px] opacity-35 pointer-events-none lucky-rays-spin" style="background: conic-gradient(from 0deg, transparent 0deg 20deg, #fde68a 20deg 35deg, transparent 35deg 60deg, #f59e0b 60deg 75deg, transparent 75deg 120deg, #fde68a 120deg 135deg, transparent 135deg 180deg, #f59e0b 180deg 195deg, transparent 195deg 240deg, #fde68a 240deg 255deg, transparent 255deg 300deg, #f59e0b 300deg 315deg, transparent 315deg 360deg);"></div>
               <div class="relative z-10 flex flex-col items-center mt-2">
                 <span class="px-4 py-0.5 rounded-full bg-gradient-to-r from-[#8b0000] via-[#b91c1c] to-[#8b0000] border border-[#fde68a] text-[10px] font-black uppercase tracking-widest text-[#fde68a] shadow">🍀 Lucky Win ${lw.mult}x!</span>
-                <div class="w-14 h-14 my-1.5">${lw.iconHtml}</div>
+                <div class="w-14 h-14 my-1.5 drop-shadow-[0_6px_14px_rgba(253,230,138,0.7)]">${lw.iconHtml}</div>
                 <span class="px-3 py-0.5 rounded-full bg-amber-500/20 border border-[#fde68a]/60 text-[11px] font-black text-[#fde68a]">${lw.giftName} • ${lw.mult} Times</span>
                 <p class="font-royal text-2xl font-black gold-text mt-1 num-lux">+🪙 ${lw.winCoins.toLocaleString()}</p>
                 <p class="text-[10px] text-amber-100/90 font-semibold mt-0.5">Lucky Win Return • Combo x${lw.combo || 1}</p>
@@ -3769,7 +3887,19 @@
         render();
       });
     }
+    window._luxRecoverApp = function() {
+      try {
+        if (state.luckyAutoTimer) { clearInterval(state.luckyAutoTimer); state.luckyAutoTimer = null; }
+        state.luckyAutoCombo = false;
+        state.activeGiftVideo = null;
+        state.giftStageEffect = null;
+        state.luckyWinBanner3D = null;
+        closeAllModals();
+        render();
+      } catch (e) { location.reload(); }
+    };
     function render() {
+      try {
       const prevScrollY = window.scrollY || 0;
       const ae = document.activeElement;
       const prevFocus = (ae && ae.id && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA'))
@@ -3866,6 +3996,15 @@
         }
       }
       if (prevScrollY > 0) window.scrollTo(0, prevScrollY);
+      } catch (renderErr) {
+        try {
+          console.warn('LUX render recovered:', renderErr);
+          const rootEl = document.getElementById('app');
+          if (rootEl) {
+            rootEl.innerHTML = '<div class="min-h-screen flex items-center justify-center p-6 bg-[#08090e] text-center"><div class="luxury-card rounded-3xl p-6 max-w-[320px] space-y-3 border border-[#d4af37]/50"><div class="text-3xl">🛡️</div><h2 class="font-royal text-base font-bold gold-text">Display Recovered</h2><p class="text-xs text-slate-300">We prevented a crash and preserved your coins &amp; session.</p><button onclick="window._luxRecoverApp()" class="w-full py-2.5 rounded-full gold-btn text-xs font-extrabold">Continue Safely</button></div></div>';
+          }
+        } catch (e2) {}
+      }
     }
 
     // ==================== 21+ AGE RESTRICTION & PRIVACY GATE ====================
@@ -3893,7 +4032,7 @@
     function renderAgeGateScreen() {
       return `
         <div class="relative min-h-screen flex flex-col justify-between p-6 overflow-hidden bg-[#08090e]">
-          <video src="${ASSETS.loginBgVideo}" autoplay loop muted playsinline class="absolute inset-0 w-full h-full object-cover opacity-55 pointer-events-none"></video>
+          <video src="${getVideoBlobUrl(ASSETS.loginBgVideo)}" autoplay loop muted playsinline class="absolute inset-0 w-full h-full object-cover opacity-55 pointer-events-none"></video>
           <div class="absolute inset-0 bg-gradient-to-b from-[#08090e]/70 via-[#08090e]/55 to-[#08090e]/90 pointer-events-none"></div>
           <div class="relative z-10 pt-6 text-center">
             <div class="mb-4 flex justify-center">
@@ -4683,7 +4822,7 @@
       saveState();
       render();
       showToast(`Sent 🪙 ${amt.toLocaleString()} Coins to ${recName} (${recCountry})!`);
-      if (window.confetti) confetti({ particleCount: 55, spread: 75 });
+      luxConfetti({ particleCount: 55, spread: 75 });
       return true;
     }
 
@@ -5976,7 +6115,7 @@
             <div class="luxury-card rounded-3xl p-4 border-2 border-[#fde68a]/80 bg-gradient-to-b from-[#2a104e]/85 via-[#130b24]/90 to-[#061812] text-center space-y-3 shadow-[0_0_28px_rgba(168,85,247,0.35)]">
               <span class="inline-block px-3 py-0.5 rounded-full gold-btn text-[10px] font-extrabold tracking-wider">FEATURED OFFICIAL BADGE</span>
               <div class="w-32 h-32 mx-auto rounded-2xl bg-black/70 border border-[#fde68a]/50 flex items-center justify-center overflow-hidden shadow-inner">
-                <video src="${ASSETS.badgeOfficialOwlAnim}" poster="${ASSETS.badgeOfficialOwl}" autoplay loop muted playsinline class="w-full h-full object-contain mix-blend-screen"></video>
+                <video src="${getVideoBlobUrl(ASSETS.badgeOfficialOwlAnim)}" poster="${ASSETS.badgeOfficialOwl}" autoplay loop muted playsinline class="w-full h-full object-contain mix-blend-screen"></video>
               </div>
               <div>
                 <h2 class="font-royal text-base font-extrabold text-[#fde68a]">Official Royal Owl Crest</h2>
@@ -6603,7 +6742,7 @@
                   <h2 class="text-xs font-bold text-slate-200 tracking-wide">Badges & Medals (${medals.length + 1 + (getPositionGraphic(prof.role) ? 1 : 0)})</h2>
                   <div class="grid grid-cols-4 gap-2.5">
                     <div class="rounded-2xl bg-gradient-to-b from-[#2e1065]/90 via-[#1a0b2e] to-[#061812] border-2 border-[#fde68a] p-1.5 flex flex-col items-center justify-center text-center aspect-square shadow-[0_0_16px_rgba(168,85,247,0.45)] overflow-hidden">
-                      <video src="${ASSETS.badgeOfficialOwlAnim}" poster="${ASSETS.badgeOfficialOwl}" autoplay loop muted playsinline class="w-14 h-14 object-contain mix-blend-screen pointer-events-none"></video>
+                      <video src="${getVideoBlobUrl(ASSETS.badgeOfficialOwlAnim)}" poster="${ASSETS.badgeOfficialOwl}" autoplay loop muted playsinline class="w-14 h-14 object-contain mix-blend-screen pointer-events-none"></video>
                       <span class="text-[8px] font-extrabold text-[#fde68a] leading-tight line-clamp-1">Official Crest</span>
                     </div>
                     ${getPositionGraphic(prof.role) ? `
@@ -8496,7 +8635,7 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
         html += `
           <div class="fixed inset-0 z-[100] bg-black/90 flex items-center justify-center p-3">
             <div class="relative w-full max-w-[400px] h-[82vh] rounded-3xl overflow-hidden border-2 border-[#d4af37] shadow-[0_0_50px_rgba(212,175,55,0.5)] bg-black">
-              <video id="gift-video-player" src="${state.activeGiftVideo.video}" autoplay playsinline class="w-full h-full object-cover"></video>
+              <video id="gift-video-player" src="${getVideoBlobUrl(state.activeGiftVideo.video)}" autoplay playsinline class="w-full h-full object-cover"></video>
               <div class="absolute top-3 left-3 right-3 flex items-center justify-between z-10">
                 <div class="px-3 py-1.5 rounded-full bg-black/65 backdrop-blur-md border border-[#d4af37]/60 flex items-center gap-2">
                   <img decoding="async" src="${state.user.avatar}" class="w-6 h-6 rounded-full object-cover border border-[#fde68a]" />
@@ -9719,7 +9858,7 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
               state.user.coins += gained;
               saveState(); render();
               showToast(`🎁 Claimed +🪙 ${gained.toLocaleString()} Invite Rewards!`);
-              if (window.confetti) confetti({ particleCount: 55, spread: 70 });
+              luxConfetti({ particleCount: 55, spread: 70 });
             }
           }
           else if (action === 'test-agency-join') {
@@ -9754,7 +9893,7 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
             recordTransaction('red_pocket', Number(msg.redPocketCoins), 'Coins', `Claimed Inbox Red Pocket from ${msg.fromName}`);
             saveState(); render();
             showToast(`🧧 Claimed +🪙 ${Number(msg.redPocketCoins).toLocaleString()} Coins from Inbox!`);
-            if (window.confetti) confetti({ particleCount: 50, spread: 70 });
+            luxConfetti({ particleCount: 50, spread: 70 });
           }
           else if (action === 'claim-global-rp') {
             const rp = (state.globalRedPockets || []).find(r => r.id === el.dataset.id);
@@ -9772,7 +9911,7 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
             pushFirebaseNode(`lux_red_pockets/${rp.id}`, rp);
             saveState(); render();
             showToast(`🧧 Claimed +🪙 ${won.toLocaleString()} Coins from ${rp.senderName}'s Red Pocket!`);
-            if (window.confetti) confetti({ particleCount: 65, spread: 80 });
+            luxConfetti({ particleCount: 65, spread: 80 });
           }
           else if (action === 'home-filter') { state.homeFilter = el.dataset.val; render(); }
           else if (action === 'moments-filter') { state.momentsFilter = el.dataset.val; render(); }
@@ -9861,7 +10000,7 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
             state.showInviteModal = false;
               saveState(); render();
               showToast(`Maya Business Paid: +🪙 ${amt.toLocaleString()} Coins!`);
-              if (window.confetti) confetti({ particleCount: 60, spread: 75 });
+              luxConfetti({ particleCount: 60, spread: 75 });
             }
           }
           else if (action === 'gpay-buy') {
@@ -9984,7 +10123,7 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
               }
               saveState(); render();
               showToast(`Approved ${rec.refNum}: +🪙 ${Number(rec.coins).toLocaleString()} credited to ${rec.userName}!`);
-              if (window.confetti) confetti({ particleCount: 55, spread: 70 });
+              luxConfetti({ particleCount: 55, spread: 70 });
             }
           }
           else if (action === 'reject-qr-receipt') {
@@ -10163,7 +10302,7 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
                 b.kills += 1; b.gold += 350; b.enemyHp = 100;
                 b.turretHp = Math.max(0, b.turretHp - 35);
                 b.log = `SLAYED! ${b.hero} eliminated enemy & pushed turret (-35%)!`;
-                if (b.turretHp === 0) { b.turretHp = 100; b.log = `🏆 VICTORY! ${b.hero} destroyed the turret!`; if (window.confetti) confetti({ particleCount: 50, spread: 70 }); }
+                if (b.turretHp === 0) { b.turretHp = 100; b.log = `🏆 VICTORY! ${b.hero} destroyed the turret!`; luxConfetti({ particleCount: 50, spread: 70 }); }
               } else {
                 b.log = `${b.hero} used ${mv === 'ult' ? 'Ultimate' : 'Basic Attack'} for ${dmg} DMG!`;
               }
@@ -10304,7 +10443,7 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
               state.gcashModalPkg = null;
               saveState(); render();
               showToast(`GCash Paid: +🪙 ${amt.toLocaleString()} Coins!`);
-              if (window.confetti) confetti({ particleCount: 60, spread: 75 });
+              luxConfetti({ particleCount: 60, spread: 75 });
             }
           }
           else if (action === 'open-privacy-modal') {
@@ -10335,7 +10474,7 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
               state.gpayModalPkg = null;
               saveState(); render();
               showToast(`Google Pay: +🪙 ${amt.toLocaleString()} Coins credited!`);
-              if (window.confetti) confetti({ particleCount: 55, spread: 70 });
+              luxConfetti({ particleCount: 55, spread: 70 });
             }
           }
           else if (action === 'set-topup-method') { state.topupMethod = el.dataset.method; render(); }
@@ -10455,7 +10594,7 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
             }
             saveState();
             render();
-            if (window.confetti) confetti({ particleCount: 70, spread: 80 });
+            luxConfetti({ particleCount: 70, spread: 80 });
             showToast('🎙️ Daily Mic Task Complete! +5,000 Coins credited!');
           }
           else if (action === 'go-rooms-for-mic') {
@@ -10930,7 +11069,7 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
             saveState();
             render();
             showToast(`+${coins.toLocaleString()} Coins credited!`);
-            if (window.confetti) confetti({ particleCount: 55, spread: 70 });
+            luxConfetti({ particleCount: 55, spread: 70 });
           }
           else if (action === 'auto-award-positions') {
             const cnt = autoAwardAllPositionFrames(true);
@@ -10993,7 +11132,7 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
               state.user.equippedFrame = fObj.id;
             }
             saveState(); render();
-            if (window.confetti) confetti({ particleCount: 70, spread: 80, origin: { y: 0.65 } });
+            luxConfetti({ particleCount: 70, spread: 80, origin: { y: 0.65 } });
             showToast(`${tier.badge} ${tier.name} Activated for 30 days!`);
           }
           else if (action === 'toggle-event') {
@@ -11492,7 +11631,7 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
           saveState();
           render();
           showToast('Application sent to CEO for approval!');
-          if (window.confetti) confetti({ particleCount: 70, spread: 80 });
+          luxConfetti({ particleCount: 70, spread: 80 });
         });
       }
 
@@ -12157,21 +12296,21 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
     ];
     const MULT_POOL = [2, 3, 5, 8, 10, 15, 25, 50, 100];
 
-    let audioCtx = null;
     function playPinataTone(freq, dur = 0.08, type = 'triangle') {
       if (!state.pinataSound) return;
       try {
-        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
+        const ctx = getLuxAudioCtx();
+        if (!ctx) return;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
         osc.type = type;
-        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-        gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+        osc.frequency.setValueAtTime(freq, ctx.currentTime);
+        gain.gain.setValueAtTime(0.08, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
         osc.connect(gain);
-        gain.connect(audioCtx.destination);
+        gain.connect(ctx.destination);
         osc.start();
-        osc.stop(audioCtx.currentTime + dur);
+        osc.stop(ctx.currentTime + dur);
       } catch (e) {}
     }
 
@@ -12295,7 +12434,7 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
         const awarded = 15 + (scatters - 3) * 2;
         state.pinataFreeSpins += awarded;
         showToast(`🌟 ${scatters} Scatters! +${awarded} Free Spins!`);
-        if (window.confetti) confetti({ particleCount: 70, spread: 80 });
+        luxConfetti({ particleCount: 70, spread: 80 });
       }
 
       if (winSet.size > 0 && baseWin > 0) {
@@ -12798,7 +12937,7 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
                 text: `⭐👑 WEALTH LEVEL UP! ${state.user.name} reached Wealth Lv.${newWealthInfo.level} (${newWealthInfo.title})!`
               });
               showToast(`⭐ Wealth Level Up! Lv.${newWealthInfo.level} (${newWealthInfo.title})`);
-              if (window.confetti) confetti({ particleCount: 70, spread: 80, origin: { y: 0.5 } });
+              luxConfetti({ particleCount: 70, spread: 80, origin: { y: 0.5 } });
             }
             addContinuousRoomContribution(room, effectiveContri);
             room.rocketCoins = (room.rocketCoins || 0) + cost;
@@ -12815,7 +12954,7 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
                 });
                 state.rocketExplosionBanner = { level: rObj.level, title: rObj.title, reward: rObj.reward };
                 playNotifChime();
-                if (window.confetti) confetti({ particleCount: 95, spread: 95, origin: { y: 0.45 } });
+                luxConfetti({ particleCount: 95, spread: 95, origin: { y: 0.45 } });
                 room.rocketLevel = room.rocketLevel >= 5 ? 1 : room.rocketLevel + 1;
               } else {
                 break;
@@ -13066,14 +13205,13 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
             syncRoomToFirebase(room);
             syncCurrentUserToFirebase(true);
             render();
-            if (window.confetti) {
-              confetti({
-                particleCount: luckyWinMult >= 10 ? 110 : luckyWinMult > 0 ? 75 : (gift.lucky ? 36 : 30),
-                spread: luckyWinMult > 0 ? 90 : 60,
-                origin: { y: luckyWinMult > 0 ? 0.55 : 0.65 },
-                colors: gift.lucky ? ['#fde68a', '#10b981', '#f59e0b', '#ffffff'] : ['#fde68a', '#d4af37', '#ffffff', '#f59e0b']
-              });
-            }
+            if (room.messages.length > 50) room.messages = room.messages.slice(-50);
+            luxConfetti({
+              particleCount: luckyWinMult >= 10 ? 75 : luckyWinMult > 0 ? 55 : (gift.lucky ? 26 : 22),
+              spread: luckyWinMult > 0 ? 85 : 55,
+              origin: { y: luckyWinMult > 0 ? 0.55 : 0.65 },
+              colors: gift.lucky ? ['#fde68a', '#10b981', '#f59e0b', '#ffffff'] : ['#fde68a', '#d4af37', '#ffffff', '#f59e0b']
+            });
     }
 
     // ==================== HUNT OCEAN (TREASURES) SLOT ENGINE ====================
@@ -13194,7 +13332,7 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
           recordTransaction('game', winCoins, 'Coins', `Hunt Ocean Win${state.hoWinTier ? ' (' + getWinTier(winCoins, bet) + ')' : ''}`);
           if (state.hoSound) playNotifChime();
           state.hoWinTier = getWinTier(winCoins, bet);
-          if (window.confetti && winCoins >= bet) confetti({ particleCount: state.hoWinTier ? 95 : 45, spread: 80 });
+          if (winCoins >= bet) luxConfetti({ particleCount: state.hoWinTier ? 95 : 45, spread: 80 });
         }
         state.hoGrid = grid;
         state.hoWin = winCoins;
@@ -13423,7 +13561,7 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
           recordTransaction('game', winCoins, 'Coins', `Jungle Hunt Win${state.jhWinTier ? ' (' + getWinTier(winCoins, bet) + ')' : ''}`);
           if (state.jhSound) playNotifChime();
           state.jhWinTier = getWinTier(winCoins, bet);
-          if (window.confetti && winCoins >= bet) confetti({ particleCount: state.jhWinTier ? 95 : 45, spread: 80 });
+          if (winCoins >= bet) luxConfetti({ particleCount: state.jhWinTier ? 95 : 45, spread: 80 });
         }
         state.jhGrid = grid;
         state.jhWin = winCoins;
