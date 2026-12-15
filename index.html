@@ -873,6 +873,7 @@
           userSig: computeStateSig(state.user),
           rooms: state.rooms,
           familyContribs: state.familyContribs,
+          families: state.families,
           moments: state.moments,
           idResetVersion: state.idResetVersion,
           appliedManager: state.appliedManager,
@@ -1576,6 +1577,8 @@
       rankingCategory: 'room',
       rankingPeriod: 'daily',
       familyContribs: saved?.familyContribs || [],
+      families: saved?.families || [],
+      selectedFamilyCrest: '🏰',
       activeSeatMenuIdx: null,
       showCharmCalcModal: false,
       calcTargetSeat: '0',
@@ -2040,6 +2043,22 @@
             state.user.agencyId = agId.trim();
             state.user.agencyName = agName.trim();
             state.user.approved = true;
+          }
+        }
+        const famId = params.get('family_invite');
+        const famName = params.get('family_name');
+        if (famId && famName && state.isLoggedIn && state.user) {
+          state.user.familyId = famId.trim();
+          state.user.familyName = famName.trim();
+          state.user.familyRole = state.user.familyRole || 'Member';
+          let famObj = (state.families || []).find(x => x.id === famId.trim());
+          if (!famObj) {
+            famObj = { id: famId.trim(), name: famName.trim(), crest: '🏰', motto: 'Royal Luxury Family', leaderName: 'Founder', members: [state.user.id], createdAt: Date.now() };
+            state.families = state.families || [];
+            state.families.push(famObj);
+          } else if (!(famObj.members || []).includes(state.user.id)) {
+            famObj.members = famObj.members || [];
+            famObj.members.push(state.user.id);
           }
         }
         const bdId = params.get('bd_invite');
@@ -4387,7 +4406,7 @@
               <span class="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded-full bg-emerald-950/85 border border-emerald-400/60 text-[8px] font-extrabold text-emerald-200 shadow">3D</span>
               <div class="relative z-10 h-full p-2.5 flex flex-col justify-end">
                 <span class="font-royal text-xs font-extrabold text-[#fde68a] drop-shadow">Family</span>
-                <p class="text-[9px] text-emerald-200/90 leading-tight">Clans & Rankings</p>
+                <p class="text-[9px] text-emerald-200/90 leading-tight">Family & Rankings</p>
               </div>
             </button>
 
@@ -6573,7 +6592,7 @@
                     <span class="px-2.5 py-0.5 rounded-full bg-gradient-to-r from-[#047857] to-[#10b981] text-white text-[9px] font-extrabold shadow">🏛️ ${prof.agencyName || 'LUX VIP'}</span>
                   </div>
                   <div class="flex items-center justify-center gap-1.5 flex-wrap">
-                    <span class="px-2.5 py-0.5 rounded-full bg-gradient-to-r from-[#4c1d95] to-[#7c3aed] text-[#fde68a] text-[9px] font-bold shadow">🌸 ${prof.familyName || 'LUX VOICE CLAN'}</span>
+                    <span class="px-2.5 py-0.5 rounded-full bg-gradient-to-r from-[#4c1d95] to-[#7c3aed] text-[#fde68a] text-[9px] font-bold shadow">🌸 ${prof.familyName || 'LUX VOICE FAMILY'}</span>
                     <span class="px-2.5 py-0.5 rounded-full bg-gradient-to-r from-[#be185d] to-[#f43f5e] text-white text-[9px] font-bold shadow">💖 ${vipCrestLabel}</span>
                   </div>
                 </div>
@@ -6767,7 +6786,7 @@
                     <div class="flex items-center gap-3 min-w-0">
                       <div class="w-12 h-12 rounded-xl bg-black/40 border border-[#fde68a]/60 flex items-center justify-center text-2xl shrink-0">🏰</div>
                       <div class="min-w-0">
-                        <p class="font-royal text-sm font-extrabold text-[#fde68a] truncate">${prof.familyName || prof.agencyName || 'LUX VOICE CLAN'}</p>
+                        <p class="font-royal text-sm font-extrabold text-[#fde68a] truncate">${prof.familyName || prof.agencyName || 'LUX VOICE FAMILY'}</p>
                         <p class="text-[10px] text-emerald-200/80 truncate">${prof.agencyName ? 'Official Agency & Family Crest' : (isSelf ? 'Tap to manage or join a Family' : 'Active Community Member')}</p>
                       </div>
                     </div>
@@ -7353,13 +7372,132 @@
         `;
       }
 
+      if (page === 'family') {
+        const myFamName = (state.user.familyName || '').trim();
+        const myFam = (state.families || []).find(f => f.id === state.user.familyId || f.name === myFamName);
+        const myContrib = (state.familyContribs || []).find(x => x.name === myFamName) || { daily: 0, weekly: 0, monthly: 0, total: 0 };
+        const crests = ['🏰', '👑', '🦁', '🐉', '🦅', '💎', '⚔️', '🌟'];
+        const selCrest = state.selectedFamilyCrest || '🏰';
+
+        return `
+          <header class="sticky top-0 z-30 px-4 py-3 bg-[#0b0c14]/95 border-b border-[#d4af37]/20 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <button data-action="close-subpage" class="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center"><i data-lucide="chevron-left" class="w-5 h-5"></i></button>
+              <h1 class="font-royal text-sm font-bold gold-text">ROYAL FAMILY HUB</h1>
+            </div>
+            <button data-action="open-subpage" data-page="honor" class="px-3 py-1 rounded-full bg-white/10 border border-[#d4af37]/40 text-[11px] font-bold text-[#fde68a]">🏆 Rankings</button>
+          </header>
+          <main class="pb-14 space-y-4">
+            <div class="relative h-40 overflow-hidden border-b border-[#d4af37]/30">
+              <img decoding="async" src="${ASSETS.card3dFamily}" class="w-full h-full object-cover" />
+              <div class="absolute inset-0 bg-gradient-to-t from-[#0b0c14] via-black/45 to-transparent"></div>
+              <div class="absolute bottom-3 left-4 right-4 flex items-end justify-between">
+                <div>
+                  <h2 class="font-royal text-xl font-extrabold gold-text">ROYAL FAMILY</h2>
+                  <p class="text-[11px] text-emerald-200/90">Create your own elite family or join a top family</p>
+                </div>
+                <span class="px-2.5 py-1 rounded-full bg-black/60 border border-[#fde68a]/50 text-[10px] font-bold text-[#fde68a]">${(state.families || []).length} Families</span>
+              </div>
+            </div>
+
+            <div class="px-4 space-y-4">
+              ${myFamName ? `
+                <!-- My Active Family Card -->
+                <section class="luxury-card rounded-2xl p-4 border-2 border-[#fde68a]/60 bg-gradient-to-br from-[#0b2e22]/85 via-[#0f1722] to-[#1f1606]/85 space-y-3">
+                  <div class="flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3 min-w-0">
+                      <div class="w-13 h-13 rounded-2xl bg-black/50 border-2 border-[#fde68a] flex items-center justify-center text-3xl shrink-0 shadow-lg">${myFam?.crest || state.user.familyCrest || '🏰'}</div>
+                      <div class="min-w-0">
+                        <div class="flex items-center gap-1.5">
+                          <h3 class="font-royal text-base font-extrabold text-[#fde68a] truncate">${myFamName}</h3>
+                          <span class="px-2 py-0.5 rounded-full bg-emerald-900/80 border border-emerald-400/50 text-[9px] font-bold text-emerald-200 shrink-0">${state.user.familyRole || 'Member'}</span>
+                        </div>
+                        <p class="text-[10px] text-slate-300 truncate">${myFam?.motto || 'Official LUX Voice Family'} • ID: ${myFam?.id || state.user.familyId || 'FAM-001'}</p>
+                        <p class="text-[10px] text-[#d4af37] mt-0.5">👥 ${(myFam?.members || [state.user.id]).length} Member(s) • Leader: ${myFam?.leaderName || state.user.name}</p>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="grid grid-cols-3 gap-2 pt-2 border-t border-white/10 text-center">
+                    <div class="rounded-xl bg-black/40 p-2"><p class="text-xs font-extrabold text-[#fde68a]">${formatCoins(myContrib.daily || 0)}</p><p class="text-[9px] text-slate-400">Daily</p></div>
+                    <div class="rounded-xl bg-black/40 p-2"><p class="text-xs font-extrabold text-emerald-300">${formatCoins(myContrib.weekly || 0)}</p><p class="text-[9px] text-slate-400">Weekly</p></div>
+                    <div class="rounded-xl bg-black/40 p-2"><p class="text-xs font-extrabold text-white">${formatCoins(myContrib.total || 0)}</p><p class="text-[9px] text-slate-400">Total</p></div>
+                  </div>
+                  <div class="grid grid-cols-2 gap-2">
+                    <button data-action="copy-family-invite" class="py-2.5 rounded-xl gold-btn text-xs font-extrabold">🔗 Invite to Family</button>
+                    <button data-action="leave-family" class="py-2.5 rounded-xl bg-red-950/70 border border-red-400/40 text-xs font-bold text-red-200">Leave Family</button>
+                  </div>
+                </section>
+              ` : ''}
+
+              <!-- Create Family Form -->
+              <section class="luxury-card rounded-2xl p-4 border border-[#d4af37]/50 space-y-3">
+                <div class="flex items-center justify-between">
+                  <h3 class="font-royal text-sm font-extrabold text-[#fde68a]">🏰 Create a New Family</h3>
+                  <span class="px-2 py-0.5 rounded-full bg-emerald-950/80 border border-emerald-400/40 text-[9px] font-bold text-emerald-300">Free Creation</span>
+                </div>
+                <form id="create-family-form" class="space-y-3">
+                  <div>
+                    <label class="block text-[10px] text-slate-300 mb-1">Select Family Crest</label>
+                    <div class="grid grid-cols-8 gap-1.5">
+                      ${crests.map(c => `
+                        <button type="button" data-action="select-family-crest" data-crest="${c}" class="h-9 rounded-xl border flex items-center justify-center text-lg transition ${selCrest === c ? 'bg-[#d4af37]/25 border-[#fde68a] scale-105' : 'bg-black/45 border-white/15'}">${c}</button>
+                      `).join('')}
+                    </div>
+                  </div>
+                  <div>
+                    <label class="block text-[10px] text-slate-300 mb-1">Family Name</label>
+                    <input id="fam-create-name" type="text" maxlength="26" placeholder="Enter your Family Name..." class="w-full px-3 py-2.5 rounded-xl bg-black/55 border border-[#d4af37]/40 text-xs text-white focus:outline-none focus:border-[#fde68a]" required />
+                  </div>
+                  <div>
+                    <label class="block text-[10px] text-slate-300 mb-1">Family Motto / Declaration (Optional)</label>
+                    <input id="fam-create-motto" type="text" maxlength="60" placeholder="e.g. United in Prestige & Victory" class="w-full px-3 py-2.5 rounded-xl bg-black/55 border border-[#d4af37]/30 text-xs text-white focus:outline-none focus:border-[#fde68a]" />
+                  </div>
+                  <button type="submit" class="w-full py-3 rounded-xl gold-btn text-xs font-extrabold shadow-lg">${myFamName ? 'Create & Switch to New Family' : 'Create Royal Family'}</button>
+                </form>
+              </section>
+
+              <!-- Active Families Directory -->
+              <section class="luxury-card rounded-2xl p-4 space-y-3">
+                <h3 class="text-xs font-bold text-[#fde68a] uppercase tracking-wider">Active Families (${(state.families || []).length})</h3>
+                ${(state.families || []).length === 0 ? `
+                  <p class="text-xs text-slate-400 text-center py-4">No families created yet. Be the first to found a Royal Family above!</p>
+                ` : `
+                  <div class="space-y-2.5">
+                    ${(state.families || []).map(f => {
+                      const isJoined = state.user.familyId === f.id || state.user.familyName === f.name;
+                      const fc = (state.familyContribs || []).find(x => x.name === f.name);
+                      return `
+                        <div class="p-3 rounded-xl bg-black/45 border ${isJoined ? 'border-[#fde68a]/70' : 'border-white/10'} flex items-center justify-between gap-3">
+                          <div class="flex items-center gap-2.5 min-w-0">
+                            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#0c3326] to-black border border-[#d4af37]/50 flex items-center justify-center text-xl shrink-0">${f.crest || '🏰'}</div>
+                            <div class="min-w-0">
+                              <p class="text-xs font-extrabold text-white truncate">${f.name}</p>
+                              <p class="text-[10px] text-slate-400 truncate">Leader: ${f.leaderName || 'Founder'} • 👥 ${(f.members || [1]).length} • 🪙 ${formatCoins(fc?.total || 0)}</p>
+                            </div>
+                          </div>
+                          ${isJoined ? `
+                            <span class="px-2.5 py-1 rounded-full bg-emerald-950/80 border border-emerald-400/50 text-[10px] font-bold text-emerald-300 shrink-0">Joined ✓</span>
+                          ` : `
+                            <button data-action="join-family" data-id="${f.id}" class="px-3 py-1.5 rounded-full gold-btn text-[10px] font-extrabold shrink-0">Join</button>
+                          `}
+                        </div>
+                      `;
+                    }).join('')}
+                  </div>
+                `}
+              </section>
+            </div>
+          </main>
+        `;
+      }
+
       // Generic Luxury Leaderboard / Event Subpage (Lucky, PK, Game Master, Family, CP, Weekly)
       const titles = {
         lucky: { name: 'Lucky God Treasury', img: ASSETS.bannerLucky, sub: 'Weekly Top 1 Prize: 5,000,000 Coins + VIP 5 + Ride + Frame' },
         lucky_ranking: { name: 'Lucky Gifts Weekly Ranking', img: ASSETS.bannerLucky, sub: 'Top 1 Grand Prize: 5,000,000 Coins + VIP 5 + Ride + Frame' },
         pk: { name: 'Agent PK Arena', img: ASSETS.bannerHiring, sub: 'Regional & Global Battles' },
         gamemaster: { name: 'Game Master', img: ASSETS.bannerHonor, sub: 'Royal Throne Leaderboard' },
-        family: { name: 'Royal Family Hub', img: ASSETS.card3dFamily, sub: 'Create or Join an Elite Clan' },
+        family: { name: 'Royal Family Hub', img: ASSETS.card3dFamily, sub: 'Create or Join an Elite Family' },
         cp: { name: 'CP Love House', img: ASSETS.card3dCp, sub: 'Intimacy & Partner Showcase' },
         weekly: { name: 'Weekly Star', img: ASSETS.card3dWeekly, sub: 'Rising Luxury Hosts' }
       };
@@ -7990,7 +8128,7 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
               </span>
             </button>
             <button data-action="open-subpage" data-page="family" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-white/5">
-              <span class="flex items-center gap-3 text-xs font-medium text-white"><span>🛡️</span> Family & Clan</span>
+              <span class="flex items-center gap-3 text-xs font-medium text-white"><span>🛡️</span> Family</span>
               <i data-lucide="chevron-right" class="w-4 h-4 text-slate-500"></i>
             </button>
             <button data-action="open-subpage" data-page="cp" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-white/5">
@@ -10602,6 +10740,46 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
             state.activeTab = 'home';
             render();
           }
+          else if (action === 'select-family-crest') {
+            state.selectedFamilyCrest = el.dataset.crest || '🏰';
+            render();
+          }
+          else if (action === 'join-family') {
+            const fam = (state.families || []).find(f => f.id === el.dataset.id);
+            if (fam) {
+              fam.members = fam.members || [];
+              if (!fam.members.includes(state.user.id)) fam.members.push(state.user.id);
+              state.user.familyId = fam.id;
+              state.user.familyName = fam.name;
+              state.user.familyCrest = fam.crest || '🏰';
+              state.user.familyRole = (fam.leaderId === state.user.id) ? 'Leader' : 'Member';
+              if (state.viewedProfile && state.viewedProfile.id === state.user.id) state.viewedProfile = { ...state.user };
+              saveState(true);
+              render();
+              showToast(`Joined ${fam.crest || '🏰'} ${fam.name}!`);
+            }
+          }
+          else if (action === 'leave-family') {
+            const oldName = state.user.familyName;
+            const fam = (state.families || []).find(f => f.id === state.user.familyId || f.name === oldName);
+            if (fam && fam.members) fam.members = fam.members.filter(id => id !== state.user.id);
+            state.user.familyId = '';
+            state.user.familyName = '';
+            state.user.familyCrest = '';
+            state.user.familyRole = '';
+            if (state.viewedProfile && state.viewedProfile.id === state.user.id) state.viewedProfile = { ...state.user };
+            saveState(true);
+            render();
+            showToast(`Left ${oldName || 'Family'}.`);
+          }
+          else if (action === 'copy-family-invite') {
+            const base = window.location.href.split('?')[0].split('#')[0];
+            const famLink = `${base}?family_invite=${encodeURIComponent(state.user.familyId || 'FAM-001')}&family_name=${encodeURIComponent(state.user.familyName || 'LUX Family')}`;
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(famLink).catch(() => {});
+            }
+            showToast('Family Invite Link copied!');
+          }
           else if (action === 'close-subpage') {
             if (state.subPageHistory && state.subPageHistory.length > 0) {
               state.subPage = state.subPageHistory.pop();
@@ -12223,6 +12401,53 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
           state.showRoomRechargeModal = false;
           saveState(); render();
           showToast(`QR Receipt ${refNum} submitted! Pending Admin/CEO approval.`);
+        });
+      }
+
+      const createFamilyForm = document.getElementById('create-family-form');
+      if (createFamilyForm) {
+        createFamilyForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const name = (document.getElementById('fam-create-name')?.value || '').trim();
+          const motto = (document.getElementById('fam-create-motto')?.value || '').trim() || 'United in Prestige & Victory';
+          if (name.length < 2) {
+            showToast('Please enter a Family Name (at least 2 characters).', 'error');
+            return;
+          }
+          state.families = state.families || [];
+          const dup = state.families.find(f => f.name.toLowerCase() === name.toLowerCase());
+          if (dup) {
+            showToast('A Family with that name already exists.', 'error');
+            return;
+          }
+          const crest = state.selectedFamilyCrest || '🏰';
+          const famId = 'FAM-' + Math.floor(1000 + Math.random() * 9000);
+          const fam = {
+            id: famId,
+            name,
+            crest,
+            motto,
+            leaderId: state.user.id,
+            leaderName: state.user.name,
+            members: [state.user.id],
+            createdAt: Date.now()
+          };
+          state.families.unshift(fam);
+          state.user.familyId = famId;
+          state.user.familyName = name;
+          state.user.familyCrest = crest;
+          state.user.familyRole = 'Leader';
+          if (state.viewedProfile && state.viewedProfile.id === state.user.id) state.viewedProfile = { ...state.user };
+          const pk = getPeriodKeys();
+          state.familyContribs = state.familyContribs || [];
+          if (!state.familyContribs.find(x => x.name === name)) {
+            state.familyContribs.push({ name, dailyKey: pk.dailyKey, weeklyKey: pk.weeklyKey, monthlyKey: pk.monthlyKey, daily: 0, weekly: 0, monthly: 0, total: 0 });
+          }
+          pushFirebaseNode(`lux_families/${famId}`, fam);
+          saveState(true);
+          render();
+          showToast(`${crest} Family "${name}" created!`);
+          if (window.confetti) confetti({ particleCount: 70, spread: 80, origin: { y: 0.6 } });
         });
       }
 
