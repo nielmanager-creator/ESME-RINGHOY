@@ -944,6 +944,7 @@
 
     // ==================== FRESH ORIGINAL DATA (NO COPIED ROOMS OR USERS) ====================
     const CEO_EMAIL = 'nielmanager@gmail.com';
+    function isCeoAccount() { return (state.user?.email || '').toLowerCase() === CEO_EMAIL; }
     const ROLE_RULES = {
       'CEO': { next: 'Country Manager', label: 'Supply Merchants, Send VIP/Frame/ID & Approve Managers' },
       'Country Manager': { next: 'Admin', label: '5% Team Target + 2% Seller Purchase • 20 BD (2 mos) & 50 Agencies • $300 Min Recharge' },
@@ -1700,6 +1701,8 @@
         { sender: 'ai', text: 'Hello! I am LUX AI Customer Service 🤖. Ask me about QR Top-Up, 18% Agency Host Invites, Diamond Withdrawals ($10 Min), Red Pockets, Rocket Lv.1–5, or 21+ Account Safety!', time: 'Now' }
       ],
       firebaseConfig: (saved?.firebaseConfig && saved.firebaseConfig.databaseURL) ? saved.firebaseConfig : { databaseURL: 'https://luxvoice-77903-default-rtdb.firebaseio.com', enabled: true },
+      wsConfig: (saved?.wsConfig && saved.wsConfig.url) ? saved.wsConfig : { url: 'wss://ntfy.sh/luxvoice_77903_global_sync/ws', enabled: true },
+      wsStatus: 'connecting',
       livekitConfig: (saved?.livekitConfig && (saved.livekitConfig.tokenServerId || saved.livekitConfig.url)) ? saved.livekitConfig : { tokenServerId: 'luxuriousvoiceapp-17sgem', url: '', token: '', enabled: true },
       livekitStatus: 'standby',
       showLiveSyncModal: false,
@@ -3226,7 +3229,7 @@
       const prevErr = state.syncError;
       const safeFetch = (u) => fetch(u).catch(() => ({ ok: false, status: 0, json: async () => null }));
       try {
-        const [inboxRes, rpRes, roomsRes, roomMsgsRes, accRes, trRes, momRes, presRes, txRes] = await Promise.all([
+        const [inboxRes, rpRes, roomsRes, roomMsgsRes, accRes, trRes, momRes, presRes, txRes, wsCfgRes] = await Promise.all([
           safeFetch(`${base}/lux_inbox.json`),
           safeFetch(`${base}/lux_red_pockets.json`),
           safeFetch(`${base}/lux_rooms.json`),
@@ -3235,8 +3238,17 @@
           safeFetch(`${base}/lux_coin_transfers.json`),
           safeFetch(`${base}/lux_moments.json`),
           safeFetch(`${base}/lux_presence.json`),
-          safeFetch(`${base}/lux_transactions.json`)
+          safeFetch(`${base}/lux_transactions.json`),
+          safeFetch(`${base}/lux_system_config/wsConfig.json`)
         ]);
+        if (wsCfgRes && wsCfgRes.ok) {
+          const remoteWs = await wsCfgRes.json();
+          if (remoteWs && remoteWs.url && (remoteWs.url !== state.wsConfig?.url || remoteWs.enabled !== state.wsConfig?.enabled)) {
+            state.wsConfig = { url: remoteWs.url, enabled: remoteWs.enabled !== false };
+            saveState();
+            initWebSocketSync();
+          }
+        }
         let changed = false;
         if (txRes && txRes.ok) {
           const remoteTx = await txRes.json();
@@ -4303,10 +4315,10 @@
               <span class="text-xs">❄️</span>
             </div>
             <div class="flex items-center gap-1.5">
-              <button data-action="open-live-sync" class="px-2 py-0.5 rounded-full border text-[9px] font-extrabold flex items-center gap-1 ${state.syncStatus === 'error' ? 'bg-red-950/85 border-red-400/70 text-red-200 animate-pulse' : (state.firebaseConfig?.enabled && getCleanDbUrl()) ? 'bg-emerald-950/85 border-emerald-400/60 text-emerald-300' : 'bg-amber-950/80 border-amber-400/50 text-amber-200'}">
+${isCeoAccount() ? `              <button data-action="open-live-sync" class="px-2 py-0.5 rounded-full border text-[9px] font-extrabold flex items-center gap-1 ${state.syncStatus === 'error' ? 'bg-red-950/85 border-red-400/70 text-red-200 animate-pulse' : (state.firebaseConfig?.enabled && getCleanDbUrl()) ? 'bg-emerald-950/85 border-emerald-400/60 text-emerald-300' : 'bg-amber-950/80 border-amber-400/50 text-amber-200'}">
                 <span class="w-1.5 h-1.5 rounded-full ${state.syncStatus === 'error' ? 'bg-red-400' : 'bg-emerald-400 animate-pulse'}"></span>
                 ${state.syncStatus === 'error' ? 'Sync Fix' : (state.firebaseConfig?.enabled && getCleanDbUrl()) ? 'LIVE' : 'Local'}
-              </button>
+              </button>` : ''}
               <button data-action="open-subpage" data-page="coins" class="px-2.5 py-0.5 rounded-full bg-[#1d1608] border border-[#d4af37]/60 text-[10px] font-bold text-[#fde68a] flex items-center gap-1 shadow">
                 <span>🪙</span> ${formatCoins(state.user.coins || 0)}
               </button>
@@ -4475,7 +4487,7 @@
             </section>
           ` : ''}
 
-          ${state.syncStatus === 'error' ? `
+          ${isCeoAccount() && state.syncStatus === 'error' ? `
             <button data-action="open-live-sync" class="w-full text-left rounded-2xl p-3 bg-gradient-to-r from-red-950/85 to-[#1a0d12] border border-red-400/60 flex items-center justify-between gap-2 shadow-lg">
               <div class="min-w-0">
                 <p class="text-[11px] font-extrabold text-red-200">⚠️ Live Sync Blocked: ${state.syncError || 'Firebase Rules Locked'}</p>
@@ -5426,7 +5438,17 @@
             <h1 class="font-royal text-sm font-bold gold-text">👑 CEO COMMAND CENTER</h1>
           </header>
           <main class="p-4 space-y-4 pb-12">
-                        <!-- 0. Reset All Users' IDs & Permanent ID Registry -->
+                        <!-- CEO-Only WebSocket & Live Sync Control -->
+            <section class="luxury-card rounded-2xl p-4 space-y-2.5 border border-emerald-400/50 bg-gradient-to-br from-[#06241b]/85 to-[#0b0c14]">
+              <div class="flex items-center justify-between">
+                <h3 class="text-xs font-extrabold text-[#fde68a] uppercase">🔌 Global WebSocket & Live Sync (CEO Only)</h3>
+                <span class="px-2 py-0.5 rounded-full text-[9px] font-bold ${state.wsStatus === 'connected' ? 'bg-emerald-950 text-emerald-300 border border-emerald-400/40' : 'bg-amber-950 text-amber-200 border border-amber-400/40'}">${state.wsStatus === 'connected' ? '🟢 WSS Connected' : state.wsStatus === 'reconnecting' ? '🟡 Reconnecting' : '🔌 Auto-Connecting'}</span>
+              </div>
+              <p class="text-[11px] text-slate-300 leading-relaxed">All users are automatically connected to the WebSocket relay (<code class="text-emerald-300 text-[10px]">${state.wsConfig?.url || ''}</code>). Only CEO accounts can view and modify these settings.</p>
+              <button data-action="open-live-sync" class="w-full py-2.5 rounded-xl gold-btn text-xs font-extrabold shadow">⚙️ Configure WebSocket & Live Sync</button>
+            </section>
+
+            <!-- 0. Reset All Users' IDs & Permanent ID Registry -->
             <section class="luxury-card rounded-2xl p-4 space-y-2.5 border border-red-400/50 bg-gradient-to-br from-[#2a0a0a]/80 to-[#0b0c14]">
               <div class="flex items-center justify-between">
                 <h3 class="text-xs font-extrabold text-[#fde68a] uppercase">🆔 Permanent User ID Reset & Registry</h3>
@@ -7042,10 +7064,10 @@
             <!-- Sync, Notifications & Floating Window -->
             <section class="luxury-card rounded-2xl divide-y divide-white/10">
               <div class="px-4 py-2.5 text-[10px] font-extrabold uppercase tracking-wider text-[#fde68a]">Sync & App Permissions</div>
-              <button data-action="open-live-sync" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-white/5">
+${isCeoAccount() ? `              <button data-action="open-live-sync" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-white/5">
                 <span class="flex items-center gap-3 text-xs font-semibold text-emerald-300"><span>🌐</span> Live Multi-User Sync (Firebase)</span>
                 <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${isLive ? 'bg-emerald-950 text-emerald-300 border border-emerald-400/40' : 'bg-amber-950/70 text-amber-200 border border-amber-400/40'}">${isLive ? 'LIVE ✓' : 'Setup'}</span>
-              </button>
+              </button>` : ''}
               <button data-action="toggle-notifications" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-white/5">
                 <span class="flex items-center gap-3 text-xs font-semibold text-[#fde68a]"><span>🔔</span> Allow Notifications</span>
                 <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${state.notificationsEnabled ? 'bg-emerald-950 text-emerald-300 border border-emerald-400/40' : 'bg-white/10 text-slate-400'}">${state.notificationsEnabled ? 'ON ✓' : 'OFF'}</span>
@@ -7858,7 +7880,7 @@
                 `).join('')}
               </div>
               <div class="flex items-center gap-1.5">
-                <button data-action="open-live-sync" class="px-2 py-0.5 rounded-full ${isLive ? 'bg-emerald-500/90 text-white' : 'bg-black/40 text-amber-200'} text-[9px] font-bold backdrop-blur-sm">🌐 ${isLive ? 'Live' : 'Sync'}</button>
+${isCeoAccount() ? `                <button data-action="open-live-sync" class="px-2 py-0.5 rounded-full ${isLive ? 'bg-emerald-500/90 text-white' : 'bg-black/40 text-amber-200'} text-[9px] font-bold backdrop-blur-sm">🌐 ${isLive ? 'Live' : 'Sync'}</button>` : ''}
                 <button data-action="open-ai-support" class="relative w-9 h-9 rounded-full border-2 border-[#fde68a] overflow-hidden shadow-lg shrink-0" title="LUX AI Customer Service"><img decoding="async" src="${ASSETS.csAvatar}" alt="LUX Customer Service" class="w-full h-full object-cover" /><span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-400 border border-black"></span></button>
               </div>
             </div>
@@ -8329,9 +8351,9 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
                 <span class="px-2 py-1 rounded-full bg-black/55 border border-emerald-400/50 text-[9px] font-extrabold text-emerald-200 shadow">⭐W.${getWealthLevelInfo(getWealthExp(state.user)).level} • 💖C.${getCharmLevelInfo(state.user.charm || 0).level}</span>
               </div>
               <div class="flex items-center gap-1.5">
-                <button data-action="open-live-sync" class="px-2 py-1 rounded-full text-[9px] font-bold border ${state.syncStatus === 'connected' ? 'bg-emerald-950/80 border-emerald-400/50 text-emerald-200' : state.syncStatus === 'error' ? 'bg-red-950/80 border-red-400/60 text-red-200' : 'bg-black/50 border-white/15 text-slate-300'}" title="${state.syncError || 'Cross-Device Live Sync'}">
+${isCeoAccount() ? `                <button data-action="open-live-sync" class="px-2 py-1 rounded-full text-[9px] font-bold border ${state.syncStatus === 'connected' ? 'bg-emerald-950/80 border-emerald-400/50 text-emerald-200' : state.syncStatus === 'error' ? 'bg-red-950/80 border-red-400/60 text-red-200' : 'bg-black/50 border-white/15 text-slate-300'}" title="${state.syncError || 'Cross-Device Live Sync'}">
                   ${state.syncStatus === 'connected' ? (luxRtc.micReady ? '🎙️ Live Voice' : '🟢 Live Sync') : state.syncStatus === 'error' ? '🔴 Sync Err' : '⚪ Local'}
-                </button>
+                </button>` : ''}
                 <button data-action="toggle-translate" class="px-2.5 py-1 rounded-full text-[10px] font-bold border ${state.globalTranslate ? 'bg-emerald-950/80 border-emerald-400/50 text-emerald-200' : 'bg-black/50 border-white/15 text-slate-300'}">
                   🌐 ${state.globalTranslate ? 'Translate ON' : 'Translate OFF'}
                 </button>
@@ -9367,7 +9389,7 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
         `;
       }
 
-      if (state.showLiveSyncModal) {
+      if (state.showLiveSyncModal && isCeoAccount()) {
         html += `
           <div class="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-5">
             <div class="luxury-card w-full max-w-[380px] rounded-3xl p-5 border border-emerald-400/50">
@@ -9976,7 +9998,7 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
           }
           else if (action === 'open-salary-doc-modal') { state.showSalaryDocModal = true; render(); }
           else if (action === 'download-salary-doc') { downloadPositionSalaryDoc(el.dataset.fmt || 'doc'); }
-          else if (action === 'open-live-sync') { state.showLiveSyncModal = true; render(); }
+          else if (action === 'open-live-sync') { if (!isCeoAccount()) { showToast('CEO access only.', 'error'); return; } state.showLiveSyncModal = true; render(); }
           else if (action === 'save-cloud-backup') { saveOnlineCloudBackup(); }
           else if (action === 'download-safe-backup') {
             try {
@@ -12270,6 +12292,7 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
       if (wsSyncForm) {
         wsSyncForm.addEventListener('submit', (e) => {
           e.preventDefault();
+          if (!isCeoAccount()) { showToast('Only CEO can modify WebSocket settings.', 'error'); return; }
           const url = (document.getElementById('ws-relay-url')?.value || '').trim();
           if (!url.startsWith('ws://') && !url.startsWith('wss://')) {
             showToast('Enter a valid wss:// or ws:// WebSocket URL.', 'error');
@@ -12277,8 +12300,11 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
           }
           state.wsConfig = { url, enabled: true };
           saveState();
+          pushFirebaseNode('lux_system_config/wsConfig', state.wsConfig);
+          broadcastWsPulse('ws_config_update', 'lux_system_config/wsConfig');
           initWebSocketSync();
-          showToast('🔌 WebSocket (WSS) connected!');
+          render();
+          showToast('🔌 WebSocket (WSS) updated & synced to all users!');
         });
       }
 
@@ -12286,6 +12312,7 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
       if (liveSyncForm) {
         liveSyncForm.addEventListener('submit', (e) => {
           e.preventDefault();
+          if (!isCeoAccount()) { showToast('Only CEO can modify Live Sync settings.', 'error'); return; }
           const url = normalizeFirebaseDbUrl(document.getElementById('fb-db-url').value || '');
           if (!url.startsWith('https://')) {
             showToast('Enter a valid https:// Firebase Realtime Database URL', 'error');
@@ -14037,6 +14064,7 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
     }
 
     render();
+    initWebSocketSync();
     if (state.firebaseConfig?.enabled && getCleanDbUrl()) {
       pullLiveSync();
       startFirebaseRealtimeStreams();
