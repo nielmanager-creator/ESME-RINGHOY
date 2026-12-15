@@ -1,5 +1,14 @@
-AURELIA VOICE — ANDROID PWA & DEPLOYMENT PACKAGE
+LUX VOICE CHAT ROOM — FLY.IO DEPLOYMENT PACKAGE
 ================================================
-1. Deploy instantly by uploading this folder to Netlify Drop, Vercel, Cloudflare Pages, or GitHub Pages.
-2. Open the deployed HTTPS URL on any Android device in Chrome -> tap Menu -> "Install app" (or "Add to Home screen").
-3. To generate a Play Store / APK build, paste your deployed HTTPS URL into https://www.pwabuilder.com/.
+1. Install flyctl if needed:
+   - Windows (PowerShell): pwsh -Command "iwr https://fly.io/install.ps1 -useb | iex"
+   - Mac/Linux/Termux: curl -L https://fly.io/install.sh | sh
+
+2. Unzip this folder and open a terminal inside it, then run:
+   fly auth login
+   fly launch --copy-config --no-deploy
+   fly deploy
+
+3. Your app will go live at:
+   https://<your-app-name>.fly.dev
+   (Singapore 'sin' region pre-selected for low-latency Philippines access, with HTTPS & Firebase RTDB live sync enabled.)

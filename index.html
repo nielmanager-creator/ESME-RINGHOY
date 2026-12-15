@@ -5174,7 +5174,7 @@
       if (page === 'transactions') {
         const f = state.txFilter || 'all';
         const myTxs = (state.transactions || []).filter(t => t.userId === state.user.id || (state.user.email || '').toLowerCase() === CEO_EMAIL);
-        const filtered = f === 'all' ? myTxs : myTxs.filter(t => t.type === f);
+        const filtered = f === 'all' ? myTxs : (f === 'gift' ? myTxs.filter(t => t.type === 'gift' || t.type === 'gift_received') : myTxs.filter(t => t.type === f));
         const totalIn = myTxs.filter(t => t.currency === 'Coins' && t.amount > 0).reduce((s, t) => s + t.amount, 0);
         const totalOut = myTxs.filter(t => t.currency === 'Coins' && t.amount < 0).reduce((s, t) => s + Math.abs(t.amount), 0);
         const typeLabels = { all: 'All', recharge: 'Recharge', gift: 'Gifts', game: 'Games', red_pocket: 'Red Pocket', agency_cut: 'Agency', withdraw: 'Withdraw' };
@@ -10985,7 +10985,7 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
               return;
             }
             state.user.coins -= cost;
-            recordTransaction('gift', -cost, 'Coins', `Sent ${gift.name} x${state.giftMultiplier} in ${room.title}`, { roomId: room.id });
+            recordTransaction('vip', -cost, 'Coins', `Activated ${tier.name} (VIP ${lvl})`, { balanceAfter: state.user.coins });
             state.user.vipLevel = lvl;
             const fObj = VIP_FRAMES[tier.frameIdx];
             if (fObj) {
@@ -13028,6 +13028,14 @@ ${renderFramedAvatar(state.user.avatar, state.user.equippedFrame, 'w-24 h-24', '
             const recipientLabel = targetSeats.length > 1
               ? `All Seated (${targetSeats.length})`
               : (primaryTargetSeat?.occupiedBy ? `Seat #${primaryTargetSeat.index + 1} • ${primaryTargetSeat.occupiedBy.name}` : `Seat #1`);
+            recordTransaction('gift', -cost, 'Coins', `Sent ${gift.name} x${state.giftMultiplier} to ${recipientLabel} in ${room.title}`, { roomId: room.id, recipientId: hostAccount?.id || '' });
+            if (hostAccount) {
+              const recDiamonds = (hostAccount.role === 'Host' && hostAccount.agencyId) ? Math.round(addedTarget * 0.82) : addedTarget;
+              recordTransaction('gift_received', recDiamonds, 'Diamonds', `Received ${gift.name} x${state.giftMultiplier} from ${state.user.name} in ${room.title}`, { userId: hostAccount.id, userName: hostAccount.name, roomId: room.id, balanceAfter: hostAccount.diamonds || 0 });
+            }
+            if (luckyWinCoins > 0) {
+              recordTransaction('gift', luckyWinCoins, 'Coins', `Lucky Win ${luckyWinMult}x on ${gift.name} in ${room.title}`, { roomId: room.id });
+            }
             room.messages.push({
               type: 'gift',
               sender: state.user.name,
