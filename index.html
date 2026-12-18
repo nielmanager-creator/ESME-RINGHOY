@@ -7817,6 +7817,157 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="w-
         cp: { name: 'CP Love House', img: ASSETS.card3dCp, sub: 'Intimacy & Partner Showcase' },
         weekly: { name: 'Weekly Star', img: ASSETS.card3dWeekly, sub: 'Rising Luxury Hosts' }
       };
+      if (page === 'cp') {
+        const rings = [
+          { id: 'silver',  name: 'Silver Promise',  icon: '💍', price: 100000,  intimacy: 10000,  color: 'from-slate-400 to-slate-700' },
+          { id: 'rose',    name: 'Rose Gold Vow',   icon: '💖', price: 500000,  intimacy: 60000,  color: 'from-rose-400 to-pink-700' },
+          { id: 'diamond', name: 'Diamond Crown',   icon: '💎', price: 1500000, intimacy: 200000, color: 'from-amber-300 to-rose-600' }
+        ];
+        const selRingId = state.cpSelectedRing || 'rose';
+        const selRing = rings.find(r => r.id === selRingId) || rings[1];
+        const q = (state.cpSearch || '').trim().toLowerCase();
+        const myId = state.user.id;
+        const candidates = (state.accounts || [])
+          .filter(a => a && a.id !== myId && (!q || (a.name || '').toLowerCase().includes(q) || (a.id || '').toLowerCase().includes(q) || (a.country || '').toLowerCase().includes(q)))
+          .slice(0, 12);
+        const partner = state.user.cpPartner || null;
+        const selPartnerId = state.cpSelectedPartnerId || '';
+        const selPartner = candidates.find(a => a.id === selPartnerId) || (state.accounts || []).find(a => a.id === selPartnerId) || null;
+        const daysTogether = partner && partner.since ? Math.max(1, Math.floor((Date.now() - partner.since) / 86400000) + 1) : 1;
+        const rankedCouples = (state.accounts || [])
+          .filter(a => a && a.cpPartner && a.cpPartner.name)
+          .sort((a, b) => ((b.intimacyScore || 0) - (a.intimacyScore || 0)))
+          .slice(0, 6);
+
+        return `
+          <header class="sticky top-0 z-30 px-4 py-3 bg-[#160712]/95 border-b border-pink-400/30 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <button data-action="close-subpage" class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center"><i data-lucide="chevron-left" class="w-5 h-5"></i></button>
+              <h1 class="font-royal text-sm font-bold text-pink-200">Couple Love House</h1>
+            </div>
+            <span class="px-2.5 py-1 rounded-full bg-pink-950/80 border border-pink-400/40 text-[10px] font-bold text-pink-200">🪙 ${formatCoins(state.user.coins || 0)}</span>
+          </header>
+          <main class="pb-16 space-y-4">
+            <div class="relative h-40 overflow-hidden">
+              <img decoding="async" src="${ASSETS.card3dCp}" class="w-full h-full object-cover" />
+              <div class="absolute inset-0 bg-gradient-to-t from-[#0b0c14] via-[#2b0c22]/55 to-transparent"></div>
+              <div class="absolute bottom-3 left-4 right-4 flex items-end justify-between">
+                <div>
+                  <h2 class="font-royal text-xl font-bold text-[#fde68a]">Couple Love House</h2>
+                  <p class="text-[11px] text-pink-100/90">Form a Couple Partner bond &amp; grow intimacy</p>
+                </div>
+                <span class="text-2xl">💞</span>
+              </div>
+            </div>
+
+            <div class="px-4 space-y-4">
+              ${partner ? `
+                <section class="rounded-3xl p-5 bg-gradient-to-b from-[#3b0f2c]/95 to-[#160812]/95 border-2 border-pink-400/50 shadow-[0_0_30px_rgba(244,114,182,0.22)] text-center space-y-3">
+                  <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-pink-500/20 border border-pink-300/40 text-[10px] font-bold text-pink-200">
+                    <span>${partner.ringIcon || '💍'}</span>
+                    <span>${partner.ringName || 'Couple Ring'} • Day ${daysTogether}</span>
+                  </div>
+                  <div class="flex items-center justify-center gap-4">
+                    <div class="flex flex-col items-center">
+                      <img decoding="async" src="${state.user.avatar}" class="w-16 h-16 rounded-full object-cover border-2 border-[#fde68a] shadow-lg" />
+                      <p class="text-[11px] font-bold text-white mt-1 max-w-[90px] truncate">${state.user.name}</p>
+                    </div>
+                    <div class="flex flex-col items-center">
+                      <span class="text-3xl animate-pulse">${partner.ringIcon || '💖'}</span>
+                      <span class="text-[9px] font-extrabold text-pink-300 mt-0.5">${formatCoins(state.user.intimacyScore || 0)} XP</span>
+                    </div>
+                    <div class="flex flex-col items-center">
+                      <img decoding="async" src="${partner.avatar || state.user.avatar}" class="w-16 h-16 rounded-full object-cover border-2 border-pink-400 shadow-lg" />
+                      <p class="text-[11px] font-bold text-white mt-1 max-w-[90px] truncate">${partner.name}</p>
+                    </div>
+                  </div>
+                  ${partner.note ? `<p class="text-xs italic text-pink-100/85 bg-black/30 rounded-xl px-3 py-2">"${partner.note}"</p>` : ''}
+                  <div class="grid grid-cols-2 gap-2 pt-1">
+                    <button data-action="cp-send-heart" class="py-2.5 rounded-full gold-btn text-xs font-extrabold">💝 Send Heart (10K)</button>
+                    <button data-action="cp-break-confirm" class="py-2.5 rounded-full bg-white/10 border border-rose-400/40 text-xs font-bold text-rose-200">End Bond</button>
+                  </div>
+                  ${state.cpConfirmBreak ? `
+                    <div class="mt-2 p-3 rounded-2xl bg-black/60 border border-rose-500/40 space-y-2">
+                      <p class="text-[11px] text-rose-100">Are you sure you want to end this couple bond with <strong>${partner.name}</strong>?</p>
+                      <div class="flex gap-2 justify-center">
+                        <button data-action="cp-break-cancel" class="px-4 py-1.5 rounded-full bg-white/10 text-[11px] font-bold text-white">Cancel</button>
+                        <button data-action="cp-break-yes" class="px-4 py-1.5 rounded-full bg-rose-600 text-[11px] font-extrabold text-white">Confirm End</button>
+                      </div>
+                    </div>
+                  ` : ''}
+                </section>
+              ` : `
+                <section class="rounded-3xl p-4 bg-gradient-to-b from-[#2f0d24]/95 to-[#120710]/95 border border-pink-400/40 space-y-3.5">
+                  <div class="flex items-center justify-between">
+                    <h3 class="font-royal text-sm font-bold text-[#fde68a]">💍 Form Couple Partner</h3>
+                    <span class="text-[10px] text-pink-200/80">Choose ring &amp; partner</span>
+                  </div>
+
+                  <div>
+                    <p class="text-[11px] font-semibold text-pink-200 mb-2">1. Select Couple Ring</p>
+                    <div class="grid grid-cols-3 gap-2">
+                      ${rings.map(r => `
+                        <button data-action="cp-pick-ring" data-ring="${r.id}" class="p-2.5 rounded-2xl border text-center transition ${selRingId === r.id ? 'border-[#fde68a] bg-gradient-to-b ' + r.color + ' shadow-lg scale-[1.02]' : 'border-white/15 bg-black/35'}">
+                          <div class="text-2xl">${r.icon}</div>
+                          <p class="text-[10px] font-bold text-white mt-1 leading-tight">${r.name}</p>
+                          <p class="text-[9px] text-[#fde68a] font-extrabold mt-0.5">🪙 ${formatCoins(r.price)}</p>
+                        </button>
+                      `).join('')}
+                    </div>
+                  </div>
+
+                  <div>
+                    <p class="text-[11px] font-semibold text-pink-200 mb-1.5">2. Find Your Partner</p>
+                    <input id="cp-partner-search" type="text" value="${state.cpSearch || ''}" placeholder="Search by Name, ID, or Country..." class="w-full px-3 py-2 rounded-xl bg-black/50 border border-pink-400/35 text-xs text-white focus:outline-none" />
+                    <div class="mt-2 space-y-1.5 max-h-48 overflow-y-auto no-scrollbar">
+                      ${candidates.length === 0 ? `<p class="text-[11px] text-slate-400 py-3 text-center">No matching users found.</p>` : candidates.map(a => `
+                        <button data-action="cp-pick-partner" data-id="${a.id}" class="w-full p-2 rounded-xl border flex items-center justify-between gap-2 text-left transition ${selPartnerId === a.id ? 'bg-pink-600/30 border-[#fde68a]' : 'bg-black/35 border-white/10'}">
+                          <div class="flex items-center gap-2.5 min-w-0">
+                            <img decoding="async" src="${a.avatar || state.user.avatar}" class="w-9 h-9 rounded-full object-cover border border-pink-300/60 shrink-0" />
+                            <div class="min-w-0">
+                              <p class="text-xs font-bold text-white truncate">${a.flag || '🌐'} ${a.name}</p>
+                              <p class="text-[10px] text-slate-400 truncate">ID: ${a.id}${a.country ? ' • ' + a.country : ''}</p>
+                            </div>
+                          </div>
+                          <span class="px-2 py-0.5 rounded-full text-[9px] font-extrabold shrink-0 ${selPartnerId === a.id ? 'bg-[#fde68a] text-black' : 'bg-white/10 text-pink-200'}">${selPartnerId === a.id ? 'Selected ✓' : 'Select'}</span>
+                        </button>
+                      `).join('')}
+                    </div>
+                  </div>
+
+                  <div>
+                    <p class="text-[11px] font-semibold text-pink-200 mb-1.5">3. Dedication Note (Optional)</p>
+                    <input id="cp-love-note" type="text" maxlength="80" value="${state.cpDraftNote || ''}" placeholder="Write a short message for your partner..." class="w-full px-3 py-2 rounded-xl bg-black/50 border border-pink-400/35 text-xs text-white focus:outline-none" />
+                  </div>
+
+                  <button data-action="cp-form-submit" class="w-full py-3 rounded-full gold-btn text-xs font-extrabold shadow-lg">
+                    ${selPartner ? `💞 Form Couple with ${selPartner.name} (🪙 ${formatCoins(selRing.price)})` : `Select a Partner Above`}
+                  </button>
+                </section>
+              `}
+
+              <section class="luxury-card rounded-2xl p-4 space-y-2.5 border border-[#d4af37]/30">
+                <div class="flex items-center justify-between">
+                  <h3 class="font-royal text-xs font-bold gold-text">🏆 Top Coupled Pairs</h3>
+                  <button data-action="open-subpage" data-page="honor" class="text-[10px] text-[#fde68a] underline">Full Rankings</button>
+                </div>
+                ${rankedCouples.length === 0 ? `<p class="text-[11px] text-slate-400 text-center py-2">No coupled pairs yet — be the first!</p>` : rankedCouples.map((a, idx) => `
+                  <div class="p-2.5 rounded-xl bg-black/40 border border-white/10 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                      <span class="w-5 text-center text-xs font-black text-[#fde68a]">#${idx + 1}</span>
+                      <img decoding="async" src="${a.avatar || state.user.avatar}" class="w-8 h-8 rounded-full object-cover border border-pink-300/60" />
+                      <span class="text-xs">${a.cpPartner.ringIcon || '💖'}</span>
+                      <p class="text-xs font-bold text-white truncate">${a.name} &amp; ${a.cpPartner.name}</p>
+                    </div>
+                    <span class="text-[10px] font-extrabold text-pink-300 shrink-0">${formatCoins(a.intimacyScore || 0)} XP</span>
+                  </div>
+                `).join('')}
+              </section>
+            </div>
+          </main>
+        `;
+      }
+
       const meta = titles[page] || titles.lucky;
       return `
         <header class="sticky top-0 z-30 px-4 py-3 bg-[#0b0c14]/95 border-b border-[#d4af37]/20 flex items-center justify-between">
@@ -11129,6 +11280,88 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
           }
           else if (action === 'open-create-moment') { state.showCreateMoment = true; render(); }
           else if (action === 'open-rule') { state.showRuleModal = true; render(); }
+          else if (action === 'cp-pick-ring') {
+            state.cpSelectedRing = el.dataset.ring || 'rose';
+            render();
+          }
+          else if (action === 'cp-pick-partner') {
+            state.cpSelectedPartnerId = el.dataset.id || '';
+            const nEl = document.getElementById('cp-love-note');
+            if (nEl) state.cpDraftNote = nEl.value;
+            render();
+          }
+          else if (action === 'cp-form-submit') {
+            const rings = {
+              silver:  { name: 'Silver Promise', icon: '💍', price: 100000,  intimacy: 10000 },
+              rose:    { name: 'Rose Gold Vow',  icon: '💖', price: 500000,  intimacy: 60000 },
+              diamond: { name: 'Diamond Crown',  icon: '💎', price: 1500000, intimacy: 200000 }
+            };
+            const ring = rings[state.cpSelectedRing || 'rose'] || rings.rose;
+            const pid = state.cpSelectedPartnerId;
+            const pAcc = (state.accounts || []).find(a => a && a.id === pid);
+            if (!pAcc) { showToast('Please select a partner first.', 'error'); return; }
+            if ((state.user.coins || 0) < ring.price) { showToast('Not enough coins! Top up in Recharge.', 'error'); return; }
+            const noteEl = document.getElementById('cp-love-note');
+            const note = ((noteEl ? noteEl.value : state.cpDraftNote) || '').trim().slice(0, 80);
+            state.user.coins -= ring.price;
+            state.user.intimacyScore = (state.user.intimacyScore || 0) + ring.intimacy;
+            state.user.cpPartner = {
+              id: pAcc.id,
+              name: pAcc.name,
+              avatar: pAcc.avatar || state.user.avatar,
+              ringName: ring.name,
+              ringIcon: ring.icon,
+              note,
+              since: Date.now()
+            };
+            const selfAcc = (state.accounts || []).find(a => a && a.id === state.user.id);
+            if (selfAcc) {
+              selfAcc.cpPartner = state.user.cpPartner;
+              selfAcc.intimacyScore = state.user.intimacyScore;
+            }
+            recordTransaction('couple', -ring.price, 'Coins', `Formed Couple with ${pAcc.name} (${ring.name})`);
+            state.cpDraftNote = '';
+            state.cpConfirmBreak = false;
+            saveState();
+            if (typeof pushFirebaseNode === 'function') {
+              pushFirebaseNode(`lux_accounts/${state.user.id}/cpPartner`, state.user.cpPartner);
+              pushFirebaseNode(`lux_accounts/${state.user.id}/intimacyScore`, state.user.intimacyScore);
+            }
+            luxConfetti({ particleCount: 75, spread: 80 });
+            showToast(`${ring.icon} Formed Couple with ${pAcc.name}! +${ring.intimacy.toLocaleString()} XP`);
+            render();
+          }
+          else if (action === 'cp-send-heart') {
+            if (!state.user.cpPartner) return;
+            const cost = 10000;
+            if ((state.user.coins || 0) < cost) { showToast('Not enough coins! Top up in Recharge.', 'error'); return; }
+            state.user.coins -= cost;
+            state.user.intimacyScore = (state.user.intimacyScore || 0) + 1500;
+            const selfAcc = (state.accounts || []).find(a => a && a.id === state.user.id);
+            if (selfAcc) selfAcc.intimacyScore = state.user.intimacyScore;
+            recordTransaction('couple', -cost, 'Coins', `Sent Heart to ${state.user.cpPartner.name}`);
+            saveState();
+            if (typeof pushFirebaseNode === 'function') {
+              pushFirebaseNode(`lux_accounts/${state.user.id}/intimacyScore`, state.user.intimacyScore);
+            }
+            showToast(`💝 Sent Heart! +1,500 Intimacy XP`);
+            render();
+          }
+          else if (action === 'cp-break-confirm') { state.cpConfirmBreak = true; render(); }
+          else if (action === 'cp-break-cancel')  { state.cpConfirmBreak = false; render(); }
+          else if (action === 'cp-break-yes') {
+            const oldName = state.user.cpPartner?.name || 'partner';
+            state.user.cpPartner = null;
+            state.cpConfirmBreak = false;
+            const selfAcc = (state.accounts || []).find(a => a && a.id === state.user.id);
+            if (selfAcc) selfAcc.cpPartner = null;
+            saveState();
+            if (typeof pushFirebaseNode === 'function') {
+              pushFirebaseNode(`lux_accounts/${state.user.id}/cpPartner`, null);
+            }
+            showToast(`Ended couple bond with ${oldName}.`);
+            render();
+          }
           else if (action === 'open-room-games') { state.showRoomGamesModal = true; render(); }
           else if (action === 'launch-jackpothero') {
             closeAllModals();
@@ -11678,6 +11911,21 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
         });
       });
 
+      const cpSearchEl = document.getElementById('cp-partner-search');
+      if (cpSearchEl && !cpSearchEl.dataset.bound) {
+        cpSearchEl.dataset.bound = '1';
+        cpSearchEl.addEventListener('input', (e) => {
+          state.cpSearch = e.target.value;
+          render();
+          const fEl = document.getElementById('cp-partner-search');
+          if (fEl) { fEl.focus(); fEl.setSelectionRange(fEl.value.length, fEl.value.length); }
+        });
+      }
+      const cpNoteEl = document.getElementById('cp-love-note');
+      if (cpNoteEl && !cpNoteEl.dataset.bound) {
+        cpNoteEl.dataset.bound = '1';
+        cpNoteEl.addEventListener('input', (e) => { state.cpDraftNote = e.target.value; });
+      }
       const searchInput = document.getElementById('room-search-input');
       if (searchInput) {
         searchInput.addEventListener('input', (e) => {
