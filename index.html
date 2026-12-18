@@ -1869,8 +1869,18 @@
       aiSupportMessages: saved?.aiSupportMessages || [
         { sender: 'ai', text: 'Hello! I am LUX AI Customer Service 🤖. Ask me about QR Top-Up, 18% Agency Host Invites, Diamond Withdrawals ($10 Min), Red Pockets, Rocket Lv.1–5, or 21+ Account Safety!', time: 'Now' }
       ],
-      firebaseConfig: (saved?.firebaseConfig && saved.firebaseConfig.databaseURL) ? saved.firebaseConfig : { databaseURL: 'https://luxvoice-77903-default-rtdb.firebaseio.com', enabled: true },
-      wsConfig: (saved?.wsConfig && saved.wsConfig.url) ? saved.wsConfig : { url: 'wss://ntfy.sh/luxvoice_77903_global_sync/ws', enabled: true },
+      firebaseConfig: (saved?.firebaseConfig && saved.firebaseConfig.databaseURL && !String(saved.firebaseConfig.databaseURL).includes('luxvoice-77903')) ? saved.firebaseConfig : {
+        apiKey: 'AIzaSyDulL1eDLwgsbIGDHtxUwmi6HsBzyTGwow',
+        authDomain: 'luxurious-realtime-data.firebaseapp.com',
+        databaseURL: 'https://luxurious-realtime-data-default-rtdb.asia-southeast1.firebasedatabase.app',
+        projectId: 'luxurious-realtime-data',
+        storageBucket: 'luxurious-realtime-data.firebasestorage.app',
+        messagingSenderId: '171515649244',
+        appId: '1:171515649244:web:8c172afe69e5755004e819',
+        measurementId: 'G-6V3ZD1PG7M',
+        enabled: true
+      },
+      wsConfig: (saved?.wsConfig && saved.wsConfig.url) ? saved.wsConfig : { url: 'wss://ntfy.sh/luxurious_realtime_data_global_sync/ws', enabled: true },
       wsStatus: 'connecting',
       livekitConfig: (saved?.livekitConfig && (saved.livekitConfig.tokenServerId || saved.livekitConfig.url)) ? saved.livekitConfig : { tokenServerId: 'luxuriousvoiceapp-17sgem', url: '', token: '', enabled: true },
       livekitStatus: 'standby',
@@ -2732,8 +2742,67 @@
       }
     };
 
+    const LUX_FB_AUTH_KEY = 'lux_fb_auth_session_v1';
+    window._luxFbAuth = (function () {
+      try { return JSON.parse(localStorage.getItem(LUX_FB_AUTH_KEY) || 'null'); } catch (e) { return null; }
+    })();
+
     function getCleanDbUrl() {
-      return normalizeFirebaseDbUrl(state.firebaseConfig?.databaseURL || '');
+      return normalizeFirebaseDbUrl(state.firebaseConfig?.databaseURL || 'https://luxurious-realtime-data-default-rtdb.asia-southeast1.firebasedatabase.app');
+    }
+
+    async function ensureFirebaseAuthToken() {
+      try {
+        const cfg = state.firebaseConfig || {};
+        const apiKey = cfg.apiKey || 'AIzaSyDulL1eDLwgsbIGDHtxUwmi6HsBzyTGwow';
+        if (!apiKey) return null;
+        const now = Date.now();
+        if (window._luxFbAuth?.idToken && window._luxFbAuth.expiresAt > now + 60000) {
+          return window._luxFbAuth.idToken;
+        }
+        // Try refreshing existing token first
+        if (window._luxFbAuth?.refreshToken) {
+          const rf = await fetch(`https://securetoken.googleapis.com/v1/token?key=${apiKey}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: `grant_type=refresh_token&refresh_token=${encodeURIComponent(window._luxFbAuth.refreshToken)}`
+          });
+          if (rf.ok) {
+            const rd = await rf.json();
+            window._luxFbAuth = {
+              idToken: rd.id_token,
+              refreshToken: rd.refresh_token,
+              uid: rd.user_id,
+              expiresAt: now + (Number(rd.expires_in || 3600) * 1000)
+            };
+            try { localStorage.setItem(LUX_FB_AUTH_KEY, JSON.stringify(window._luxFbAuth)); } catch (e) {}
+            return window._luxFbAuth.idToken;
+          }
+        }
+        // Fall back to Anonymous Sign-In so locked auth != null rules work seamlessly
+        const res = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${apiKey}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ returnSecureToken: true })
+        });
+        if (!res.ok) return null;
+        const data = await res.json();
+        window._luxFbAuth = {
+          idToken: data.idToken,
+          refreshToken: data.refreshToken,
+          uid: data.localId,
+          expiresAt: now + (Number(data.expiresIn || 3600) * 1000)
+        };
+        try { localStorage.setItem(LUX_FB_AUTH_KEY, JSON.stringify(window._luxFbAuth)); } catch (e) {}
+        return window._luxFbAuth.idToken;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    async function fbAuthUrl(base, pathSuffix) {
+      const token = await ensureFirebaseAuthToken();
+      return `${base}/${pathSuffix}.json${token ? `?auth=${encodeURIComponent(token)}` : ''}`;
     }
 
     async function tryRegionFallbackUrl(base, testPath, method = 'GET', bodyStr = null) {
@@ -2764,7 +2833,8 @@
       const prevStatus = state.syncStatus;
       const bodyStr = JSON.stringify(data);
       try {
-        let res = await fetch(`${base}/${pathSuffix}.json`, {
+        const authedUrl = await fbAuthUrl(base, pathSuffix);
+        let res = await fetch(authedUrl, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: bodyStr
@@ -2794,7 +2864,8 @@
       const base = getCleanDbUrl();
       if (!base || !state.firebaseConfig?.enabled) return;
       try {
-        let res = await fetch(`${base}/${pathSuffix}.json`, { method: 'DELETE' });
+        const authedUrl = await fbAuthUrl(base, pathSuffix);
+        let res = await fetch(authedUrl, { method: 'DELETE' });
         if (res.status === 404 && base.includes('.firebaseio.com')) {
           await tryRegionFallbackUrl(base, pathSuffix, 'DELETE');
         }
@@ -9803,7 +9874,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
                   </span>
                 </div>
                 <form id="ws-sync-form" class="space-y-2">
-                  <input id="ws-relay-url" type="url" value="${state.wsConfig?.url || ''}" placeholder="wss://ntfy.sh/luxvoice_77903_global_sync/ws" class="w-full px-3 py-2 rounded-xl bg-black/60 border border-[#d4af37]/40 text-[11px] text-white" required />
+                  <input id="ws-relay-url" type="url" value="${state.wsConfig?.url || ''}" placeholder="wss://ntfy.sh/luxurious_realtime_data_global_sync/ws" class="w-full px-3 py-2 rounded-xl bg-black/60 border border-[#d4af37]/40 text-[11px] text-white" required />
                   <button type="submit" class="w-full py-2 rounded-xl bg-gradient-to-r from-[#d4af37] to-[#f5d061] text-[#1a1102] text-[11px] font-extrabold">Connect WebSocket (WSS)</button>
                 </form>
                 <div class="grid grid-cols-2 gap-2 pt-1">
