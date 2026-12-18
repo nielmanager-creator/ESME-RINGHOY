@@ -2849,6 +2849,9 @@
         } else if (res.status === 401 || res.status === 403) {
           state.syncStatus = 'error';
           state.syncError = 'Firebase Rules Locked (' + res.status + ')';
+        } else if (res.status === 404) {
+          state.syncStatus = 'error';
+          state.syncError = 'DB Not Found (HTTP 404)';
         } else {
           state.syncStatus = 'error';
           state.syncError = 'HTTP ' + res.status;
@@ -3134,8 +3137,8 @@
           });
         }
         const [peersRes, sigRes] = await Promise.all([
-          fetch(`${base}/lux_rtc/${rid}/peers.json`),
-          fetch(`${base}/lux_rtc/${rid}/signals/${state.user.id}.json`)
+          fbAuthUrl(base, `lux_rtc/${rid}/peers`).then(u => fetch(u)),
+          fbAuthUrl(base, `lux_rtc/${rid}/signals/${state.user.id}`).then(u => fetch(u))
         ]);
         if (peersRes.ok) {
           const peersObj = await peersRes.json();
@@ -3465,7 +3468,8 @@
       ['lux_inbox', 'lux_rooms', 'lux_room_msgs', 'lux_red_pockets', 'lux_moments', 'lux_presence', 'lux_accounts'].forEach(node => {
         if (_fbStreams[node]) { try { _fbStreams[node].close(); } catch (e) {} }
         try {
-          const es = new EventSource(`${base}/${node}.json`);
+          const _tok = window._luxFbAuth?.idToken;
+          const es = new EventSource(`${base}/${node}.json${_tok ? `?auth=${encodeURIComponent(_tok)}` : ''}`);
           es.addEventListener('put', () => scheduleSsePull());
           es.addEventListener('patch', () => scheduleSsePull());
           es.onerror = () => { try { es.close(); } catch (err) {} delete _fbStreams[node]; };
@@ -4799,7 +4803,7 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="px
             <button data-action="open-live-sync" class="w-full text-left rounded-2xl p-3 bg-gradient-to-r from-red-950/85 to-[#1a0d12] border border-red-400/60 flex items-center justify-between gap-2 shadow-lg">
               <div class="min-w-0">
                 <p class="text-[11px] font-extrabold text-red-200">⚠️ Live Sync Blocked: ${state.syncError || 'Firebase Rules Locked'}</p>
-                <p class="text-[10px] text-red-100/80">Tap here to unlock Firebase RTDB rules so everyone can see rooms & chat live.</p>
+                <p class="text-[10px] text-red-100/80">${String(state.syncError || '').includes('404') ? 'Create your Realtime Database in Firebase Console (asia-southeast1) or update the DB URL.' : 'Enable Anonymous Auth & publish rules in Firebase Console so everyone can sync live.'}</p>
               </div>
               <span class="px-2.5 py-1 rounded-full gold-btn text-[10px] font-extrabold shrink-0">Fix Now</span>
             </button>
@@ -12069,7 +12073,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
             try {
               const ctrl = new AbortController();
               const timer = setTimeout(() => ctrl.abort(), 3000);
-              let res = await fetch(`${base}/lux_accounts.json`, { signal: ctrl.signal });
+              let res = await fetch(await fbAuthUrl(base, 'lux_accounts'), { signal: ctrl.signal });
               clearTimeout(timer);
               if (res.status === 404 && base.includes('.firebaseio.com')) {
                 const asiaUrl = base.replace('.firebaseio.com', '.asia-southeast1.firebasedatabase.app');
@@ -12165,7 +12169,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
             try {
               const ctrl = new AbortController();
               const timer = setTimeout(() => ctrl.abort(), 3000);
-              const r = await fetch(`${baseDb}/lux_accounts.json`, { signal: ctrl.signal });
+              const r = await fetch(await fbAuthUrl(baseDb, 'lux_accounts'), { signal: ctrl.signal });
               clearTimeout(timer);
               if (r.ok) {
                 const rem = await r.json();
