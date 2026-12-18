@@ -40,8 +40,10 @@
       transform: translateZ(0);
       backface-visibility: hidden;
     }
+    html { overflow-x: hidden; max-width: 100vw; }
     body {
       margin: 0;
+      max-width: 100vw;
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
       text-rendering: optimizeLegibility;
       background:
@@ -4557,26 +4559,28 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="px
               </button>
             </div>
           </div>
-          <div class="flex items-center justify-between">
-            <div class="flex items-center gap-3.5">
-              <div class="lux-logo-wrap w-9 h-9 shrink-0">
-                <div class="lux-logo-inner w-9 h-9">
+          <div class="flex items-center justify-between gap-2 min-w-0">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="lux-logo-wrap w-8 h-8 shrink-0">
+                <div class="lux-logo-inner w-8 h-8">
                   <img decoding="async" src="${ASSETS.appLogo}" alt="LUX" class="w-full h-full object-cover" />
                 </div>
               </div>
-              ${['Mine', 'Hot', 'Discover'].map(tab => `
-                <button data-action="home-filter" data-val="${tab}" class="relative pb-1 text-base transition ${state.homeFilter === tab ? 'font-bold gold-text text-lg' : 'text-slate-400 font-medium'}">
-                  ${tab}
-                  ${state.homeFilter === tab ? '<span class="absolute bottom-0 left-1/2 -translate-x-1/2 w-5 h-0.5 rounded-full bg-[#f5d061]"></span>' : ''}
-                </button>
-              `).join('')}
+              <div class="flex items-center gap-2.5 min-w-0">
+                ${['Mine', 'Hot', 'Discover'].map(tab => `
+                  <button data-action="home-filter" data-val="${tab}" class="relative pb-1 whitespace-nowrap shrink-0 text-[13px] transition ${state.homeFilter === tab ? 'font-extrabold gold-text text-[14px]' : 'text-slate-400 font-medium'}">
+                    ${tab}
+                    ${state.homeFilter === tab ? '<span class="absolute bottom-0 left-0 right-0 mx-auto w-5 h-0.5 rounded-full bg-[#f5d061]"></span>' : ''}
+                  </button>
+                `).join('')}
+              </div>
             </div>
-            <div class="flex items-center gap-2">
-              <button data-action="toggle-search" class="w-9 h-9 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-slate-200 hover:border-[#d4af37]/50">
-                <i data-lucide="search" class="w-4 h-4"></i>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button data-action="toggle-search" class="w-8 h-8 shrink-0 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-slate-200 hover:border-[#d4af37]/50">
+                <i data-lucide="search" class="w-3.5 h-3.5"></i>
               </button>
-              <button data-action="open-create-room" class="px-3 h-9 rounded-full gold-btn text-xs font-bold flex items-center gap-1">
-                <i data-lucide="${getMyOwnedRoom() ? 'mic' : 'plus'}" class="w-3.5 h-3.5"></i> ${getMyOwnedRoom() ? 'My Room' : 'Create Room'}
+              <button data-action="open-create-room" class="px-2.5 h-8 shrink-0 rounded-full gold-btn text-[11px] font-bold flex items-center gap-1 whitespace-nowrap">
+                <i data-lucide="${getMyOwnedRoom() ? 'mic' : 'plus'}" class="w-3.5 h-3.5 shrink-0"></i><span>${getMyOwnedRoom() ? 'My Room' : 'Create'}</span>
               </button>
             </div>
           </div>
@@ -5384,7 +5388,7 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="px
             </div>
           </main>
           <!-- Bottom User Bar -->
-          <div class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[440px] bg-[#1a0b12]/95 border-t border-[#d4af37]/30 px-4 py-2.5 flex items-center justify-between z-40">
+          <div class="fixed bottom-0 left-0 right-0 mx-auto w-full max-w-[440px] bg-[#1a0b12]/95 border-t border-[#d4af37]/30 px-4 py-2.5 flex items-center justify-between z-40">
             <div class="flex items-center gap-2.5">
               <img decoding="async" src="${state.user.avatar}" class="w-10 h-10 rounded-full object-cover border-2 border-[#d4af37]" />
               <div>
@@ -6591,7 +6595,7 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="px
             </div>
 
             <!-- Sticky Bottom Activation Bar -->
-            <footer class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] z-40 px-4 py-3 bg-[#10121c]/95 backdrop-blur-md border-t border-white/10 flex items-center justify-between gap-3">
+            <footer class="fixed bottom-0 left-0 right-0 mx-auto w-full max-w-[430px] z-40 px-4 py-3 bg-[#10121c]/95 backdrop-blur-md border-t border-white/10 flex items-center justify-between gap-3">
               <div class="flex items-center gap-2">
                 <span class="text-xl">🪙</span>
                 <span class="text-base font-extrabold text-white">${tier.priceLabel}<span class="text-xs font-medium text-slate-300">/30 days</span></span>
@@ -8772,7 +8776,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
         { id: 'me', label: 'Me', icon: 'user' }
       ];
       return `
-        <footer class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[440px] z-40 bg-gradient-to-t from-[#24080c]/98 via-[#091f16]/95 to-[#07120d]/95 backdrop-blur-md border-t-2 border-[#d4af37]/50 shadow-[0_-8px_28px_rgba(212,175,55,0.2)]">
+        <footer class="fixed bottom-0 left-0 right-0 mx-auto w-full max-w-[440px] z-40 bg-gradient-to-t from-[#24080c]/98 via-[#091f16]/95 to-[#07120d]/95 backdrop-blur-md border-t-2 border-[#d4af37]/50 shadow-[0_-8px_28px_rgba(212,175,55,0.2)]">
           <nav class="px-2 pt-2 pb-1 grid grid-cols-5">
             ${items.map(it => {
               const active = state.activeTab === it.id;
