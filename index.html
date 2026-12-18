@@ -12998,7 +12998,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
       state.pinataLastWin = 0;
       state.pinataWinCells = [];
       if (!isFree) state.pinataRoundMult = 0;
-      playPinataTone(320, 0.12);
+      playSlotSpinMusic('pinata', state.pinataTurbo);
       render();
 
       const delay = state.pinataTurbo ? 260 : 620;
@@ -13015,6 +13015,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
       if (multFound > 0) state.pinataRoundMult += multFound;
 
       if (scatters >= 3) {
+        playGameSfx('pinata', 'scatter');
         const awarded = 15 + (scatters - 3) * 2;
         state.pinataFreeSpins += awarded;
         showToast(`🌟 ${scatters} Scatters! +${awarded} Free Spins!`);
@@ -13025,7 +13026,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
         state.pinataWinCells = Array.from(winSet);
         const stepWin = baseWin;
         const newAcc = totalAccWin + stepWin;
-        playPinataTone(580, 0.15, 'sine');
+        playGameSfx('pinata', 'cascade');
         render();
 
         setTimeout(() => {
@@ -13061,7 +13062,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
         state.pinataSpinning = false;
 
         if (finalWin > 0) {
-          playPinataTone(780, 0.22, 'sine');
+          playSlotWinChime(!!state.pinataWinTier, 'pinata', state.pinataWinTier?.mult || 1);
           if (state.pinataWinTier && window.confetti) confetti({ particleCount: 85, spread: 80 });
           if (state.pinataWinTier) {
             setTimeout(() => { if (state.pinataWinTier) { state.pinataWinTier = null; render(); } }, 2200);
@@ -13919,7 +13920,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
       state.jkhWin = 0;
       state.jkhWinTier = null;
       state.jkhWinCells = [];
-      if (state.jkhSound) playSlotSpinMusic('ocean', state.jkhTurbo);
+      if (state.jkhSound) playSlotSpinMusic('jackpot', state.jkhTurbo);
       render();
 
       const delay = state.jkhTurbo ? 260 : 620;
@@ -13950,6 +13951,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
         if (res.totalWin > 0 && Math.random() < 0.03) {
           jpBonus = state.jkhJackpots.mini;
           state.jkhJackpots.mini = 800000;
+          playGameSfx('jackpot', 'jackpot');
           showToast(`👑 MINI JACKPOT! +🪙 ${jpBonus.toLocaleString()}!`);
         }
 
@@ -13962,7 +13964,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
         if (state.jkhWin > 0) {
           state.user.coins += state.jkhWin;
           recordTransaction('game', state.jkhWin, 'Coins', 'Jackpot Hero Win');
-          if (state.jkhSound) playSlotWinChime(!!state.jkhWinTier);
+          if (state.jkhSound) playSlotWinChime(!!state.jkhWinTier, 'jackpot', state.jkhWinTier?.mult || 1);
           if (state.jkhWinTier && window.confetti) confetti({ particleCount: 85, spread: 90, origin: { y: 0.45 } });
           setTimeout(() => { if (state.jkhWinTier) { state.jkhWinTier = null; render(); } }, 2200);
         }
@@ -14135,26 +14137,165 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
     ];
     const HO_POOL = ['10','10','10','J','J','J','Q','Q','K','K','A','A','TURTLE','PUFFER','OCTOPUS','MONSTER','SHARK','WILD'];
 
+    // ==================== THEMED 4-GAME WEB AUDIO SFX ENGINE ====================
+    function _luxTone(ctx, freq, startOffset, dur, type = 'sine', vol = 0.08, endFreq = null) {
+      try {
+        const t0 = ctx.currentTime + startOffset;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, t0);
+        if (endFreq && endFreq > 0) osc.frequency.exponentialRampToValueAtTime(endFreq, t0 + dur);
+        gain.gain.setValueAtTime(0.0001, t0);
+        gain.gain.linearRampToValueAtTime(vol, t0 + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t0);
+        osc.stop(t0 + dur + 0.02);
+      } catch (e) {}
+    }
+
+    function _luxNoiseBurst(ctx, startOffset, dur, filterFreq = 3800, vol = 0.05) {
+      try {
+        const sr = ctx.sampleRate || 44100;
+        const len = Math.max(1, Math.floor(sr * dur));
+        const buf = ctx.createBuffer(1, len, sr);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'highpass';
+        filter.frequency.setValueAtTime(filterFreq, ctx.currentTime + startOffset);
+        const gain = ctx.createGain();
+        const t0 = ctx.currentTime + startOffset;
+        gain.gain.setValueAtTime(vol, t0);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+        src.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+        src.start(t0);
+        src.stop(t0 + dur + 0.02);
+      } catch (e) {}
+    }
+
+    function _isGameSoundOn(theme) {
+      if (theme === 'pinata')  return !!state.pinataSound;
+      if (theme === 'jackpot') return !!state.jkhSound;
+      if (theme === 'ocean')   return !!state.hoSound;
+      if (theme === 'jungle')  return !!state.jhSound;
+      return true;
+    }
+
     function playSlotSpinMusic(theme = 'ocean', turbo = false) {
       try {
+        if (!_isGameSoundOn(theme)) return;
         const ctx = getLuxAudioCtx();
         if (!ctx) return;
-        const notes = theme === 'jungle'
-          ? [293.66, 369.99, 440.00, 587.33, 440.00, 659.25]
-          : [261.63, 329.63, 392.00, 523.25, 392.00, 659.25];
-        const step = turbo ? 0.045 : 0.085;
-        notes.forEach((freq, idx) => {
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = idx % 2 === 0 ? 'triangle' : 'sine';
-          osc.frequency.setValueAtTime(freq, ctx.currentTime + idx * step);
-          gain.gain.setValueAtTime(0.08, ctx.currentTime + idx * step);
-          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + (idx + 1) * step);
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start(ctx.currentTime + idx * step);
-          osc.stop(ctx.currentTime + (idx + 1) * step + 0.01);
-        });
+        const sp = turbo ? 0.55 : 1.0;
+
+        if (theme === 'pinata') {
+          // Fiesta: crisp maraca shake + upbeat mariachi pluck riff
+          _luxNoiseBurst(ctx, 0.00, 0.055, 4200, 0.055);
+          _luxNoiseBurst(ctx, 0.09 * sp, 0.045, 4600, 0.045);
+          _luxNoiseBurst(ctx, 0.18 * sp, 0.06, 4000, 0.055);
+          [523.25, 659.25, 783.99, 659.25, 1046.5].forEach((f, i) => {
+            _luxTone(ctx, f, i * 0.065 * sp, 0.12 * sp, 'triangle', 0.075);
+          });
+        } else if (theme === 'jackpot') {
+          // Hero: heroic synth-brass power sweep + shimmering trident chime
+          _luxTone(ctx, 196.0, 0.0, 0.18 * sp, 'sawtooth', 0.05, 392.0);
+          [261.63, 329.63, 392.0, 523.25, 659.25].forEach((f, i) => {
+            _luxTone(ctx, f, i * 0.058 * sp, 0.14 * sp, 'triangle', 0.07);
+          });
+        } else if (theme === 'jungle') {
+          // Jungle: tribal bongo/conga drums + wooden kalimba melody
+          _luxTone(ctx, 115, 0.00, 0.11 * sp, 'sine', 0.14, 72);
+          _luxTone(ctx, 165, 0.09 * sp, 0.10 * sp, 'sine', 0.11, 105);
+          _luxTone(ctx, 130, 0.18 * sp, 0.11 * sp, 'sine', 0.13, 82);
+          [293.66, 369.99, 440.0, 587.33].forEach((f, i) => {
+            _luxTone(ctx, f, (0.04 + i * 0.068) * sp, 0.11 * sp, 'triangle', 0.07);
+          });
+        } else {
+          // Hunt Ocean: deep sonar ping + rising underwater bubble pops
+          _luxTone(ctx, 880, 0.0, 0.22 * sp, 'sine', 0.055, 760);
+          [320, 410, 520, 660, 820].forEach((f, i) => {
+            _luxTone(ctx, f, (0.03 + i * 0.06) * sp, 0.08 * sp, 'sine', 0.065, f * 1.45);
+          });
+        }
+      } catch (e) {}
+    }
+
+    function playSlotWinChime(isBigTier = false, theme = 'jackpot', tierMult = 1) {
+      try {
+        if (!_isGameSoundOn(theme)) return;
+        const ctx = getLuxAudioCtx();
+        if (!ctx) return;
+
+        if (theme === 'pinata') {
+          // Fiesta trumpet/marimba burst + maraca rattle
+          const notes = isBigTier
+            ? [523.25, 659.25, 783.99, 1046.5, 987.77, 1046.5, 1318.5]
+            : [523.25, 659.25, 783.99, 1046.5];
+          notes.forEach((f, i) => _luxTone(ctx, f, i * 0.075, isBigTier ? 0.26 : 0.16, i % 2 === 0 ? 'triangle' : 'square', 0.06));
+          _luxNoiseBurst(ctx, 0.02, 0.07, 4500, 0.055);
+          if (isBigTier) _luxNoiseBurst(ctx, 0.28, 0.09, 5000, 0.06);
+        } else if (theme === 'ocean') {
+          // Mermaid harp + cascading bubbles
+          const notes = isBigTier
+            ? [392.0, 493.88, 587.33, 783.99, 987.77, 1174.66]
+            : [392.0, 493.88, 587.33, 783.99];
+          if (isBigTier) _luxTone(ctx, 98.0, 0.0, 0.45, 'sine', 0.11, 146.8);
+          notes.forEach((f, i) => _luxTone(ctx, f, i * 0.075, 0.28, 'sine', 0.075));
+          _luxTone(ctx, 520, 0.12, 0.11, 'sine', 0.05, 1080);
+          _luxTone(ctx, 640, 0.22, 0.12, 'sine', 0.05, 1280);
+        } else if (theme === 'jungle') {
+          // Safari marimba + tribal victory drum & lion-horn brass
+          if (isBigTier) {
+            _luxTone(ctx, 110, 0.0, 0.16, 'sine', 0.15, 65);
+            _luxTone(ctx, 130, 0.12, 0.16, 'sine', 0.14, 72);
+            _luxTone(ctx, 146.8, 0.24, 0.22, 'sawtooth', 0.055, 293.66);
+          }
+          const notes = isBigTier
+            ? [293.66, 369.99, 440.0, 587.33, 739.99, 880.0]
+            : [293.66, 369.99, 440.0, 587.33];
+          notes.forEach((f, i) => _luxTone(ctx, f, i * 0.07, 0.2, 'triangle', 0.08));
+        } else {
+          // Jackpot Hero: grand timpani + heroic royal fanfare
+          if (isBigTier) _luxTone(ctx, 130.81, 0.0, 0.3, 'sine', 0.16, 65.4);
+          const notes = isBigTier
+            ? [392.0, 523.25, 659.25, 783.99, 1046.5, 1318.5]
+            : [523.25, 659.25, 783.99, 1046.5];
+          notes.forEach((f, i) => _luxTone(ctx, f, i * 0.075, isBigTier ? 0.32 : 0.18, isBigTier ? 'sawtooth' : 'triangle', isBigTier ? 0.055 : 0.075));
+        }
+
+        // Extra crown sparkle chord on MAX WIN (100x+)
+        if (tierMult >= 100) {
+          [1046.5, 1318.5, 1567.98, 2093.0].forEach((f, i) => {
+            _luxTone(ctx, f, 0.35 + i * 0.06, 0.42, 'sine', 0.065);
+          });
+        }
+      } catch (e) {}
+    }
+
+    function playGameSfx(theme, event = 'click') {
+      try {
+        if (!_isGameSoundOn(theme)) return;
+        const ctx = getLuxAudioCtx();
+        if (!ctx) return;
+        if (event === 'scatter') {
+          _luxNoiseBurst(ctx, 0.0, 0.08, 4400, 0.06);
+          [587.33, 739.99, 880.0, 1174.66, 1479.98].forEach((f, i) => _luxTone(ctx, f, i * 0.07, 0.3, 'triangle', 0.08));
+        } else if (event === 'jackpot') {
+          _luxTone(ctx, 110, 0.0, 0.38, 'sine', 0.18, 55);
+          [261.63, 329.63, 392.0, 523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+            _luxTone(ctx, f, i * 0.065, 0.42, 'sawtooth', 0.055);
+          });
+        } else if (event === 'cascade') {
+          _luxNoiseBurst(ctx, 0.0, 0.04, 3800, 0.04);
+          _luxTone(ctx, 520, 0.0, 0.12, 'triangle', 0.075, 880);
+        }
       } catch (e) {}
     }
 
@@ -14269,7 +14410,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
           state.user.coins += winCoins;
           state.hoWinTier = getWinTier(winCoins, bet);
           recordTransaction('game', winCoins, 'Coins', `Hunt Ocean Win${state.hoWinTier ? ' (' + state.hoWinTier.label + ')' : ''}`);
-          if (state.hoSound) playNotifChime();
+          if (state.hoSound) playSlotWinChime(!!state.hoWinTier, 'ocean', state.hoWinTier?.mult || 1);
           if (winCoins >= bet) luxConfetti({ particleCount: state.hoWinTier ? 95 : 45, spread: 80 });
         }
         state.hoGrid = grid;
@@ -14504,7 +14645,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
           state.user.coins += winCoins;
           state.jhWinTier = getWinTier(winCoins, bet);
           recordTransaction('game', winCoins, 'Coins', `Jungle Hunt Win${state.jhWinTier ? ' (' + state.jhWinTier.label + ')' : ''}`);
-          if (state.jhSound) playNotifChime();
+          if (state.jhSound) playSlotWinChime(!!state.jhWinTier, 'jungle', state.jhWinTier?.mult || 1);
           if (winCoins >= bet) luxConfetti({ particleCount: state.jhWinTier ? 95 : 45, spread: 80 });
         }
         state.jhGrid = grid;
