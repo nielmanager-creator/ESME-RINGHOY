@@ -1,4 +1,4 @@
-const CACHE_NAME = 'esme-ringhoy-v31';
+const CACHE_NAME = 'esme-ringhoy-v34';
 const PRECACHE_ASSETS = [
   './',
   './index.html',
@@ -28,3 +28,5 @@ self.addEventListener('fetch', (event) => {
     fetch(event.request).catch(() => caches.match(event.request))
   );
 });
+
+self.addEventListener('message', (event) => { if (event.data === 'SKIP_WAITING') self.skipWaiting(); });

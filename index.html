@@ -3340,6 +3340,10 @@
     function syncSeatToFirebase(room, idx) {
       if (!room || !room.id || !room.seats || !room.seats[idx]) return;
       const seatCopy = { ...room.seats[idx] };
+      if (seatCopy.occupiedBy && !seatCopy.lastSeenTs) {
+        seatCopy.lastSeenTs = Date.now();
+        room.seats[idx].lastSeenTs = seatCopy.lastSeenTs;
+      }
       if (_luxBc) { try { _luxBc.postMessage({ type: 'seat', roomId: room.id, idx, seat: seatCopy, senderId: state.user?.id }); } catch (e) {} }
       if (state.firebaseConfig?.enabled && getCleanDbUrl()) {
         pushFirebaseNode(`lux_rooms/${room.id}/seats/${idx}`, seatCopy);
@@ -3377,7 +3381,7 @@
         const _idMigrated = migrateUserIdsToV2();
       if (_idMigrated) saveState();
       if (state.isLoggedIn && state.firebaseConfig?.enabled && getCleanDbUrl()) pullLiveSync();
-      }, 150);
+      }, 20);
     }
 
     // ==================== REAL-TIME WEBSOCKET (WSS) & ONLINE SAFE BACKUP ====================
@@ -3496,7 +3500,13 @@
           const es = new EventSource(`${base}/${node}.json${_tok ? `?auth=${encodeURIComponent(_tok)}` : ''}`);
           es.addEventListener('put', () => scheduleSsePull());
           es.addEventListener('patch', () => scheduleSsePull());
-          es.onerror = () => { try { es.close(); } catch (err) {} delete _fbStreams[node]; };
+          es.onerror = () => {
+            try { es.close(); } catch (err) {}
+            delete _fbStreams[node];
+            if (!document.hidden && state.firebaseConfig?.enabled) {
+              setTimeout(() => { if (!_fbStreams[node] && !document.hidden) startFirebaseRealtimeStreams(); }, 2000);
+            }
+          };
           _fbStreams[node] = es;
         } catch (e) {}
       });
@@ -15881,14 +15891,15 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
     }
     setInterval(() => {
       if (!document.hidden && state.isLoggedIn && state.firebaseConfig?.enabled && getCleanDbUrl()) pushOnlinePresence();
-    }, 10000);
+    }, 6000);
     setInterval(() => {
       if (!document.hidden && state.isLoggedIn && state.firebaseConfig?.enabled && getCleanDbUrl() && !state.activeGiftVideo && !state.hoSpinning && !state.jhSpinning && !state.luckyAutoCombo) {
         pullLiveSync();
       }
-    }, 12000);
+    }, 2500);
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden && state.isLoggedIn && state.firebaseConfig?.enabled && getCleanDbUrl()) {
+        startFirebaseRealtimeStreams();
         pushOnlinePresence();
         pullLiveSync();
       }
@@ -15974,6 +15985,205 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
           setTimeout(() => releaseAllVideoBlobs(), 400);
         }
       }, true);
+    })();
+
+  
+    // ==================== AUTO UPDATE DETECTOR & UPDATE BUTTON (ALL USERS) ====================
+    const LUX_APP_VERSION = 'v34';
+    window._luxWaitingSw = null;
+    window._luxUpdateRemoteVer = null;
+
+    function _showLuxUpdateBanner(verLabel) {
+      if (document.getElementById('lux-update-banner')) return;
+      const bar = document.createElement('div');
+      bar.id = 'lux-update-banner';
+      bar.style.cssText = 'position:fixed;left:12px;right:12px;bottom:84px;z-index:9999;max-width:406px;margin:0 auto;';
+      bar.innerHTML = `
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:16px;background:linear-gradient(135deg,#1f1606,#082018);border:2px solid #fde68a;box-shadow:0 10px 28px rgba(0,0,0,0.85);">
+          <div style="min-width:0;">
+            <p style="margin:0;font-size:12px;font-weight:800;color:#fde68a;">🚀 New Update Available${verLabel ? ' (' + verLabel + ')' : ''}</p>
+            <p style="margin:2px 0 0;font-size:10px;color:#d1fae5;">Tap Update so you have the latest features & fixes.</p>
+          </div>
+          <button id="lux-apply-update-btn" style="flex-shrink:0;padding:8px 14px;border-radius:999px;border:none;font-size:11px;font-weight:900;color:#160f02;background:linear-gradient(135deg,#fff7d6,#f5d061,#d4af37);cursor:pointer;">Update Now</button>
+        </div>
+      `;
+      document.body.appendChild(bar);
+      const btn = document.getElementById('lux-apply-update-btn');
+      if (btn) btn.addEventListener('click', applyLuxAppUpdate);
+    }
+
+    async function applyLuxAppUpdate() {
+      const btn = document.getElementById('lux-apply-update-btn');
+      if (btn) { btn.textContent = 'Updating...'; btn.disabled = true; }
+      try { if (typeof saveState === 'function') saveState(true); } catch (e) {}
+      try {
+        if (window._luxWaitingSw) {
+          window._luxWaitingSw.postMessage('SKIP_WAITING');
+        }
+        if ('caches' in window) {
+          const keys = await caches.keys();
+          await Promise.all(keys.map(k => caches.delete(k)));
+        }
+        if ('serviceWorker' in navigator) {
+          const regs = await navigator.serviceWorker.getRegistrations();
+          await Promise.all(regs.map(r => r.update().catch(() => {})));
+        }
+      } catch (e) {}
+      const sep = window.location.href.includes('?') ? '&' : '?';
+      window.location.replace(window.location.pathname + sep + 'updated=' + Date.now());
+    }
+
+    async function checkLuxAppUpdate() {
+      try {
+        if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+        const res = await fetch('./version.json?t=' + Date.now(), { cache: 'no-store' });
+        if (res && res.ok) {
+          const info = await res.json();
+          if (info && info.version && info.version !== LUX_APP_VERSION) {
+            window._luxUpdateRemoteVer = info.version;
+            _showLuxUpdateBanner(info.version);
+          }
+        }
+      } catch (e) {}
+      try {
+        if ('serviceWorker' in navigator) {
+          const reg = await navigator.serviceWorker.getRegistration();
+          if (reg) {
+            if (reg.waiting) {
+              window._luxWaitingSw = reg.waiting;
+              _showLuxUpdateBanner(window._luxUpdateRemoteVer || '');
+            }
+            reg.update().catch(() => {});
+          }
+        }
+      } catch (e) {}
+    }
+
+    (function initLuxUpdateWatcher() {
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.getRegistration().then(reg => {
+          if (!reg) return;
+          if (reg.waiting) {
+            window._luxWaitingSw = reg.waiting;
+            _showLuxUpdateBanner('');
+          }
+          reg.addEventListener('updatefound', () => {
+            const nw = reg.installing;
+            if (!nw) return;
+            nw.addEventListener('statechange', () => {
+              if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+                window._luxWaitingSw = nw;
+                _showLuxUpdateBanner(window._luxUpdateRemoteVer || '');
+              }
+            });
+          });
+        }).catch(() => {});
+      }
+      setTimeout(checkLuxAppUpdate, 2500);
+      setInterval(checkLuxAppUpdate, 300000);
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) checkLuxAppUpdate();
+      });
+    })();
+
+  
+    // ==================== 15-MINUTE AUTO KICK FOR INACTIVE SEATED USERS ====================
+    const SEAT_IDLE_KICK_MS = 15 * 60 * 1000; // 15 minutes
+    window._luxHiddenAtTs = 0;
+
+    function _stampMyActiveSeats() {
+      if (document.hidden || !state.isLoggedIn || !state.user?.id) return;
+      const now = Date.now();
+      state.lastActiveInAppTs = now;
+      (state.rooms || []).forEach(room => {
+        (room.seats || []).forEach((seat, idx) => {
+          if (seat && seat.occupiedBy && seat.occupiedBy.id === state.user.id) {
+            seat.lastSeenTs = now;
+            if (typeof syncSeatToFirebase === 'function') syncSeatToFirebase(room, idx);
+          }
+        });
+      });
+    }
+
+    function enforceInactiveSeatKick(forceKickSelf = false) {
+      if (!Array.isArray(state.rooms)) return;
+      const now = Date.now();
+      const onlineMap = new Map((state.onlineUsers || []).map(u => [u.id, u]));
+      let changed = false;
+      let selfKicked = false;
+
+      state.rooms.forEach(room => {
+        if (!room || !Array.isArray(room.seats)) return;
+        room.seats.forEach((seat, idx) => {
+          if (!seat || !seat.occupiedBy) return;
+          const uid = seat.occupiedBy.id || '';
+          // Never auto-kick official CS/AI bot seats
+          if (seat.occupiedBy.isAiBot || /^CS-AI/i.test(uid)) return;
+
+          const isMe = state.user?.id && uid === state.user.id;
+          if (isMe) {
+            if (forceKickSelf) {
+              seat.occupiedBy = null;
+              seat.lastSeenTs = null;
+              seat.muted = false;
+              if (typeof syncSeatToFirebase === 'function') syncSeatToFirebase(room, idx);
+              changed = true;
+              selfKicked = true;
+            }
+            return;
+          }
+
+          const onEntry = onlineMap.get(uid);
+          const lastTs = Math.max(
+            Number(seat.lastSeenTs || 0),
+            Number(onEntry?.lastSeen || onEntry?.ts || onEntry?.updatedAt || 0)
+          );
+          // Only auto-kick when we have a recorded timestamp and it is >= 15 minutes old
+          if (lastTs > 0 && (now - lastTs) >= SEAT_IDLE_KICK_MS) {
+            const kickedName = seat.occupiedBy.name || 'User';
+            seat.occupiedBy = null;
+            seat.lastSeenTs = null;
+            seat.muted = false;
+            if (typeof syncSeatToFirebase === 'function') syncSeatToFirebase(room, idx);
+            if (typeof pushRoomMessage === 'function') {
+              pushRoomMessage(room, { system: true, text: `⏱️ ${kickedName} was removed from Seat ${idx + 1} (away 15+ min).` });
+            }
+            changed = true;
+          }
+        });
+      });
+
+      if (selfKicked && typeof showToast === 'function') {
+        showToast('⏱️ You were removed from the seat after 15 minutes away from the app.', 'error');
+      }
+      if (changed) {
+        if (typeof saveState === 'function') saveState();
+        if (typeof render === 'function') render();
+      }
+    }
+
+    (function initSeatIdleAutoKick() {
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+          window._luxHiddenAtTs = Date.now();
+        } else {
+          const awayMs = window._luxHiddenAtTs > 0 ? (Date.now() - window._luxHiddenAtTs) : 0;
+          window._luxHiddenAtTs = 0;
+          if (awayMs >= SEAT_IDLE_KICK_MS) {
+            enforceInactiveSeatKick(true);
+          } else {
+            _stampMyActiveSeats();
+            enforceInactiveSeatKick(false);
+          }
+        }
+      });
+      // Heartbeat while active inside app (every 60s) & idle seat sweep (every 30s)
+      setInterval(_stampMyActiveSeats, 60000);
+      setInterval(() => enforceInactiveSeatKick(false), 30000);
+      setTimeout(() => {
+        _stampMyActiveSeats();
+        enforceInactiveSeatKick(false);
+      }, 4000);
     })();
 
   </script>
