@@ -755,8 +755,7 @@
     footer + * { margin-bottom: 0; }
     /* Crisp sticky headers with safe-area top padding */
     header.sticky {
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
+      background-color: rgba(11, 12, 20, 0.96);
       padding-top: max(0.75rem, env(safe-area-inset-top));
     }
     /* Clean bottom bar safe-area clearance */
@@ -813,8 +812,7 @@
     }
     /* Global floating exit button crisp polish */
     .lux-auto-exit-btn {
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
+      /* solid crisp pill for Android GPU stability */
       box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(253, 230, 138, 0.45);
     }
   </style>
@@ -1222,7 +1220,7 @@
       } catch (e) {
         try {
           // Quota-safe retry: trim heavy transient history so ALL user progress, intimacy, room covers & tasks stay saved!
-          localStorage.setItem('luxvoice_state_v2', JSON.stringify({
+          localStorage.setItem('aurelia_voice_state_v2', JSON.stringify({
             isLoggedIn: state.isLoggedIn,
             user: state.user,
             accounts: (state.accounts || []).map(a => a && a.id === state.user?.id ? state.user : a).slice(0, 40),
@@ -3859,26 +3857,28 @@
       showToast('☁️ Safe Cloud Backup saved online & synced via WebSocket!');
     }
 
-    function startFirebaseRealtimeStreams() {
+    function _openSingleFbStream(node) {
       const base = getCleanDbUrl();
-      if (!base || !state.firebaseConfig?.enabled || typeof EventSource === 'undefined') return;
-      ['lux_inbox', 'lux_rooms', 'lux_room_msgs', 'lux_red_pockets', 'lux_moments', 'lux_presence', 'lux_accounts'].forEach(node => {
-        if (_fbStreams[node]) { try { _fbStreams[node].close(); } catch (e) {} }
-        try {
-          const _tok = window._luxFbAuth?.idToken;
-          const es = new EventSource(`${base}/${node}.json${_tok ? `?auth=${encodeURIComponent(_tok)}` : ''}`);
-          es.addEventListener('put', () => scheduleSsePull());
-          es.addEventListener('patch', () => scheduleSsePull());
-          es.onerror = () => {
-            try { es.close(); } catch (err) {}
-            delete _fbStreams[node];
-            if (!document.hidden && state.firebaseConfig?.enabled) {
-              setTimeout(() => { if (!_fbStreams[node] && !document.hidden) startFirebaseRealtimeStreams(); }, 2000);
-            }
-          };
-          _fbStreams[node] = es;
-        } catch (e) {}
-      });
+      if (!base || !state.firebaseConfig?.enabled || typeof EventSource === 'undefined' || document.hidden) return;
+      if (_fbStreams[node]) return; // Do NOT duplicate open streams
+      try {
+        const _tok = window._luxFbAuth?.idToken;
+        const es = new EventSource(`${base}/${node}.json${_tok ? `?auth=${encodeURIComponent(_tok)}` : ''}`);
+        es.addEventListener('put', () => scheduleSsePull());
+        es.addEventListener('patch', () => scheduleSsePull());
+        es.onerror = () => {
+          try { es.close(); } catch (err) {}
+          delete _fbStreams[node];
+          if (!document.hidden && state.firebaseConfig?.enabled) {
+            setTimeout(() => _openSingleFbStream(node), 6000);
+          }
+        };
+        _fbStreams[node] = es;
+      } catch (e) {}
+    }
+    function startFirebaseRealtimeStreams() {
+      // Keep max 4 simultaneous SSE streams so Android WebView stays well under the 6-connection/host limit
+      ['lux_inbox', 'lux_rooms', 'lux_room_msgs', 'lux_accounts'].forEach(_openSingleFbStream);
     }
 
     let _syncInFlight = false;
@@ -17550,7 +17550,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
 
   
     // ==================== AUTO UPDATE DETECTOR & UPDATE BUTTON (ALL USERS) ====================
-    const LUX_APP_VERSION = 'v54';
+    const LUX_APP_VERSION = 'v56';
     window._luxWaitingSw = null;
     window._luxUpdateRemoteVer = null;
 
@@ -18700,7 +18700,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
         }
       }
 
-      setInterval(syncFloatingExitBtn, 450);
+      setInterval(() => { if (!document.hidden) syncFloatingExitBtn(); }, 1500);
     })();
   </script>
 
