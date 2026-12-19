@@ -5616,6 +5616,383 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="px
         `;
       }
 
+      if (page === 'host_center') {
+        const hTab = state.hostTab || 'earning';
+        const mt = (typeof ensureMicTaskToday === 'function') ? ensureMicTaskToday() : { secondsByUser: {} };
+        const todayMicSecs = Number((mt.secondsByUser && mt.secondsByUser[state.user.id]) || 0);
+        const validDays = Number(state.user.validLiveDays || (todayMicSecs >= 7200 ? 1 : 0));
+        const recentBet = Number(state.user.recent7dBet || 0);
+        const partyIncome7d = Number(state.user.target || state.user.charm || 0);
+
+        const milestones = [
+          { num: 1, title: '15 Days LIVE', req: `${validDays}/15 Days LIVE (2hrs valid mic time in any room counts as 1 day)`, reward: '+1,000,000' },
+          { num: 2, title: '30 Days LIVE', req: `${validDays}/30 Days LIVE, ${formatCoins(recentBet)}/50M game betting in the last 7 days (2hrs valid mic time counts as 1 day)`, reward: '+2,000,000' },
+          { num: 3, title: '60 Days LIVE', req: `${validDays}/60 Days LIVE, ${formatCoins(recentBet)}/150M game betting in the last 7 days (2hrs valid mic time counts as 1 day)`, reward: '+3,500,000' },
+          { num: 4, title: '90 Days LIVE', req: `${validDays}/90 Days LIVE, ${formatCoins(recentBet)}/500M game betting in the last 7 days (2hrs valid mic time counts as 1 day)`, reward: '+5,000,000' },
+          { num: 5, title: '180 Days LIVE', req: `${validDays}/180 Days LIVE (2hrs valid mic time in any room counts as 1 day)`, reward: '+10,000,000' },
+          { num: 6, title: '365 Days LIVE', req: `${validDays}/365 Days LIVE (2hrs valid mic time in any room counts as 1 day)`, reward: '+30,000,000' }
+        ];
+
+        const hostTiers = [
+          ['S', 5000000000, '15,000,000', 4], ['A', 2000000000, '8,000,000', 4],
+          ['B', 1000000000, '5,000,000', 3], ['C', 700000000, '3,500,000', 3],
+          ['D', 400000000, '3,000,000', 3], ['E', 200000000, '2,000,000', 3],
+          ['F', 120000000, '1,300,000', 3], ['G', 90000000, '900,000', 3],
+          ['H', 30000000, '490,000', 2], ['I', 15000000, '300,000', 2],
+          ['J', 10000000, '200,000', 2], ['K', 5000000, '130,000', 2],
+          ['L', 0, '100,000', 1]
+        ];
+        const myTier = hostTiers.find(t => partyIncome7d >= t[1]) || hostTiers[hostTiers.length - 1];
+
+        const rankedHosts = (state.accounts || [])
+          .filter(a => a && a.id)
+          .slice()
+          .sort((a, b) => Number(b.charm || b.target || 0) - Number(a.charm || a.target || 0))
+          .slice(0, 20);
+
+        return `
+          <div class="min-h-screen bg-[#f5f6f8] pb-20 text-slate-900">
+            <!-- Header -->
+            <header class="sticky top-0 z-30 px-4 py-3 bg-white border-b border-slate-100 flex items-center justify-between">
+              <button data-action="close-subpage" class="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center text-slate-800">
+                <i data-lucide="arrow-left" class="w-5 h-5"></i>
+              </button>
+              <h1 class="text-base font-extrabold text-slate-900">Voice Live Data</h1>
+              <div class="flex items-center gap-1.5">
+                <button data-action="open-subpage" data-page="tasking" title="Daily Mic Task" class="w-9 h-9 rounded-full border border-slate-200 flex items-center justify-center text-slate-700 bg-white">
+                  <i data-lucide="clipboard-list" class="w-4 h-4"></i>
+                </button>
+                <button data-action="open-subpage" data-page="host_policy" title="Host Policy & Rules" class="w-9 h-9 rounded-full border border-slate-200 flex items-center justify-center text-slate-700 bg-white font-black text-sm">?</button>
+              </div>
+            </header>
+
+            <!-- 3 Tabs: Earning / Ranking / Host Data -->
+            <nav class="bg-white grid grid-cols-3 text-center border-b border-slate-100">
+              ${[
+                ['earning', 'Earning'],
+                ['ranking', 'Ranking'],
+                ['host_data', 'Host Data']
+              ].map(([id, lbl]) => `
+                <button data-action="set-host-tab" data-tab="${id}" class="py-3 text-sm font-extrabold relative ${hTab === id ? 'text-slate-900' : 'text-slate-400'}">
+                  ${lbl}
+                  ${hTab === id ? `<span class="block w-5 h-1 rounded-full bg-slate-900 mx-auto mt-1.5"></span>` : ''}
+                </button>
+              `).join('')}
+            </nav>
+
+            <main class="px-3.5 pt-3.5 space-y-3.5">
+              ${hTab === 'earning' ? `
+                <!-- Extra Rewards Milestone Timeline Card -->
+                <section class="rounded-3xl bg-white p-4 shadow-sm space-y-4">
+                  <div class="flex items-center justify-between">
+                    <h2 class="text-sm font-extrabold text-[#ea580c]">Extra rewards</h2>
+                    <span class="w-5 h-5 rounded-full bg-orange-50 text-[#f97316] flex items-center justify-center text-[10px]">▼</span>
+                  </div>
+
+                  <div class="relative space-y-5">
+                    <div class="absolute left-[15px] top-4 bottom-6 border-l border-dashed border-orange-200"></div>
+                    ${milestones.map(m => `
+                      <div class="relative flex items-start gap-3">
+                        <span class="relative z-10 w-8 h-8 rounded-full bg-gradient-to-br from-[#ff7a18] to-[#f97316] text-white text-xs font-black flex items-center justify-center shrink-0 shadow-sm">${m.num}</span>
+                        <div class="flex-1 min-w-0">
+                          <h3 class="text-sm font-extrabold text-slate-900">${m.title}</h3>
+                          <p class="text-[11px] text-slate-500 leading-snug mt-0.5">${m.req}</p>
+                          <div class="flex items-center justify-between gap-2 mt-2">
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#fff1e6] text-[#ea580c] text-xs font-extrabold">
+                              <span class="w-4 h-4 rounded-full bg-[#84cc16] text-white text-[9px] flex items-center justify-center">★</span>
+                              ${m.reward}
+                            </span>
+                            <button data-action="open-subpage" data-page="tasking" class="px-6 py-2 rounded-full bg-gradient-to-r from-[#ff7a18] to-[#f97316] text-white text-xs font-extrabold shadow active:scale-95 transition">GO</button>
+                          </div>
+                        </div>
+                      </div>
+                    `).join('')}
+                  </div>
+                </section>
+
+                <!-- Bottom HOST & EARN BIG Banner -->
+                <button data-action="open-subpage" data-page="host_policy" class="w-full rounded-2xl overflow-hidden bg-gradient-to-r from-[#60a5fa] via-[#93c5fd] to-[#a78bfa] p-4 text-left shadow-sm relative flex items-center justify-between active:scale-[0.99] transition">
+                  <div class="relative z-10 space-y-1.5 max-w-[72%]">
+                    <p class="text-[11px] font-black tracking-wide text-white uppercase">HOST &amp; EARN BIG</p>
+                    <p class="text-lg font-black text-slate-900 leading-tight drop-shadow-[0_1px_0_rgba(255,255,255,0.8)]">Get Up to <span class="text-[#ea580c]">$330</span><br>Every 7 Days</p>
+                    <span class="inline-block px-2.5 py-1 rounded-full bg-gradient-to-r from-[#ff7a18] to-[#f97316] text-white text-[10px] font-extrabold shadow">New hosts: $7.98 guaranteed for the first 7 days</span>
+                  </div>
+                  <div class="flex flex-col items-end justify-between h-full gap-6">
+                    <span class="px-2.5 py-1 rounded-full bg-white/30 text-white text-[10px] font-extrabold backdrop-blur-sm">View Details ›</span>
+                    <span class="text-4xl drop-shadow">🎤</span>
+                  </div>
+                </button>
+              ` : hTab === 'ranking' ? `
+                <!-- Host Ranking Tab -->
+                <section class="rounded-3xl bg-white p-4 shadow-sm space-y-2.5">
+                  <div class="flex items-center justify-between mb-1">
+                    <h2 class="text-sm font-extrabold text-slate-900">Top Hosts Ranking</h2>
+                    <span class="text-[11px] font-bold text-[#ea580c]">Live</span>
+                  </div>
+                  ${rankedHosts.length === 0 ? `
+                    <p class="text-xs text-slate-500 text-center py-6">No host rankings yet.</p>
+                  ` : rankedHosts.map((h, i) => `
+                    <div class="flex items-center justify-between gap-2.5 py-2 border-b border-slate-100 last:border-0">
+                      <div class="flex items-center gap-2.5 min-w-0">
+                        <span class="w-6 text-center text-xs font-black ${i === 0 ? 'text-amber-500' : i === 1 ? 'text-slate-400' : i === 2 ? 'text-orange-500' : 'text-slate-500'}">${i + 1}</span>
+                        <img decoding="async" src="${h.avatar || state.user.avatar}" class="w-9 h-9 rounded-full object-cover bg-slate-100 shrink-0" loading="lazy" />
+                        <div class="min-w-0">
+                          <p class="text-xs font-extrabold text-slate-900 truncate">${h.name || 'Host'}</p>
+                          <p class="text-[10px] text-slate-400">ID: ${h.id}</p>
+                        </div>
+                      </div>
+                      <span class="text-xs font-extrabold text-[#ea580c] shrink-0">💎 ${formatCoins(h.charm || h.target || 0)}</span>
+                    </div>
+                  `).join('')}
+                </section>
+              ` : `
+                <!-- Host Data Tab -->
+                <section class="rounded-3xl bg-white p-4 shadow-sm space-y-3.5">
+                  <div class="flex items-center justify-between">
+                    <h2 class="text-sm font-extrabold text-slate-900">My Host Data</h2>
+                    <span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-[11px] font-black">Level ${myTier[0]}</span>
+                  </div>
+                  <div class="grid grid-cols-2 gap-2.5">
+                    <div class="p-3 rounded-2xl bg-[#fff7ed] border border-orange-100">
+                      <p class="text-[10px] font-bold text-slate-500">Valid LIVE Days</p>
+                      <p class="text-lg font-black text-[#ea580c] mt-0.5">${validDays} days</p>
+                    </div>
+                    <div class="p-3 rounded-2xl bg-[#f0fdf4] border border-emerald-100">
+                      <p class="text-[10px] font-bold text-slate-500">Today's Mic Time</p>
+                      <p class="text-lg font-black text-emerald-700 mt-0.5">${Math.floor(todayMicSecs / 60)} min</p>
+                    </div>
+                    <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200">
+                      <p class="text-[10px] font-bold text-slate-500">Hourly Reward</p>
+                      <p class="text-sm font-black text-slate-900 mt-0.5">${myTier[2]} pts/hr</p>
+                    </div>
+                    <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200">
+                      <p class="text-[10px] font-bold text-slate-500">Max Daily Hours</p>
+                      <p class="text-sm font-black text-slate-900 mt-0.5">${myTier[3]} hrs/day</p>
+                    </div>
+                  </div>
+                  <div class="grid grid-cols-2 gap-2.5 pt-1">
+                    <button data-action="open-subpage" data-page="tasking" class="py-2.5 rounded-xl bg-gradient-to-r from-[#ff7a18] to-[#f97316] text-white text-xs font-extrabold">Go Mic Task</button>
+                    <button data-action="open-subpage" data-page="host_policy" class="py-2.5 rounded-xl bg-slate-100 text-slate-800 text-xs font-extrabold">View Full Rules</button>
+                  </div>
+                </section>
+              `}
+            </main>
+          </div>
+        `;
+      }
+
+      if (page === 'host_policy') {
+        const taskRows = [
+          ['S', '5,000,000,000', '15,000,000', '4'],
+          ['A', '2,000,000,000', '8,000,000', '4'],
+          ['B', '1,000,000,000', '5,000,000', '3'],
+          ['C', '700,000,000', '3,500,000', '3'],
+          ['D', '400,000,000', '3,000,000', '3'],
+          ['E', '200,000,000', '2,000,000', '3'],
+          ['F', '120,000,000', '1,300,000', '3'],
+          ['G', '90,000,000', '900,000', '3'],
+          ['H', '30,000,000', '490,000', '2'],
+          ['I', '15,000,000', '300,000', '2'],
+          ['J', '10,000,000', '200,000', '2'],
+          ['K', '5,000,000', '130,000', '2'],
+          ['L', '0', '100,000', '1']
+        ];
+        const protRows = [
+          ['≥15 days', '1,000,000', '$1.00'],
+          ['≥30 days', '2,000,000', '$2.00'],
+          ['≥60 days', '3,500,000', '$3.50'],
+          ['≥90 days', '5,000,000', '$5.00'],
+          ['≥180 days', '10,000,000', '$10.00'],
+          ['≥365 days', '30,000,000', '$30.00']
+        ];
+        const roomRows = [
+          [1, '30,000,000', '300,000'], [2, '50,000,000', '500,000'],
+          [3, '100,000,000', '1,000,000'], [4, '150,000,000', '1,500,000'],
+          [5, '200,000,000', '2,000,000'], [6, '300,000,000', '3,000,000'],
+          [7, '400,000,000', '4,000,000'], [8, '500,000,000', '5,000,000'],
+          [9, '700,000,000', '7,000,000'], [10, '900,000,000', '9,000,000'],
+          [11, '1,000,000,000', '10,000,000'], [12, '1,200,000,000', '12,000,000'],
+          [13, '1,600,000,000', '16,000,000'], [14, '2,000,000,000', '20,000,000'],
+          [15, '2,500,000,000', '25,000,000'], [16, '3,000,000,000', '30,000,000'],
+          [17, '3,500,000,000', '35,000,000'], [18, '4,000,000,000', '40,000,000'],
+          [19, '4,500,000,000', '45,000,000'], [20, '5,000,000,000', '50,000,000']
+        ];
+        return `
+          <div class="min-h-screen bg-white pb-16 text-slate-900">
+            <header class="sticky top-0 z-30 px-4 py-3 bg-white/95 backdrop-blur border-b border-slate-100 flex items-center justify-between">
+              <button data-action="close-subpage" class="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center text-slate-800">
+                <i data-lucide="arrow-left" class="w-5 h-5"></i>
+              </button>
+              <h1 class="text-base font-extrabold text-slate-900">Rules</h1>
+              <div class="w-9"></div>
+            </header>
+
+            <main class="px-4 pt-4 space-y-6">
+              <h2 class="text-2xl font-black text-slate-900">Policy</h2>
+
+              <!-- New Host Rewards -->
+              <section class="space-y-3">
+                <h3 class="text-lg font-black text-slate-900">New Host Rewards</h3>
+                <div class="rounded-xl border border-slate-200 overflow-x-auto">
+                  <table class="w-full text-center border-collapse text-[10px] min-w-[360px]">
+                    <thead class="bg-[#ffff00] text-slate-900 font-extrabold">
+                      <tr>
+                        <th class="p-1.5 border border-slate-300">New Host</th>
+                        <th class="p-1.5 border border-slate-300">OnMic Reward/H</th>
+                        <th class="p-1.5 border border-slate-300">Max Task Duration</th>
+                        <th class="p-1.5 border border-slate-300">Crown Onmic Reward/H</th>
+                        <th class="p-1.5 border border-slate-300">Crown Max Duration</th>
+                        <th class="p-1.5 border border-slate-300">Total Reward/Day</th>
+                        <th class="p-1.5 border border-slate-300">Total Reward/Period</th>
+                      </tr>
+                    </thead>
+                    <tbody class="text-slate-800 font-semibold">
+                      <tr>
+                        <td class="p-1.5 border border-slate-300 font-bold">D1–7</td>
+                        <td class="p-1.5 border border-slate-300">490,000</td>
+                        <td class="p-1.5 border border-slate-300">2 hour</td>
+                        <td class="p-1.5 border border-slate-300" rowspan="2">80,000</td>
+                        <td class="p-1.5 border border-slate-300" rowspan="2">2 hour</td>
+                        <td class="p-1.5 border border-slate-300 font-bold">1,140,000</td>
+                        <td class="p-1.5 border border-slate-300 font-bold">$7.98 / 7 days</td>
+                      </tr>
+                      <tr>
+                        <td class="p-1.5 border border-slate-300 font-bold">D8+</td>
+                        <td class="p-1.5 border border-slate-300">100,000</td>
+                        <td class="p-1.5 border border-slate-300">1 hour</td>
+                        <td class="p-1.5 border border-slate-300 font-bold">260,000</td>
+                        <td class="p-1.5 border border-slate-300 font-bold">$0.26–Unlimited</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+                <ul class="list-disc pl-5 text-xs text-slate-600 italic space-y-1">
+                  <li>New verified host = counted from the registration date.</li>
+                  <li>The host needs to finish verification to start to get the new host rewards.</li>
+                </ul>
+              </section>
+
+              <!-- Host Task Rewards -->
+              <section class="space-y-3">
+                <h3 class="text-lg font-black text-slate-900">Host Task Rewards</h3>
+                <div class="rounded-xl border border-slate-200 overflow-hidden">
+                  <table class="w-full text-center border-collapse text-xs">
+                    <thead class="bg-[#ffff00] text-slate-900 font-extrabold">
+                      <tr>
+                        <th class="p-2 border border-slate-300">Level</th>
+                        <th class="p-2 border border-slate-300">Party Income (Recently 7 days)</th>
+                        <th class="p-2 border border-slate-300">Hourly Reward</th>
+                        <th class="p-2 border border-slate-300">Max Daily Hour</th>
+                      </tr>
+                    </thead>
+                    <tbody class="text-slate-800 font-semibold">
+                      ${taskRows.map(r => `
+                        <tr>
+                          <td class="p-1.5 border border-slate-300 font-black">${r[0]}</td>
+                          <td class="p-1.5 border border-slate-300 tabular-nums">${r[1]}</td>
+                          <td class="p-1.5 border border-slate-300 tabular-nums">${r[2]}</td>
+                          <td class="p-1.5 border border-slate-300">${r[3]}</td>
+                        </tr>
+                      `).join('')}
+                    </tbody>
+                  </table>
+                </div>
+                <ul class="list-disc pl-5 text-xs text-slate-600 italic space-y-1.5">
+                  <li>Data calculation rule: "Last 7 days" means yesterday and the previous 6 days.</li>
+                  <li>Diamond Task does not include platform activity rewards and task rewards.</li>
+                  <li>Need to be on mic consecutively <strong>1 minute</strong> to count the time.</li>
+                  <li>Party income does not include lucky gift income and platform rewards.</li>
+                  <li>Hosts using multiple accounts or logging in through multiple IPs/devices will be disqualified from hourly rewards.</li>
+                </ul>
+              </section>
+
+              <!-- Host Protection Rewards -->
+              <section class="space-y-3">
+                <h3 class="text-lg font-black text-slate-900">Host Protection Rewards</h3>
+                <div class="rounded-xl border border-slate-200 overflow-hidden">
+                  <table class="w-full text-center border-collapse text-xs">
+                    <thead class="bg-[#ffff00] text-slate-900 font-extrabold">
+                      <tr>
+                        <th class="p-2 border border-slate-300">Requirement (Cumulative valid days)</th>
+                        <th class="p-2 border border-slate-300">Rewards (Point)</th>
+                        <th class="p-2 border border-slate-300">Rewards (USD)</th>
+                      </tr>
+                    </thead>
+                    <tbody class="text-slate-800 font-semibold">
+                      ${protRows.map(r => `
+                        <tr>
+                          <td class="p-1.5 border border-slate-300 font-bold">${r[0]}</td>
+                          <td class="p-1.5 border border-slate-300 tabular-nums">${r[1]}</td>
+                          <td class="p-1.5 border border-slate-300 font-bold text-emerald-700">${r[2]}</td>
+                        </tr>
+                      `).join('')}
+                    </tbody>
+                  </table>
+                </div>
+                <ul class="list-disc pl-5 text-xs text-slate-600 italic space-y-1">
+                  <li>Hosts on mic 2 hours count as 1 valid day.</li>
+                  <li>Users do not need consecutive on-mic days; only the total accumulated days need to meet the requirement to claim this reward.</li>
+                </ul>
+              </section>
+
+              <!-- Crown Seat Rule -->
+              <section class="space-y-2">
+                <h3 class="text-lg font-black text-slate-900">Crown Seat Rule</h3>
+                <ul class="list-disc pl-5 text-xs text-slate-600 italic space-y-1.5">
+                  <li>All rooms have Crown seats for FREE.</li>
+                  <li>Buying VIPs can let your room have more Crown seats.</li>
+                  <li>All VIPs you brought, you can <strong>earn free coins</strong> daily from it.</li>
+                  <li>For each natural day, after accumulating 1 hour of Crown Mic time (any time of day), the host will receive an <strong>800,000 points</strong> reward. Each day you can claim <strong>TWICE</strong>.</li>
+                </ul>
+              </section>
+
+              <!-- Room Rewards -->
+              <section class="space-y-3">
+                <h3 class="text-lg font-black text-slate-900">Room Rewards</h3>
+                <div class="rounded-xl border border-slate-200 overflow-hidden">
+                  <table class="w-full text-center border-collapse text-xs">
+                    <thead>
+                      <tr class="bg-[#ffff00] text-slate-900 font-black">
+                        <th colspan="3" class="p-2 border border-slate-300">Room Bonus (Weekly)</th>
+                      </tr>
+                      <tr class="bg-slate-50 text-slate-900 font-extrabold">
+                        <th class="p-1.5 border border-slate-300">Level</th>
+                        <th class="p-1.5 border border-slate-300">Room Contribution</th>
+                        <th class="p-1.5 border border-slate-300">Points Reward</th>
+                      </tr>
+                    </thead>
+                    <tbody class="text-slate-800 font-semibold">
+                      ${roomRows.map(r => `
+                        <tr>
+                          <td class="p-1 border border-slate-300 font-bold">${r[0]}</td>
+                          <td class="p-1 border border-slate-300 tabular-nums">${r[1]}</td>
+                          <td class="p-1 border border-slate-300 tabular-nums text-[#ea580c] font-bold">${r[2]}</td>
+                        </tr>
+                      `).join('')}
+                    </tbody>
+                  </table>
+                </div>
+                <ul class="list-disc pl-5 text-xs text-slate-600 italic space-y-1.5">
+                  <li>All normal gifts you received in your room will count as room contribution.</li>
+                  <li>Automatically credited to the Room Owner's account in Points every Monday at 12:00 (UTC+8).</li>
+                  <li>Only the highest tier reached during the week is rewarded. Tiers do not stack.</li>
+                  <li>Lucky Gifts, platform rewards, abnormal transactions, and rejected data do not count toward the Weekly Room Bonus.</li>
+                </ul>
+              </section>
+
+              <!-- Final Rules Summary -->
+              <section class="space-y-2 pt-2 border-t border-slate-100 text-sm">
+                <h3 class="text-lg font-black text-slate-900">Rules</h3>
+                <p class="text-slate-700 font-semibold">Gift Share = <strong>70%</strong></p>
+                <p class="text-slate-700 font-semibold">Daily withdraw, <strong>1 million Points = $1</strong></p>
+                <p class="text-slate-700 font-semibold">Lucky gift share = <strong>4%</strong></p>
+                <p class="text-xs font-extrabold text-slate-900 pt-2">LUX VOICE reserves the right to the final interpretation of the above policy.</p>
+              </section>
+            </main>
+          </div>
+        `;
+      }
+
       if (page === 'agency_policy') {
         const commRows = [
           ['D', '0–200,000,000', '12%'],
@@ -7833,53 +8210,154 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="w-
         const claimedIpUid = ipClaims[dev.ip];
         const ipBlocked = !!(claimedIpUid && claimedIpUid !== uid);
 
+        // Host Hourly Task Tier (exact Host Policy S -> L)
+        const hostTiers = [
+          ['S', 5000000000, 15000000, 4],
+          ['A', 2000000000, 8000000, 4],
+          ['B', 1000000000, 5000000, 3],
+          ['C', 700000000, 3500000, 3],
+          ['D', 400000000, 3000000, 3],
+          ['E', 200000000, 2000000, 3],
+          ['F', 120000000, 1300000, 3],
+          ['G', 90000000, 900000, 3],
+          ['H', 30000000, 490000, 2],
+          ['I', 15000000, 300000, 2],
+          ['J', 10000000, 200000, 2],
+          ['K', 5000000, 130000, 2],
+          ['L', 0, 100000, 1]
+        ];
+        const partyIncome7d = Number(state.user.target || state.user.charm || 0);
+        const tier = hostTiers.find(t => partyIncome7d >= t[1]) || hostTiers[hostTiers.length - 1];
+        const [tierLevel, , tierHourlyPts, maxDailyHours] = tier;
+
+        const isNewHost = !!(state.user.createdAt && (Date.now() - Number(state.user.createdAt)) < 7 * 86400000);
+        const effHourlyPts = (isNewHost && tierHourlyPts < 490000) ? 490000 : tierHourlyPts;
+        const effMaxHrs = (isNewHost && maxDailyHours < 2) ? 2 : maxDailyHours;
+
+        mt.hourlyClaimedByUser = mt.hourlyClaimedByUser || {};
+        mt.crownClaimedByUser = mt.crownClaimedByUser || {};
+        const claimedHours = Array.isArray(mt.hourlyClaimedByUser[uid]) ? mt.hourlyClaimedByUser[uid] : [];
+        const claimedCrowns = Array.isArray(mt.crownClaimedByUser[uid]) ? mt.crownClaimedByUser[uid] : [];
+
         return `
           <header class="sticky top-0 z-30 px-4 py-3 bg-[#0b0c14]/95 border-b border-[#d4af37]/25 flex items-center justify-between">
             <div class="flex items-center gap-3">
               <button data-action="close-subpage" class="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center"><i data-lucide="chevron-left" class="w-5 h-5"></i></button>
-              <h1 class="font-royal text-sm font-bold gold-text">TASKING • DAILY REWARDS</h1>
+              <h1 class="font-royal text-sm font-bold gold-text">TASKING • HOURLY &amp; DAILY</h1>
             </div>
-            <span class="text-[10px] text-[#fde68a] font-bold">🪙 ${state.user.coins.toLocaleString()}</span>
+            <button data-action="open-subpage" data-page="host_policy" class="px-2.5 py-1 rounded-full bg-amber-950/80 border border-[#fde68a]/50 text-[10px] font-extrabold text-[#fde68a]">Rules ?</button>
           </header>
-          <main class="p-4 space-y-4 pb-12">
-            <div class="luxury-card rounded-3xl p-5 border-2 border-[#d4af37]/60 bg-gradient-to-b from-[#231906]/85 via-[#0f121d] to-[#0b0c14] space-y-4 shadow-xl">
+          <main class="p-4 space-y-4 pb-14">
+            <!-- Daily 1-Hour Mic Task (5,000 Coins) -->
+            <div class="luxury-card rounded-3xl p-4 border-2 border-[#d4af37]/60 bg-gradient-to-b from-[#231906]/85 via-[#0f121d] to-[#0b0c14] space-y-3.5 shadow-xl">
               <div class="flex items-start justify-between gap-3">
                 <div class="flex items-center gap-3">
-                  <div class="w-12 h-12 rounded-2xl gold-btn flex items-center justify-center text-2xl shrink-0 shadow-lg">🎙️</div>
+                  <div class="w-11 h-11 rounded-2xl gold-btn flex items-center justify-center text-xl shrink-0 shadow-lg">🎙️</div>
                   <div>
-                    <h2 class="font-royal text-base font-extrabold text-[#fde68a]">1-Hour Mic Task</h2>
+                    <h2 class="font-royal text-sm font-extrabold text-[#fde68a]">1-Hour Mic Task</h2>
                     <p class="text-[11px] text-slate-300">Stay unmuted on a Voice Room mic for 60 minutes today</p>
                   </div>
                 </div>
-                <span class="px-3 py-1 rounded-full bg-amber-950/90 border border-[#fde68a]/70 text-xs font-extrabold text-[#fde68a] shrink-0">+🪙 5,000</span>
+                <span class="px-2.5 py-1 rounded-full bg-amber-950/90 border border-[#fde68a]/70 text-[11px] font-extrabold text-[#fde68a] shrink-0">+🪙 5,000</span>
               </div>
 
-              <div class="p-3.5 rounded-2xl bg-black/55 border border-white/10 space-y-2">
+              <div class="p-3 rounded-2xl bg-black/55 border border-white/10 space-y-2">
                 <div class="flex items-center justify-between text-xs font-bold">
-                  <span class="text-slate-300">Today's Mic Progress (${mt.date})</span>
+                  <span class="text-slate-300">Today's Mic (${mt.date})</span>
                   <span id="mic-task-timer-text" class="text-[#fde68a]">${formatMicDuration(secs)} / 60:00 (${pct}%)</span>
                 </div>
-                <div class="w-full h-3 rounded-full bg-white/10 overflow-hidden border border-white/10">
+                <div class="w-full h-2.5 rounded-full bg-white/10 overflow-hidden border border-white/10">
                   <div id="mic-task-progress-bar" class="h-full bg-gradient-to-r from-[#b8860b] via-[#fde68a] to-emerald-400 transition-all duration-300" style="width:${pct}%"></div>
                 </div>
               </div>
 
-              <div class="rounded-2xl bg-black/45 border border-[#d4af37]/25 p-3 space-y-1.5 text-[11px] text-slate-300">
-                <p>• <strong class="text-[#fde68a]">Reward:</strong> 5,000 Coins for all users</p>
-                <p>• <strong class="text-[#fde68a]">Frequency:</strong> Claimable once daily (resets at 00:00)</p>
-                <p>• <strong class="text-[#fde68a]">Anti-Abuse Rule:</strong> Strictly <strong>1 account per IP</strong> can claim daily</p>
-                <p class="text-[10px] text-slate-400">Your IP: <span class="text-emerald-300 font-mono">${dev.ip}</span> ${claimedIpUid ? `• Claimed today by ${claimedIpUid}` : '• Available today ✓'}</p>
+              ${claimedMe ? `
+                <button disabled class="w-full py-2.5 rounded-xl bg-emerald-950/70 border border-emerald-400/50 text-xs font-extrabold text-emerald-300 cursor-not-allowed">✓ Claimed 5,000 Coins Today</button>
+              ` : ipBlocked ? `
+                <button disabled class="w-full py-2.5 rounded-xl bg-red-950/70 border border-red-400/50 text-xs font-extrabold text-red-200 cursor-not-allowed">🔒 1 Account Per IP Today (${claimedIpUid})</button>
+              ` : secs >= 3600 ? `
+                <button data-action="claim-mic-task" class="w-full py-2.5 rounded-xl gold-btn text-xs font-extrabold shadow-lg">🎁 Claim 5,000 Coins Now</button>
+              ` : `
+                <button data-action="go-rooms-for-mic" class="w-full py-2.5 rounded-xl gold-btn text-xs font-extrabold shadow-lg">🎙️ Join a Voice Room &amp; Sit on Mic</button>
+              `}
+            </div>
+
+            <!-- Host Hourly Task Rewards (Level S -> L) -->
+            <div class="luxury-card rounded-3xl p-4 border border-emerald-400/45 space-y-3">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h2 class="font-royal text-sm font-extrabold text-emerald-300">⏱️ Host Hourly Task</h2>
+                  <p class="text-[10px] text-slate-300 mt-0.5">${isNewHost ? 'New Host D1–7 Guarantee' : `Tier ${tierLevel} (Last 7d Party Income)`} · <strong>${effHourlyPts.toLocaleString()} pts/hr</strong> · Max <strong>${effMaxHrs} hrs/day</strong></p>
+                </div>
+                <span class="px-2.5 py-1 rounded-full bg-emerald-950 border border-emerald-400/50 text-[10px] font-black text-emerald-300">LV.${tierLevel}</span>
               </div>
 
-              ${claimedMe ? `
-                <button disabled class="w-full py-3 rounded-xl bg-emerald-950/70 border border-emerald-400/50 text-xs font-extrabold text-emerald-300 cursor-not-allowed">✓ Claimed 5,000 Coins Today</button>
-              ` : ipBlocked ? `
-                <button disabled class="w-full py-3 rounded-xl bg-red-950/70 border border-red-400/50 text-xs font-extrabold text-red-200 cursor-not-allowed">🔒 Only 1 Account Per IP Can Claim Today (${claimedIpUid})</button>
-              ` : secs >= 3600 ? `
-                <button data-action="claim-mic-task" class="w-full py-3 rounded-xl gold-btn text-xs font-extrabold shadow-lg animate-pulse">🎁 Claim 5,000 Coins Now</button>
-              ` : `
-                <button data-action="go-rooms-for-mic" class="w-full py-3 rounded-xl gold-btn text-xs font-extrabold shadow-lg">🎙️ Join a Voice Room & Sit on Mic</button>
-              `}
+              <div class="space-y-2">
+                ${Array.from({ length: effMaxHrs }, (_, i) => {
+                  const hr = i + 1;
+                  const needSecs = hr * 3600;
+                  const slotPct = Math.min(100, Math.round((secs / needSecs) * 100));
+                  const isClaimed = claimedHours.includes(hr);
+                  const isReady = secs >= needSecs && !isClaimed;
+                  return `
+                    <div class="p-3 rounded-2xl bg-black/50 border border-white/10 space-y-2">
+                      <div class="flex items-center justify-between gap-2">
+                        <div>
+                          <p class="text-xs font-extrabold text-white">Hour ${hr} On-Mic Reward</p>
+                          <p class="text-[10px] text-amber-200 font-bold">+${effHourlyPts.toLocaleString()} Points ($${(effHourlyPts / 1000000).toFixed(2)})</p>
+                        </div>
+                        ${isClaimed ? `
+                          <span class="px-3 py-1 rounded-full bg-emerald-950/80 border border-emerald-400/40 text-[10px] font-extrabold text-emerald-300">Claimed ✓</span>
+                        ` : isReady ? `
+                          <button data-action="claim-hourly-task" data-hour="${hr}" data-reward="${effHourlyPts}" class="px-4 py-1.5 rounded-full bg-gradient-to-r from-[#ff7a18] to-[#f97316] text-white text-[11px] font-extrabold shadow">Claim</button>
+                        ` : `
+                          <button data-action="go-rooms-for-mic" class="px-3.5 py-1.5 rounded-full bg-white/10 border border-white/20 text-[10px] font-bold text-slate-200">${Math.floor(Math.min(secs, needSecs) / 60)}/${hr * 60}m</button>
+                        `}
+                      </div>
+                      <div class="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
+                        <div class="h-full bg-gradient-to-r from-emerald-400 to-[#fde68a] transition-all duration-300" style="width:${slotPct}%"></div>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <!-- Crown Mic Bonus (800,000 pts x 2/day) -->
+            <div class="luxury-card rounded-3xl p-4 border border-[#fde68a]/40 space-y-3">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h2 class="font-royal text-sm font-extrabold text-[#fde68a]">👑 Crown Mic Bonus</h2>
+                  <p class="text-[10px] text-slate-300 mt-0.5">1 hr Crown Mic = <strong>800,000 pts</strong> · Claimable <strong>TWICE</strong> daily</p>
+                </div>
+                <span class="px-2.5 py-1 rounded-full bg-amber-950 border border-[#fde68a]/50 text-[10px] font-black text-[#fde68a]">${claimedCrowns.length}/2</span>
+              </div>
+              <div class="grid grid-cols-2 gap-2.5">
+                ${[1, 2].map(slot => {
+                  const needSecs = slot * 3600;
+                  const isClaimed = claimedCrowns.includes(slot);
+                  const isReady = secs >= needSecs && !isClaimed;
+                  return `
+                    <div class="p-3 rounded-2xl bg-black/50 border border-white/10 text-center space-y-2">
+                      <p class="text-xs font-extrabold text-white">Crown Slot #${slot}</p>
+                      <p class="text-[10px] text-emerald-300 font-bold">+800,000 pts ($0.80)</p>
+                      ${isClaimed ? `
+                        <button disabled class="w-full py-1.5 rounded-xl bg-emerald-950/70 border border-emerald-400/40 text-[10px] font-extrabold text-emerald-300">Claimed ✓</button>
+                      ` : isReady ? `
+                        <button data-action="claim-crown-mic-task" data-slot="${slot}" class="w-full py-1.5 rounded-xl gold-btn text-[10px] font-extrabold">Claim 800K</button>
+                      ` : `
+                        <button data-action="go-rooms-for-mic" class="w-full py-1.5 rounded-xl bg-white/10 text-[10px] font-bold text-slate-300">${Math.floor(Math.min(secs, needSecs) / 60)}/${slot * 60}m</button>
+                      `}
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <div class="rounded-2xl bg-black/45 border border-[#d4af37]/25 p-3 space-y-1 text-[10px] text-slate-400">
+              <p>• Strictly <strong class="text-slate-200">1 account per IP</strong> (${dev.ip}) for daily mic claims.</p>
+              <p>• Consecutive <strong class="text-slate-200">1 minute</strong> on mic counts toward hourly progress.</p>
+              <p>• Daily withdrawal rate: <strong class="text-emerald-300">1,000,000 Points = $1 USD</strong>.</p>
             </div>
           </main>
         `;
@@ -9031,7 +9509,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
                 </span>
                 <span class="w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 font-bold">›</span>
               </button>
-              <button data-action="open-subpage" data-page="hiring" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-slate-50 transition">
+              <button data-action="open-subpage" data-page="host_center" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-slate-50 transition">
                 <span class="flex items-center gap-3">
                   <span class="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center text-lg">⭐</span>
                   <span class="text-sm font-semibold text-slate-800">Host Center</span>
@@ -10984,6 +11462,10 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
             const q = el.dataset.q || '';
             askLuxAiSupport(q);
           }
+          else if (action === 'set-host-tab') {
+            state.hostTab = btn.dataset.tab || 'earning';
+            render();
+          }
           else if (action === 'set-agency-tab') {
             state.agencyTab = btn.dataset.tab || 'performance';
             render();
@@ -11761,7 +12243,42 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
             window.scrollTo(0, 0);
             render();
           }
-                    else if (action === 'claim-mic-task') {
+                    else if (action === 'claim-hourly-task') {
+            const mt = ensureMicTaskToday();
+            const uid = state.user.id;
+            const hr = Number(btn.dataset.hour || 1);
+            const reward = Number(btn.dataset.reward || 100000);
+            const secs = mt.secondsByUser[uid] || 0;
+            mt.hourlyClaimedByUser = mt.hourlyClaimedByUser || {};
+            mt.hourlyClaimedByUser[uid] = Array.isArray(mt.hourlyClaimedByUser[uid]) ? mt.hourlyClaimedByUser[uid] : [];
+            if (mt.hourlyClaimedByUser[uid].includes(hr)) { showToast('Already claimed this hour today.'); return; }
+            if (secs < hr * 3600) { showToast(`Need ${hr * 60} min on mic to claim Hour ${hr}.`); return; }
+            mt.hourlyClaimedByUser[uid].push(hr);
+            state.user.diamonds = Number(state.user.diamonds || 0) + reward;
+            recordTransaction('task', reward, 'Diamonds', `Host Hourly Task (Hour ${hr})`);
+            saveState(true);
+            syncCurrentUserToFirebase(true);
+            render();
+            showToast(`✅ Claimed +${reward.toLocaleString()} Points for Hour ${hr}!`);
+          }
+          else if (action === 'claim-crown-mic-task') {
+            const mt = ensureMicTaskToday();
+            const uid = state.user.id;
+            const slot = Number(btn.dataset.slot || 1);
+            const secs = mt.secondsByUser[uid] || 0;
+            mt.crownClaimedByUser = mt.crownClaimedByUser || {};
+            mt.crownClaimedByUser[uid] = Array.isArray(mt.crownClaimedByUser[uid]) ? mt.crownClaimedByUser[uid] : [];
+            if (mt.crownClaimedByUser[uid].includes(slot)) { showToast('Crown slot already claimed today.'); return; }
+            if (secs < slot * 3600) { showToast(`Need ${slot * 60} min on mic for Crown Slot #${slot}.`); return; }
+            mt.crownClaimedByUser[uid].push(slot);
+            state.user.diamonds = Number(state.user.diamonds || 0) + 800000;
+            recordTransaction('task', 800000, 'Diamonds', `Crown Mic Bonus (Slot #${slot})`);
+            saveState(true);
+            syncCurrentUserToFirebase(true);
+            render();
+            showToast('👑 Claimed +800,000 Points Crown Mic Bonus!');
+          }
+          else if (action === 'claim-mic-task') {
             const mt = ensureMicTaskToday();
             const uid = state.user.id;
             const secs = mt.secondsByUser[uid] || 0;
@@ -16249,7 +16766,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
 
   
     // ==================== AUTO UPDATE DETECTOR & UPDATE BUTTON (ALL USERS) ====================
-    const LUX_APP_VERSION = 'v39';
+    const LUX_APP_VERSION = 'v41';
     window._luxWaitingSw = null;
     window._luxUpdateRemoteVer = null;
 
