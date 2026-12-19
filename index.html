@@ -5772,6 +5772,30 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="px
         if ((state.user.email || '').toLowerCase() !== CEO_EMAIL) {
           return `<div class="p-6 text-center"><p class="text-sm text-red-300">CEO access restricted to Nielmanager@gmail.com.</p><button data-action="close-subpage" class="mt-4 px-4 py-2 rounded-full gold-btn text-xs font-bold">Back</button></div>`;
         }
+        const _onlineMap = new Map((state.onlineUsers || []).map(u => [u.id, u]));
+        const _seenIds = new Set();
+        const _allUsers = [];
+        const _pushUser = (u) => {
+          if (!u || !u.id || _seenIds.has(u.id)) return;
+          _seenIds.add(u.id);
+          const on = _onlineMap.get(u.id);
+          _allUsers.push({ ...u, isOnline: !!on, activeRoomId: on?.roomId || '' });
+        };
+        if (state.user && state.user.id) _pushUser(state.user);
+        (state.accounts || []).forEach(_pushUser);
+        (state.onlineUsers || []).forEach(_pushUser);
+        _allUsers.sort((a, b) => (b.isOnline ? 1 : 0) - (a.isOnline ? 1 : 0) || (b.coins || 0) - (a.coins || 0));
+        const _ceoQ = (state.ceoUserSearch || '').trim().toLowerCase();
+        const _filteredUsers = _ceoQ ? _allUsers.filter(u =>
+          (u.name || '').toLowerCase().includes(_ceoQ) ||
+          (u.id || '').toLowerCase().includes(_ceoQ) ||
+          (u.email || '').toLowerCase().includes(_ceoQ) ||
+          (u.country || '').toLowerCase().includes(_ceoQ) ||
+          (u.role || '').toLowerCase().includes(_ceoQ)
+        ) : _allUsers;
+        const _onlineCount = _allUsers.filter(u => u.isOnline).length;
+        const _totCoins = _allUsers.reduce((s, u) => s + Number(u.coins || 0), 0);
+        const _totDiamonds = _allUsers.reduce((s, u) => s + Number(u.diamonds || 0), 0);
         return `
           <header class="sticky top-0 z-30 px-4 py-3 bg-[#0b0c14]/95 border-b border-[#d4af37]/30 flex items-center gap-3">
             <button data-action="close-subpage" class="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center"><i data-lucide="chevron-left" class="w-5 h-5"></i></button>
@@ -5786,6 +5810,68 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="px
               </div>
               <p class="text-[11px] text-slate-300 leading-relaxed">All users are automatically connected to the WebSocket relay (<code class="text-emerald-300 text-[10px]">${state.wsConfig?.url || ''}</code>). Only CEO accounts can view and modify these settings.</p>
               <button data-action="open-live-sync" class="w-full py-2.5 rounded-xl gold-btn text-xs font-extrabold shadow">⚙️ Configure WebSocket & Live Sync</button>
+            </section>
+
+            <!-- All Users Data (Live Firebase — CEO Only) -->
+            <section class="luxury-card rounded-2xl p-4 space-y-3 border border-[#d4af37]/60 bg-gradient-to-br from-[#1b1630]/90 to-[#0b0c14]">
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="text-xs font-extrabold text-[#fde68a] uppercase">👥 All Users Data (Live Firebase)</h3>
+                <button data-action="ceo-refresh-users" class="px-2.5 py-1 rounded-full bg-emerald-950 border border-emerald-400/50 text-[9.5px] font-bold text-emerald-300 active:scale-95">↻ Refresh</button>
+              </div>
+              <div class="grid grid-cols-4 gap-1.5 text-center">
+                <div class="rounded-xl bg-black/50 border border-white/10 p-2">
+                  <p class="text-[8.5px] text-slate-400">USERS</p>
+                  <p class="text-xs font-black text-white">${_allUsers.length}</p>
+                </div>
+                <div class="rounded-xl bg-emerald-950/50 border border-emerald-400/30 p-2">
+                  <p class="text-[8.5px] text-emerald-200">ONLINE</p>
+                  <p class="text-xs font-black text-emerald-300">${_onlineCount}</p>
+                </div>
+                <div class="rounded-xl bg-amber-950/40 border border-amber-400/30 p-2">
+                  <p class="text-[8.5px] text-amber-200">COINS</p>
+                  <p class="text-[10px] font-black text-[#fde68a] truncate">${formatCoins(_totCoins)}</p>
+                </div>
+                <div class="rounded-xl bg-cyan-950/40 border border-cyan-400/30 p-2">
+                  <p class="text-[8.5px] text-cyan-200">DIAMONDS</p>
+                  <p class="text-[10px] font-black text-cyan-300 truncate">${formatCoins(_totDiamonds)}</p>
+                </div>
+              </div>
+              <input id="ceo-user-search" type="text" value="${(state.ceoUserSearch || '').replace(/"/g, '&quot;')}" placeholder="Search user by name, ID, email, country, or role..." class="w-full px-3 py-2 rounded-xl bg-black/60 border border-[#d4af37]/35 text-xs text-white placeholder-slate-400" />
+              <div class="space-y-2 max-h-[380px] overflow-y-auto pr-0.5">
+                ${_filteredUsers.length === 0 ? `<p class="text-[11px] text-slate-400 text-center py-4">No matching users found.</p>` : _filteredUsers.map(u => `
+                  <div class="p-2.5 rounded-xl bg-black/55 border ${u.isOnline ? 'border-emerald-400/45' : 'border-white/10'} space-y-2">
+                    <div class="flex items-start justify-between gap-2">
+                      <div class="flex items-center gap-2 min-w-0">
+                        <div class="relative w-9 h-9 shrink-0">
+                          ${u.avatar ? `<img src="${u.avatar}" alt="${u.name || 'User'}" class="w-9 h-9 rounded-full object-cover border border-[#d4af37]/50" loading="lazy" decoding="async" />` : `<div class="w-9 h-9 rounded-full bg-gradient-to-br from-amber-500 to-amber-800 flex items-center justify-center text-xs font-black text-black">${(u.name || 'U').slice(0,1).toUpperCase()}</div>`}
+                          <span class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border border-black ${u.isOnline ? 'bg-emerald-400' : 'bg-slate-500'}"></span>
+                        </div>
+                        <div class="min-w-0">
+                          <div class="flex items-center gap-1 flex-wrap">
+                            <p class="text-xs font-extrabold text-white truncate">${u.flag || '🌍'} ${u.name || 'User'}</p>
+                            ${u.role ? `<span class="px-1.5 py-0.5 rounded bg-purple-950/90 border border-purple-400/40 text-[8px] font-bold text-purple-200">${u.role}</span>` : ''}
+                            ${u.vipLevel ? `<span class="px-1.5 py-0.5 rounded bg-amber-950/90 border border-amber-400/40 text-[8px] font-bold text-[#fde68a]">VIP ${u.vipLevel}</span>` : ''}
+                          </div>
+                          <p class="text-[9.5px] text-slate-300 truncate">ID: <span class="text-[#fde68a] font-bold">${u.id}</span>${u.email ? ` • ${u.email}` : ''}</p>
+                          <p class="text-[9px] text-slate-400 truncate">${u.country || 'Global'}${u.agencyName ? ` • Agency: ${u.agencyName}` : ''}${u.cpPartner?.name ? ` • 💞 ${u.cpPartner.name}` : ''}${u.activeRoomId ? ` • In Room: ${u.activeRoomId}` : ''}</p>
+                        </div>
+                      </div>
+                      <span class="text-[8.5px] font-extrabold shrink-0 px-1.5 py-0.5 rounded-full ${u.isOnline ? 'bg-emerald-950 text-emerald-300' : 'bg-slate-800 text-slate-400'}">${u.isOnline ? 'LIVE' : 'OFF'}</span>
+                    </div>
+                    <div class="flex items-center justify-between gap-2 pt-1 border-t border-white/10 text-[10px]">
+                      <div class="flex items-center gap-2.5 font-bold">
+                        <span class="text-[#fde68a]">🪙 ${formatCoins(u.coins || 0)}</span>
+                        <span class="text-cyan-300">💎 ${formatCoins(u.diamonds || 0)}</span>
+                      </div>
+                      <div class="flex items-center gap-1">
+                        <button data-action="ceo-copy-uid" data-uid="${u.id}" class="px-2 py-1 rounded-lg bg-white/10 text-[9px] font-bold text-white">Copy</button>
+                        <button data-action="ceo-prefill-supply" data-uid="${u.id}" class="px-2 py-1 rounded-lg bg-amber-500/20 border border-amber-400/40 text-[9px] font-bold text-[#fde68a]">Supply</button>
+                        <button data-action="ceo-prefill-grant" data-uid="${u.id}" class="px-2 py-1 rounded-lg bg-purple-500/20 border border-purple-400/40 text-[9px] font-bold text-purple-200">Grant</button>
+                      </div>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
             </section>
 
             <!-- 0. Reset All Users' IDs & Permanent ID Registry -->
@@ -11175,7 +11261,30 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
             }
           }
           else if (action === 'set-topup-method') { state.topupMethod = el.dataset.method; render(); }
-                    else if (action === 'ceo-reset-all-ids') {
+                    else if (action === 'ceo-refresh-users') {
+            if (!isCeoAccount()) return;
+            if (typeof pullLiveSync === 'function') pullLiveSync();
+            showToast('Refreshing live users from Firebase...');
+            setTimeout(() => render(), 600);
+          }
+          else if (action === 'ceo-copy-uid') {
+            const uid = el.dataset.uid || '';
+            try { navigator.clipboard?.writeText(uid); } catch (e) {}
+            showToast(`Copied ID: ${uid}`);
+          }
+          else if (action === 'ceo-prefill-supply') {
+            const uid = el.dataset.uid || '';
+            const inp = document.getElementById('ceo-coin-target');
+            if (inp) { inp.value = uid; inp.scrollIntoView({ behavior: 'smooth', block: 'center' }); inp.focus(); }
+            showToast(`Ready to supply coins to ${uid}`);
+          }
+          else if (action === 'ceo-prefill-grant') {
+            const uid = el.dataset.uid || '';
+            const inp = document.getElementById('ceo-grant-target');
+            if (inp) { inp.value = uid; inp.scrollIntoView({ behavior: 'smooth', block: 'center' }); inp.focus(); }
+            showToast(`Ready to grant VIP/Role to ${uid}`);
+          }
+          else if (action === 'ceo-reset-all-ids') {
             if ((state.user.email || '').toLowerCase() !== CEO_EMAIL) return;
             state.idResetVersion = 0;
             const idMap = migrateUserIdsToV2() || {};
@@ -14434,6 +14543,17 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
         }
       }, { passive: true });
     })();
+
+
+    document.addEventListener('input', (e) => {
+      if (e.target && e.target.id === 'ceo-user-search') {
+        state.ceoUserSearch = e.target.value;
+        const pos = e.target.selectionStart || 0;
+        render();
+        const nextInp = document.getElementById('ceo-user-search');
+        if (nextInp) { nextInp.focus(); try { nextInp.setSelectionRange(pos, pos); } catch (_) {} }
+      }
+    });
 
     function getJkhSymbolSvg(id, sizeClass = 'w-12 h-12') {
       const spriteMap = {
