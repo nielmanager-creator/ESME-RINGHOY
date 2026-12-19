@@ -9025,6 +9025,10 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
                   <span class="absolute -top-1.5 -right-1.5 px-1.5 py-0.5 rounded-full bg-[#8b0000] border border-[#fde68a] text-[9px] font-black text-[#fde68a] num-lux shadow">x${state.luckyComboCount || 1}</span>
                 </button>
               ` : ''}
+              <button data-action="open-room-music" class="relative w-11 h-11 rounded-full ${state.roomMusicPlaying ? 'bg-gradient-to-b from-emerald-500 to-emerald-800 border-2 border-[#fde68a] shadow-[0_0_16px_rgba(16,185,129,0.75)]' : 'bg-gradient-to-b from-[#1e1b4b]/90 to-black/85 border-2 border-[#d4af37]/80 shadow-[0_4px_12px_rgba(0,0,0,0.6)]'} flex items-center justify-center text-lg transition active:scale-95" title="Room Music">
+                🎵
+                ${state.roomMusicPlaying ? `<span class="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#fde68a] border border-black"></span>` : ''}
+              </button>
               <button data-action="open-rocket-modal" class="relative w-12 h-12 rounded-full bg-gradient-to-b from-[#2b1a08]/90 to-black/85 border-2 border-[#fde68a] flex items-center justify-center shadow-[0_4px_14px_rgba(212,175,55,0.45)] p-1.5 transition active:scale-95" title="Room Rocket Lv.${rLvl}/5">
                 <img decoding="async" src="${ASSETS.iconRocket}" alt="Rocket" class="w-full h-full object-contain drop-shadow"  loading="lazy" decoding="async" />
                 <span class="absolute -bottom-1.5 px-1.5 py-0.2 rounded-full bg-black/90 border border-[#fde68a]/80 text-[7px] font-extrabold text-[#fde68a] whitespace-nowrap">LV.${rLvl} ${rPct}%</span>
@@ -9419,6 +9423,73 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
                     <button data-action="send-selected-gift" data-id="${activeGiftId}" class="px-4 py-1.5 rounded-full gold-btn text-xs font-black shrink-0">Send</button>
                   </div>
                 ` : ''}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      if (state.showRoomMusicModal) {
+        const curTrack = ROOM_BUILTIN_TRACKS.find(t => t.id === state.roomMusicTrackId);
+        const nowTitle = state.roomMusicTrackId === 'custom' ? (state.roomMusicCustomName || 'Custom Audio') : (curTrack ? `${curTrack.icon} ${curTrack.name}` : 'Select a track');
+        const volPct = Math.round((state.roomMusicVol ?? 0.45) * 100);
+        html += `
+          <div class="fixed inset-0 z-[90] bg-black/75 flex items-end justify-center p-0" data-action="close-room-music-bg">
+            <div class="w-full max-w-[430px] rounded-t-3xl bg-gradient-to-b from-[#17192b] to-[#0b0c14] border-t-2 border-[#d4af37]/70 p-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-3.5 shadow-2xl">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <span class="text-lg">🎵</span>
+                  <h3 class="font-royal text-sm font-bold gold-text">Room Music Lounge</h3>
+                </div>
+                <button data-action="close-room-music" class="w-8 h-8 rounded-full bg-white/10 text-xs font-bold text-white">✕</button>
+              </div>
+
+              <!-- Now Playing Bar -->
+              <div class="rounded-2xl p-3 bg-black/55 border border-[#d4af37]/35 space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <p class="text-[9.5px] uppercase tracking-wider text-emerald-300 font-bold">${state.roomMusicPlaying ? '● Now Playing' : 'Paused / Idle'}</p>
+                    <p class="text-xs font-extrabold text-white truncate">${nowTitle}</p>
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <button data-action="music-prev" class="w-8 h-8 rounded-full bg-white/10 text-xs font-bold text-white">⏮</button>
+                    <button data-action="music-toggle" class="w-10 h-10 rounded-full gold-btn text-sm font-black">${state.roomMusicPlaying ? '⏸' : '▶'}</button>
+                    <button data-action="music-next" class="w-8 h-8 rounded-full bg-white/10 text-xs font-bold text-white">⏭</button>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span class="text-[11px] text-slate-300">🔈</span>
+                  <input id="room-music-vol" type="range" min="0" max="100" value="${volPct}" class="flex-1 accent-[#d4af37]" />
+                  <span id="room-music-vol-txt" class="text-[10px] font-bold text-[#fde68a] w-8 text-right">${volPct}%</span>
+                </div>
+              </div>
+
+              <!-- 6 Built-In Tracks -->
+              <div class="space-y-1.5 max-h-[40vh] overflow-y-auto pr-0.5">
+                ${ROOM_BUILTIN_TRACKS.map(t => {
+                  const isActive = state.roomMusicTrackId === t.id && state.roomMusicPlaying;
+                  return `
+                    <button data-action="music-play-track" data-id="${t.id}" class="w-full p-2.5 rounded-xl flex items-center justify-between gap-2 text-left transition ${isActive ? 'bg-gradient-to-r from-[#2c2108] to-[#0a241b] border border-[#fde68a]' : 'bg-white/5 border border-white/10 hover:border-[#d4af37]/50'}">
+                      <div class="flex items-center gap-2.5 min-w-0">
+                        <span class="w-9 h-9 rounded-xl bg-black/50 flex items-center justify-center text-lg shrink-0">${t.icon}</span>
+                        <div class="min-w-0">
+                          <p class="text-xs font-extrabold ${isActive ? 'text-[#fde68a]' : 'text-white'} truncate">${t.name}</p>
+                          <p class="text-[10px] text-slate-400 truncate">${t.mood} • ${t.bpm} BPM</p>
+                        </div>
+                      </div>
+                      <span class="text-[10px] font-black px-2 py-1 rounded-full shrink-0 ${isActive ? 'bg-emerald-500/25 text-emerald-300' : 'bg-white/10 text-slate-200'}">${isActive ? 'PLAYING' : 'PLAY'}</span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+
+              <!-- Upload Your Own Song -->
+              <div class="flex items-center gap-2 pt-1">
+                <label class="flex-1 py-2.5 rounded-xl bg-white/10 border border-dashed border-[#d4af37]/50 text-center text-[11px] font-bold text-[#fde68a] cursor-pointer active:scale-95">
+                  📂 Play Audio From Phone (MP3 / M4A)
+                  <input id="room-music-file" type="file" accept="audio/*" class="hidden" />
+                </label>
+                ${state.roomMusicPlaying ? `<button data-action="music-stop" class="px-4 py-2.5 rounded-xl bg-red-950/80 border border-red-400/50 text-[11px] font-bold text-red-200">Stop</button>` : ''}
               </div>
             </div>
           </div>
@@ -10541,6 +10612,26 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
             }
             render();
           }
+          else if (action === 'open-room-music') { state.showRoomMusicModal = true; render(); }
+          else if (action === 'close-room-music') { state.showRoomMusicModal = false; render(); }
+          else if (action === 'music-play-track') {
+            const tid = el.dataset.id;
+            if (state.roomMusicTrackId === tid && state.roomMusicPlaying) { stopRoomMusic(); render(); }
+            else playRoomBuiltinTrack(tid);
+          }
+          else if (action === 'music-toggle') {
+            if (state.roomMusicPlaying) { stopRoomMusic(); render(); }
+            else if (state.roomMusicTrackId === 'custom' && _roomCustomAudio) {
+              _roomCustomAudio.play().catch(() => {});
+              state.roomMusicPlaying = true;
+              render();
+            } else {
+              playRoomBuiltinTrack(state.roomMusicTrackId || ROOM_BUILTIN_TRACKS[0].id);
+            }
+          }
+          else if (action === 'music-prev') { cycleRoomMusicTrack(-1); }
+          else if (action === 'music-next') { cycleRoomMusicTrack(1); }
+          else if (action === 'music-stop') { stopRoomMusic(); render(); }
           else if (action === 'open-rocket-modal') { state.showRocketModal = true; render(); }
           else if (action === 'open-gift-from-rocket') { state.showRocketModal = false; state.showGiftDrawer = true; render(); }
           else if (action === 'open-red-pocket-modal') { state.showRedPocketModal = true; render(); }
@@ -11732,7 +11823,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
             state.showExitDialog = false;
             render();
           }
-          else if (action === 'exit-room') {
+          else if (action === 'exit-room') { if (typeof stopRoomMusic === 'function') stopRoomMusic();
             luxRtcLeaveRoom();
             state.activeRoomId = null;
             state.minimizedRoomId = null;
@@ -14552,6 +14643,148 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
         render();
         const nextInp = document.getElementById('ceo-user-search');
         if (nextInp) { nextInp.focus(); try { nextInp.setSelectionRange(pos, pos); } catch (_) {} }
+      }
+    });
+
+
+    // ==================== ROOM MUSIC PLAYER (6 BUILT-IN TRACKS + CUSTOM AUDIO) ====================
+    const ROOM_BUILTIN_TRACKS = [
+      { id: 'xmas_lounge', name: 'Christmas Gold Lounge', mood: 'Warm Festive Chimes', icon: '🎄', bpm: 92, type: 'bell',
+        chords: [[261.6,329.6,392.0,493.9],[220.0,261.6,329.6,392.0],[174.6,220.0,261.6,329.6],[196.0,246.9,293.7,349.2]] },
+      { id: 'lofi_chill', name: 'Midnight Lo-Fi Chill', mood: 'Mellow Rhodes Piano', icon: '🌙', bpm: 78, type: 'pad',
+        chords: [[220.0,261.6,329.6,392.0],[196.0,246.9,293.7,392.0],[174.6,220.0,261.6,349.2],[164.8,196.0,246.9,293.7]] },
+      { id: 'royal_harp', name: 'Royal Harp Ambient', mood: 'VIP Lounge Arpeggio', icon: '✨', bpm: 84, type: 'harp',
+        chords: [[293.7,370.0,440.0,554.4],[246.9,293.7,370.0,440.0],[196.0,246.9,293.7,370.0],[220.0,277.2,329.6,440.0]] },
+      { id: 'fiesta_pop', name: 'Fiesta Pop Groove', mood: 'Upbeat Marimba Rhythm', icon: '🎉', bpm: 112, type: 'marimba',
+        chords: [[261.6,329.6,392.0,523.3],[293.7,349.2,440.0,587.3],[220.0,261.6,329.6,440.0],[196.0,246.9,293.7,392.0]] },
+      { id: 'ocean_calm', name: 'Ocean Deep Calm', mood: 'Airy Pads & Droplets', icon: '🌊', bpm: 68, type: 'ocean',
+        chords: [[196.0,246.9,293.7,392.0],[164.8,196.0,246.9,329.6],[146.8,174.6,220.0,293.7],[130.8,164.8,196.0,261.6]] },
+      { id: 'club_house', name: 'Luxury Club House', mood: 'Smooth Deep Bass Groove', icon: '💎', bpm: 120, type: 'club',
+        chords: [[130.8,196.0,261.6,311.1],[116.5,174.6,233.1,293.7],[103.8,155.6,207.7,261.6],[116.5,174.6,233.1,311.1]] }
+    ];
+    let _roomMusicTimer = null;
+    let _roomMusicStep = 0;
+    let _roomCustomAudio = null;
+    let _roomCustomObjUrl = null;
+
+    function _getRoomAudioCtx() {
+      try {
+        if (typeof getLuxAudioCtx === 'function') return getLuxAudioCtx();
+        window._luxAudioCtx = window._luxAudioCtx || new (window.AudioContext || window.webkitAudioContext)();
+        if (window._luxAudioCtx.state === 'suspended') window._luxAudioCtx.resume();
+        return window._luxAudioCtx;
+      } catch (e) { return null; }
+    }
+    function _playRoomNote(freq, dur, wave, vol, delay = 0) {
+      const ctx = _getRoomAudioCtx();
+      if (!ctx) return;
+      try {
+        const t = ctx.currentTime + delay;
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = wave;
+        osc.frequency.setValueAtTime(freq, t);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(Math.max(0.0001, vol), t + 0.03);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        osc.connect(g);
+        g.connect(ctx.destination);
+        osc.start(t);
+        osc.stop(t + dur + 0.05);
+      } catch (e) {}
+    }
+    function stopRoomMusic(keepState = false) {
+      if (_roomMusicTimer) { clearInterval(_roomMusicTimer); _roomMusicTimer = null; }
+      if (_roomCustomAudio) { try { _roomCustomAudio.pause(); } catch (e) {} }
+      if (!keepState) state.roomMusicPlaying = false;
+    }
+    function setRoomMusicVolume(val) {
+      const v = Math.max(0, Math.min(1, Number(val)));
+      state.roomMusicVol = v;
+      if (_roomCustomAudio) _roomCustomAudio.volume = v;
+    }
+    function playRoomBuiltinTrack(trackId) {
+      const track = ROOM_BUILTIN_TRACKS.find(t => t.id === trackId) || ROOM_BUILTIN_TRACKS[0];
+      stopRoomMusic(true);
+      state.roomMusicTrackId = track.id;
+      state.roomMusicCustomName = '';
+      state.roomMusicPlaying = true;
+      if (state.roomMusicVol == null) state.roomMusicVol = 0.45;
+      _roomMusicStep = 0;
+
+      const stepMs = Math.round((60000 / track.bpm) / 2);
+      const tick = () => {
+        if (!state.roomMusicPlaying) return;
+        const chordIdx = Math.floor(_roomMusicStep / 4) % track.chords.length;
+        const beatInBar = _roomMusicStep % 4;
+        const chord = track.chords[chordIdx];
+        const v = (state.roomMusicVol ?? 0.45) * 0.16;
+        if (track.type === 'bell') {
+          if (beatInBar === 0) chord.forEach((f, i) => _playRoomNote(f, 1.5, 'sine', v * 0.65, i * 0.03));
+          _playRoomNote(chord[beatInBar % chord.length] * 2, 0.45, 'triangle', v * 0.55);
+        } else if (track.type === 'pad') {
+          if (beatInBar === 0) chord.forEach(f => _playRoomNote(f, 2.2, 'triangle', v * 0.5));
+          if (beatInBar === 2) _playRoomNote(chord[3] * 1.5, 0.6, 'sine', v * 0.45);
+        } else if (track.type === 'harp') {
+          _playRoomNote(chord[beatInBar % chord.length] * (beatInBar === 3 ? 2 : 1), 0.9, 'sine', v * 0.7);
+          if (beatInBar === 0) _playRoomNote(chord[0] * 0.5, 1.9, 'triangle', v * 0.45);
+        } else if (track.type === 'marimba') {
+          _playRoomNote(chord[beatInBar % chord.length], 0.25, 'triangle', v * 0.75);
+          if (beatInBar === 0 || beatInBar === 2) _playRoomNote(chord[0] * 0.5, 0.3, 'sine', v * 0.8);
+          _playRoomNote(chord[(beatInBar + 1) % chord.length] * 2, 0.18, 'sine', v * 0.4, 0.12);
+        } else if (track.type === 'ocean') {
+          if (beatInBar === 0) chord.forEach(f => _playRoomNote(f, 2.8, 'sine', v * 0.42));
+          if (beatInBar === 1 || beatInBar === 3) _playRoomNote(chord[beatInBar] * 2, 0.7, 'sine', v * 0.35);
+        } else {
+          // Luxury Club House
+          if (beatInBar === 0 || beatInBar === 2) _playRoomNote(65.4, 0.22, 'sine', v * 1.15);
+          if (beatInBar === 1 || beatInBar === 3) chord.forEach(f => _playRoomNote(f, 0.32, 'triangle', v * 0.42));
+          _playRoomNote(chord[0] * 0.5, 0.2, 'sawtooth', v * 0.22);
+        }
+        _roomMusicStep++;
+      };
+      tick();
+      _roomMusicTimer = setInterval(tick, stepMs);
+      render();
+    }
+    function cycleRoomMusicTrack(delta) {
+      const idx = ROOM_BUILTIN_TRACKS.findIndex(t => t.id === state.roomMusicTrackId);
+      const next = ROOM_BUILTIN_TRACKS[((idx < 0 ? 0 : idx) + delta + ROOM_BUILTIN_TRACKS.length) % ROOM_BUILTIN_TRACKS.length];
+      playRoomBuiltinTrack(next.id);
+    }
+    function playCustomRoomAudio(file) {
+      if (!file) return;
+      stopRoomMusic(true);
+      try {
+        if (_roomCustomObjUrl) URL.revokeObjectURL(_roomCustomObjUrl);
+        _roomCustomObjUrl = URL.createObjectURL(file);
+        if (!_roomCustomAudio) _roomCustomAudio = new Audio();
+        _roomCustomAudio.src = _roomCustomObjUrl;
+        _roomCustomAudio.loop = true;
+        _roomCustomAudio.volume = state.roomMusicVol ?? 0.45;
+        _roomCustomAudio.play().catch(() => {});
+        state.roomMusicTrackId = 'custom';
+        state.roomMusicCustomName = file.name.replace(/\.[^.]+$/, '');
+        state.roomMusicPlaying = true;
+        if (typeof showToast === 'function') showToast(`🎵 Playing: ${state.roomMusicCustomName}`);
+        render();
+      } catch (e) {
+        if (typeof showToast === 'function') showToast('Could not play that audio file.', 'error');
+      }
+    }
+
+
+    document.addEventListener('input', (e) => {
+      if (e.target && e.target.id === 'room-music-vol') {
+        const pct = Number(e.target.value || 45);
+        setRoomMusicVolume(pct / 100);
+        const lbl = document.getElementById('room-music-vol-txt');
+        if (lbl) lbl.textContent = pct + '%';
+      }
+    });
+    document.addEventListener('change', (e) => {
+      if (e.target && e.target.id === 'room-music-file' && e.target.files && e.target.files[0]) {
+        playCustomRoomAudio(e.target.files[0]);
       }
     });
 
