@@ -2027,10 +2027,10 @@
     ];
 
     const LUX_GIFT_SVGS = {
-      l_clover: `<div class="lux-gift-3d w-full h-full"><imgdecoding="async" src="${ASSETS.giftClover}" alt="Lucky Clover" class="w-full h-full object-cover scale-105"  loading="lazy" /></div>`,
-      l_dice: `<div class="lux-gift-3d w-full h-full"><imgdecoding="async" src="${ASSETS.giftDice}" alt="Lucky Dice" class="w-full h-full object-cover scale-105"  loading="lazy" /></div>`,
-      l_crown: `<div class="lux-gift-3d w-full h-full"><imgdecoding="async" src="${ASSETS.giftCrown}" alt="Lucky Crown" class="w-full h-full object-cover scale-105"  loading="lazy" /></div>`,
-      l_dragon: `<div class="lux-gift-3d w-full h-full"><imgdecoding="async" src="${ASSETS.gift777}" alt="Lucky Jackpot" class="w-full h-full object-cover scale-105"  loading="lazy" /></div>`
+      l_clover: `<div class="lux-gift-3d w-full h-full"><img decoding="async" src="${ASSETS.giftClover}" alt="Lucky Clover" class="w-full h-full object-cover scale-105"  loading="lazy" /></div>`,
+      l_dice: `<div class="lux-gift-3d w-full h-full"><img decoding="async" src="${ASSETS.giftDice}" alt="Lucky Dice" class="w-full h-full object-cover scale-105"  loading="lazy" /></div>`,
+      l_crown: `<div class="lux-gift-3d w-full h-full"><img decoding="async" src="${ASSETS.giftCrown}" alt="Lucky Crown" class="w-full h-full object-cover scale-105"  loading="lazy" /></div>`,
+      l_dragon: `<div class="lux-gift-3d w-full h-full"><img decoding="async" src="${ASSETS.gift777}" alt="Lucky Jackpot" class="w-full h-full object-cover scale-105"  loading="lazy" /></div>`
     };
 
     function getGiftIconHtml(gift, sizeClass = 'w-11 h-11') {
@@ -2038,7 +2038,7 @@
         return `<span class="inline-flex items-center justify-center ${sizeClass} shrink-0">${LUX_GIFT_SVGS[gift.id]}</span>`;
       }
       if (gift && gift.cover) {
-        return `<div class="lux-gift-3d ${sizeClass} shrink-0"><imgdecoding="async" src="${gift.cover}" alt="${gift.name}" class="w-full h-full object-cover"  loading="lazy" /></div>`;
+        return `<div class="lux-gift-3d ${sizeClass} shrink-0"><img decoding="async" src="${gift.cover}" alt="${gift.name}" class="w-full h-full object-cover"  loading="lazy" /></div>`;
       }
       const glowMap = {
         normal: 'from-amber-400/20 via-slate-900/80 to-black',
@@ -2487,14 +2487,14 @@
     function renderFramedAvatar(avatarSrc, frameId, sizeClass = 'w-20 h-20', imgPad = 'p-[18%]') {
       const frame = VIP_FRAMES.find(f => f.id === frameId);
       if (!frame) {
-        return `<div class="${sizeClass} aspect-square shrink-0 rounded-full p-0.5 bg-gradient-to-tr from-[#996515] via-[#fde68a] to-[#d4af37] shadow-xl overflow-hidden"><imgdecoding="async" src="${avatarSrc}" class="w-full h-full aspect-square rounded-full object-cover bg-[#0b0c14]"  loading="lazy" /></div>`;
+        return `<div class="${sizeClass} aspect-square shrink-0 rounded-full p-0.5 bg-gradient-to-tr from-[#996515] via-[#fde68a] to-[#d4af37] shadow-xl overflow-hidden"><img decoding="async" src="${avatarSrc}" class="w-full h-full aspect-square rounded-full object-cover bg-[#0b0c14]"  loading="lazy" /></div>`;
       }
       return `
         <div class="relative ${sizeClass} aspect-square shrink-0 flex items-center justify-center">
           <div class="w-[64%] h-[64%] aspect-square overflow-hidden rounded-full flex items-center justify-center bg-[#0b0c14]">
-            <imgdecoding="async" src="${avatarSrc}" class="w-full h-full aspect-square rounded-full object-cover"  loading="lazy" />
+            <img decoding="async" src="${avatarSrc}" class="w-full h-full aspect-square rounded-full object-cover"  loading="lazy" />
           </div>
-          <imgdecoding="async" src="${frame.img}" class="absolute inset-0 w-full h-full object-contain pointer-events-none"  loading="lazy" />
+          <img decoding="async" src="${frame.img}" class="absolute inset-0 w-full h-full object-contain pointer-events-none"  loading="lazy" />
         </div>
       `;
     }
@@ -4241,7 +4241,7 @@
           <div class="fixed ${rpTopClass} left-1/2 z-[60] w-[90%] max-w-[395px] rounded-2xl bg-gradient-to-r from-[#6d0606]/95 via-[#b91c1c]/95 to-[#6d0606]/95 border-2 border-[#fde68a] p-2.5 flex items-center justify-between gap-2.5 backdrop-blur-md rp-banner-anim shimmer-sweep">
             <div class="flex items-center gap-2.5 min-w-0">
               <div class="w-11 h-11 rounded-xl bg-black/35 border border-[#fde68a]/80 flex items-center justify-center p-1 shrink-0 shadow-inner">
-                <imgdecoding="async" src="${ASSETS.iconRedPocket}" alt="Red Pocket" class="w-full h-full object-contain drop-shadow"  loading="lazy" />
+                <img decoding="async" src="${ASSETS.iconRedPocket}" alt="Red Pocket" class="w-full h-full object-contain drop-shadow"  loading="lazy" />
               </div>
               <div class="min-w-0">
                 <p class="text-[11px] font-extrabold text-[#fde68a] truncate">${activeRp.senderFlag || '🌐'} ${activeRp.senderName} sent a Red Pocket!</p>
@@ -4250,7 +4250,7 @@
             </div>
             <button data-action="claim-global-rp" data-id="${activeRp.id}" class="px-3 py-1.5 rounded-xl gold-btn text-[10px] font-extrabold shrink-0 shadow-lg flex items-center gap-1">
               <span>Claim</span>
-              <imgdecoding="async" src="${ASSETS.iconRedPocket}" class="w-3.5 h-3.5 object-contain"  loading="lazy" />
+              <img decoding="async" src="${ASSETS.iconRedPocket}" class="w-3.5 h-3.5 object-contain"  loading="lazy" />
             </button>
           </div>
         `;
@@ -4265,16 +4265,16 @@
               <div class="w-9 h-9 rounded-full gold-btn flex items-center justify-center text-sm shrink-0">                        ${m.positionBanner ? `
                           <div class="mt-2 pt-2 border-t ${isMe ? 'border-black/15' : 'border-[#d4af37]/30'} space-y-2">
                             <div class="flex items-center gap-2">
-                              ${m.positionShield ? `<imgdecoding="async" src="${m.positionShield}" class="w-10 h-10 rounded-xl object-cover border border-[#fde68a]"  loading="lazy" />` : ''}
+                              ${m.positionShield ? `<img decoding="async" src="${m.positionShield}" class="w-10 h-10 rounded-xl object-cover border border-[#fde68a]"  loading="lazy" />` : ''}
                               <div>
                                 <p class="text-[10px] font-extrabold text-[#fde68a]">${m.positionTitle || m.positionRole}</p>
                                 <p class="text-[9px] text-slate-300">Auto-assigned by Position</p>
                               </div>
                             </div>
-                            <imgdecoding="async" src="${m.positionBanner}" class="w-full rounded-xl border border-[#fde68a]/70 shadow"  loading="lazy" />
+                            <img decoding="async" src="${m.positionBanner}" class="w-full rounded-xl border border-[#fde68a]/70 shadow"  loading="lazy" />
                           </div>
                         ` : ''}
-                        ${m.redPocketCoins > 0 ? `<imgdecoding="async" src="${ASSETS.iconRedPocket}" class="w-6 h-6 object-contain"  loading="lazy" />` : '💬'}</div>
+                        ${m.redPocketCoins > 0 ? `<img decoding="async" src="${ASSETS.iconRedPocket}" class="w-6 h-6 object-contain"  loading="lazy" />` : '💬'}</div>
               <div class="min-w-0">
                 <p class="text-[11px] font-bold text-[#fde68a] truncate">${m.fromFlag} ${m.fromName} • New Message</p>
                 <p class="text-[10px] text-slate-200 truncate">${m.text}</p>
@@ -4806,7 +4806,7 @@
             <div class="mb-4 flex justify-center">
               <div class="lux-logo-wrap w-24 h-24">
                 <div class="lux-logo-inner w-24 h-24">
-                  <imgdecoding="async" src="${ASSETS.appLogo}" alt="LUX VOICE CHAT ROOM" class="w-full h-full object-cover"  loading="lazy" />
+                  <img decoding="async" src="${ASSETS.appLogo}" alt="LUX VOICE CHAT ROOM" class="w-full h-full object-cover"  loading="lazy" />
                 </div>
                 <span class="absolute -bottom-1.5 -right-1.5 z-10 px-2 py-0.5 rounded-full bg-red-600 border border-[#fde68a] text-[10px] font-black text-white shadow">21+</span>
               </div>
@@ -4863,7 +4863,7 @@
             <div class="mb-4 flex justify-center">
               <div class="lux-logo-wrap w-24 h-24">
                 <div class="lux-logo-inner w-24 h-24">
-                  <imgdecoding="async" src="${ASSETS.appLogo}" alt="LUX VOICE CHAT ROOM" class="w-full h-full object-cover"  loading="lazy" />
+                  <img decoding="async" src="${ASSETS.appLogo}" alt="LUX VOICE CHAT ROOM" class="w-full h-full object-cover"  loading="lazy" />
                 </div>
               </div>
             </div>
@@ -4897,7 +4897,7 @@
                 <div class="mb-4 space-y-2">
                   <p class="text-[11px] text-slate-400 font-semibold">Your Account on This Device:</p>
                   <button type="button" data-action="select-saved-account" data-id="${state.user.id}" class="w-full p-2.5 rounded-xl bg-black/45 border border-[#fde68a]/70 flex items-center gap-3 text-left">
-                    <imgdecoding="async" src="${state.user.avatar}" class="w-10 h-10 rounded-full object-cover border border-[#d4af37]"  loading="lazy" />
+                    <img decoding="async" src="${state.user.avatar}" class="w-10 h-10 rounded-full object-cover border border-[#d4af37]"  loading="lazy" />
                     <div class="flex-1 min-w-0">
                       <p class="text-xs font-bold text-white truncate">${state.user.name} ${state.user.flag || ''}</p>
                       <p class="text-[10px] text-[#d4af37]">ID: ${state.user.id}</p>
@@ -4934,7 +4934,7 @@
                 <div class="flex flex-col items-center">
                   <label class="cursor-pointer group relative">
                     <div class="w-20 h-20 rounded-full p-1 bg-gradient-to-tr from-[#996515] via-[#fde68a] to-[#d4af37]">
-                      <imgdecoding="async" src="${previewAvatar}" alt="New Avatar" class="w-full h-full rounded-full object-cover bg-[#11131d]"  loading="lazy" />
+                      <img decoding="async" src="${previewAvatar}" alt="New Avatar" class="w-full h-full rounded-full object-cover bg-[#11131d]"  loading="lazy" />
                     </div>
                     <span class="absolute bottom-0 right-0 w-7 h-7 rounded-full gold-btn flex items-center justify-center border-2 border-[#0b0c14]">
                       <i data-lucide="camera" class="w-3.5 h-3.5"></i>
@@ -5043,7 +5043,7 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="px
             <div class="flex items-center gap-2.5 min-w-0">
               <div class="lux-logo-wrap w-8 h-8 shrink-0">
                 <div class="lux-logo-inner w-8 h-8">
-                  <imgdecoding="async" src="${ASSETS.appLogo}" alt="LUX" class="w-full h-full object-cover"  loading="lazy" />
+                  <img decoding="async" src="${ASSETS.appLogo}" alt="LUX" class="w-full h-full object-cover"  loading="lazy" />
                 </div>
               </div>
               <div class="flex items-center gap-2.5 min-w-0">
@@ -5088,7 +5088,7 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="px
                     return `
                       <div class="p-2.5 rounded-xl bg-black/50 border border-[#d4af37]/30 flex items-center justify-between gap-2">
                         <button data-action="view-seat-profile" data-id="${acc.id}" data-name="${acc.name}" data-avatar="${acc.avatar || state.user.avatar}" class="flex items-center gap-2.5 min-w-0 flex-1 text-left">
-                          <imgdecoding="async" src="${acc.avatar || state.user.avatar}" class="w-10 h-10 rounded-full object-cover border border-[#d4af37]/70 shrink-0"  loading="lazy" />
+                          <img decoding="async" src="${acc.avatar || state.user.avatar}" class="w-10 h-10 rounded-full object-cover border border-[#d4af37]/70 shrink-0"  loading="lazy" />
                           <div class="min-w-0">
                             <p class="text-xs font-bold text-white truncate">${acc.flag || '🌐'} ${acc.name} <span class="text-[9px] text-[#fde68a]">(${acc.role || 'Member'})</span></p>
                             <p class="text-[10px] text-slate-400 truncate">ID: ${acc.id} • ${acc.country || 'Global'}</p>
@@ -5111,7 +5111,7 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="px
             <div id="banner-track" class="flex transition-transform duration-500 ease-out" style="transform: translateX(-${state.bannerIndex * 100}%)">
               ${BANNERS.map(b => `
                 <div data-action="open-subpage" data-page="${b.id}" class="min-w-full relative aspect-[16/9] cursor-pointer select-none shimmer-sweep bg-[#070912]">
-                  <imgdecoding="async" src="${b.image}" alt="${b.title}" class="w-full h-full object-cover"  loading="lazy" />
+                  <img decoding="async" src="${b.image}" alt="${b.title}" class="w-full h-full object-cover"  loading="lazy" />
                   <div class="absolute bottom-2.5 left-3">
                     <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-[10px] font-extrabold gold-btn shadow-lg">
                       <span>${b.cta}</span>
@@ -5152,7 +5152,7 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="px
           <!-- Realistic 3D Display Cards (Family / CP / Weekly Star) -->
           <section class="grid grid-cols-3 gap-2.5">
             <button data-action="open-subpage" data-page="family" class="group relative h-28 rounded-2xl overflow-hidden border-2 border-emerald-400/60 shadow-[0_12px_26px_rgba(0,0,0,0.8),inset_0_1px_1px_rgba(255,255,255,0.3)] transition active:scale-95 text-left bg-[#04140f]">
-              <imgdecoding="async" src="${ASSETS.card3dFamily}" alt="Family 3D Crest" class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition duration-500"  loading="lazy" />
+              <img decoding="async" src="${ASSETS.card3dFamily}" alt="Family 3D Crest" class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition duration-500"  loading="lazy" />
               <div class="absolute inset-0 bg-gradient-to-t from-black/95 via-black/35 to-transparent"></div>
               <span class="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded-full bg-emerald-950/85 border border-emerald-400/60 text-[8px] font-extrabold text-emerald-200 shadow">3D</span>
               <div class="relative z-10 h-full p-2.5 flex flex-col justify-end">
@@ -5162,7 +5162,7 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="px
             </button>
 
             <button data-action="open-subpage" data-page="cp" class="group relative h-28 rounded-2xl overflow-hidden border-2 border-pink-400/60 shadow-[0_12px_26px_rgba(0,0,0,0.8),inset_0_1px_1px_rgba(255,255,255,0.3)] transition active:scale-95 text-left bg-[#180812]">
-              <imgdecoding="async" src="${ASSETS.card3dCp}" alt="CP 3D Hearts" class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition duration-500"  loading="lazy" />
+              <img decoding="async" src="${ASSETS.card3dCp}" alt="CP 3D Hearts" class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition duration-500"  loading="lazy" />
               <div class="absolute inset-0 bg-gradient-to-t from-black/95 via-black/35 to-transparent"></div>
               <span class="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded-full bg-rose-950/85 border border-pink-400/60 text-[8px] font-extrabold text-pink-200 shadow">3D</span>
               <div class="relative z-10 h-full p-2.5 flex flex-col justify-end">
@@ -5172,7 +5172,7 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="px
             </button>
 
             <button data-action="open-subpage" data-page="weekly" class="group relative h-28 rounded-2xl overflow-hidden border-2 border-[#fde68a]/75 shadow-[0_12px_26px_rgba(0,0,0,0.8),inset_0_1px_1px_rgba(255,255,255,0.3)] transition active:scale-95 text-left bg-[#140e04]">
-              <imgdecoding="async" src="${ASSETS.card3dWeekly}" alt="Weekly Star 3D Trophy" class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition duration-500"  loading="lazy" />
+              <img decoding="async" src="${ASSETS.card3dWeekly}" alt="Weekly Star 3D Trophy" class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition duration-500"  loading="lazy" />
               <div class="absolute inset-0 bg-gradient-to-t from-black/95 via-black/35 to-transparent"></div>
               <span class="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded-full bg-amber-950/85 border border-[#fde68a]/70 text-[8px] font-extrabold text-[#fde68a] shadow">3D</span>
               <div class="relative z-10 h-full p-2.5 flex flex-col justify-end">
@@ -5242,7 +5242,7 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="px
                     return `
                       <div class="shrink-0 w-24 luxury-card rounded-2xl p-2 text-center border ${p.isOnline ? 'border-emerald-400/50' : 'border-[#d4af37]/30'} space-y-1">
                         <button data-action="view-seat-profile" data-id="${p.id}" data-name="${p.name}" data-avatar="${av}" class="relative mx-auto block">
-                          <imgdecoding="async" src="${av}" class="w-11 h-11 rounded-full object-cover border-2 ${p.isOnline ? 'border-emerald-400' : 'border-[#d4af37]/60'}"  loading="lazy" />
+                          <img decoding="async" src="${av}" class="w-11 h-11 rounded-full object-cover border-2 ${p.isOnline ? 'border-emerald-400' : 'border-[#d4af37]/60'}"  loading="lazy" />
                           <span class="absolute bottom-0 right-0 w-3 h-3 rounded-full ${p.isOnline ? 'bg-emerald-400' : 'bg-slate-500'} border-2 border-[#0b0c14]"></span>
                         </button>
                         <p class="text-[10px] font-bold text-white truncate">${p.flag || '🌐'} ${p.name}</p>
@@ -5348,7 +5348,7 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="px
               ${loungeRooms.map(room => `
                 <div data-action="enter-room" data-id="${room.id}" class="luxury-card rounded-2xl overflow-hidden cursor-pointer group hover:border-[#d4af37]/60 transition">
                   <div class="relative aspect-square overflow-hidden">
-                    <imgdecoding="async" src="${room.cover}" alt="${room.title}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500"  loading="lazy" />
+                    <img decoding="async" src="${room.cover}" alt="${room.title}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500"  loading="lazy" />
                     <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-black/30"></div>
                     <span class="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-black/65 backdrop-blur-md border border-[#d4af37]/40 text-[10px] font-bold text-[#fde68a]">${room.tag}</span>
                     <span class="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-black/65 backdrop-blur-md text-[10px] font-semibold text-white flex items-center gap-1">
@@ -5438,7 +5438,7 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="px
         return `
           <div class="rounded-2xl p-3 bg-[#121524]/90 border ${isSel ? 'border-[#fde68a] ring-1 ring-[#fde68a]' : 'border-[#d4af37]/25'} flex items-center justify-between gap-2.5">
             <div class="flex items-center gap-2.5 min-w-0">
-              <imgdecoding="async" src="${a.avatar || state.user.avatar}" class="w-10 h-10 rounded-full object-cover border border-[#d4af37]/60 shrink-0"  loading="lazy" />
+              <img decoding="async" src="${a.avatar || state.user.avatar}" class="w-10 h-10 rounded-full object-cover border border-[#d4af37]/60 shrink-0"  loading="lazy" />
               <div class="min-w-0">
                 <p class="text-xs font-bold text-white truncate">${a.flag || '🌐'} ${a.name} ${isMe ? '<span class="text-[9px] text-emerald-300">(You)</span>' : ''}</p>
                 <p class="text-[10px] text-slate-300 truncate">${a.id} • ${a.country || 'Global'} • <span class="text-[#fde68a]">${a.role || 'Member'}</span></p>
@@ -5655,7 +5655,7 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="px
             <section class="px-5 pt-5 pb-4 border-b border-[#d4af37]/20">
               <div class="flex items-center justify-between mb-4">
                 <div class="flex items-center gap-2.5">
-                  <imgdecoding="async" src="${ASSETS.appLogo}" alt="LUX VOICE" class="w-9 h-9 rounded-xl object-cover border border-[#fde68a]/80 shadow"  loading="lazy" />
+                  <img decoding="async" src="${ASSETS.appLogo}" alt="LUX VOICE" class="w-9 h-9 rounded-xl object-cover border border-[#fde68a]/80 shadow"  loading="lazy" />
                   <span class="font-royal text-sm font-extrabold text-white tracking-wide">LUX VOICE CHAT ROOM</span>
                 </div>
                 <span class="text-[10px] font-extrabold tracking-widest text-[#fde68a] flex items-center gap-1">GROW WITH US <span class="text-amber-400">✦</span></span>
@@ -5867,7 +5867,7 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="px
           </header>
           <main class="pb-24 bg-gradient-to-b from-[#24110a] via-[#170b07] to-[#0b0c14]">
             <div class="relative h-48 overflow-hidden">
-              <imgdecoding="async" src="${ASSETS.bannerRecharge}" class="w-full h-full object-cover"  loading="lazy" />
+              <img decoding="async" src="${ASSETS.bannerRecharge}" class="w-full h-full object-cover"  loading="lazy" />
               <div class="absolute inset-0 bg-gradient-to-t from-[#24110a] via-transparent to-black/30"></div>
               <div class="absolute bottom-3 left-4">
                 <h2 class="font-royal text-2xl font-extrabold gold-text drop-shadow">Recharge Bonus</h2>
@@ -5900,7 +5900,7 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="px
           <!-- Bottom User Bar -->
           <div class="fixed bottom-0 left-0 right-0 mx-auto w-full max-w-[440px] bg-[#1a0b12]/95 border-t border-[#d4af37]/30 px-4 py-2.5 flex items-center justify-between z-40">
             <div class="flex items-center gap-2.5">
-              <imgdecoding="async" src="${state.user.avatar}" class="w-10 h-10 rounded-full object-cover border-2 border-[#d4af37]"  loading="lazy" />
+              <img decoding="async" src="${state.user.avatar}" class="w-10 h-10 rounded-full object-cover border-2 border-[#d4af37]"  loading="lazy" />
               <div>
                 <p class="text-xs font-bold text-white">${state.user.name}</p>
                 <p class="text-[10px] text-[#d4af37]">ID: ${state.user.id}</p>
@@ -7273,7 +7273,7 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="px
               <div class="grid grid-cols-5 gap-1.5 pt-1">
                 ${Object.entries(POSITION_GRAPHICS).map(([rName, g]) => `
                   <div class="rounded-xl bg-black/50 border border-[#d4af37]/30 p-1 text-center">
-                    <imgdecoding="async" src="${g.shield}" alt="${rName}" class="w-full aspect-square object-cover rounded-lg mb-1"  loading="lazy" />
+                    <img decoding="async" src="${g.shield}" alt="${rName}" class="w-full aspect-square object-cover rounded-lg mb-1"  loading="lazy" />
                     <p class="text-[8px] font-bold text-[#fde68a] truncate">${rName}</p>
                   </div>
                 `).join('')}
@@ -7293,7 +7293,7 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="px
                   </div>
                   <p class="text-[11px] text-[#fde68a]">${rec.type === 'seller_apply' ? '💸 Coin Seller Application ($300+)' : '🪙 Coin Top Up'} • $${rec.usd} → 🪙 ${Number(rec.coins).toLocaleString()}</p>
                   <p class="text-[10px] text-slate-300 font-mono">Ref #: ${rec.refNum} • ${rec.time}</p>
-                  ${rec.receiptImg ? `<imgdecoding="async" src="${rec.receiptImg}" class="w-full max-h-36 object-contain rounded-lg bg-black/60 border border-white/10"  loading="lazy" />` : ''}
+                  ${rec.receiptImg ? `<img decoding="async" src="${rec.receiptImg}" class="w-full max-h-36 object-contain rounded-lg bg-black/60 border border-white/10"  loading="lazy" />` : ''}
                   ${rec.status === 'pending' ? `
                     <div class="grid grid-cols-2 gap-2">
                       <button data-action="approve-qr-receipt" data-id="${rec.id}" class="py-1.5 rounded-lg bg-emerald-600 text-[11px] font-bold text-white">Approve & Credit</button>
@@ -7324,11 +7324,11 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="px
                   <p class="text-lg font-extrabold gold-text">${role} ${isUnlocked ? '✓' : '🔒'}</p>
                   <p class="text-xs text-slate-300">${rule.label}</p>
                 </div>
-                ${getPositionGraphic(role) ? `<imgdecoding="async" src="${getPositionGraphic(role).shield}" alt="${role}" class="w-16 h-16 rounded-2xl object-cover border-2 border-[#fde68a] shadow-lg shrink-0"  loading="lazy" />` : ''}
+                ${getPositionGraphic(role) ? `<img decoding="async" src="${getPositionGraphic(role).shield}" alt="${role}" class="w-16 h-16 rounded-2xl object-cover border-2 border-[#fde68a] shadow-lg shrink-0"  loading="lazy" />` : ''}
               </div>
               ${getPositionGraphic(role) ? `
                 <div class="space-y-2 pt-2 border-t border-white/10">
-                  <imgdecoding="async" src="${getPositionGraphic(role).banner}" alt="${role} Banner" class="w-full rounded-xl border border-[#fde68a]/70 shadow-lg object-cover"  loading="lazy" />
+                  <img decoding="async" src="${getPositionGraphic(role).banner}" alt="${role} Banner" class="w-full rounded-xl border border-[#fde68a]/70 shadow-lg object-cover"  loading="lazy" />
                   <button data-action="claim-my-position-gfx" class="w-full py-2 rounded-xl gold-btn text-xs font-extrabold">🎖️ Direct Send My ${role} Crest & Banner to Inbox</button>
                 </div>
               ` : ''}
@@ -7457,7 +7457,7 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="px
                       <span class="text-[10px] text-amber-300 font-bold">$${rec.usd} • ${Number(rec.coins).toLocaleString()}</span>
                     </div>
                     <p class="text-[10px] text-slate-300 font-mono">Ref #: ${rec.refNum}</p>
-                    ${rec.receiptImg ? `<imgdecoding="async" src="${rec.receiptImg}" class="w-full max-h-32 object-contain rounded-lg bg-black/60"  loading="lazy" />` : ''}
+                    ${rec.receiptImg ? `<img decoding="async" src="${rec.receiptImg}" class="w-full max-h-32 object-contain rounded-lg bg-black/60"  loading="lazy" />` : ''}
                     <div class="grid grid-cols-2 gap-2">
                       <button data-action="approve-qr-receipt" data-id="${rec.id}" class="py-1.5 rounded-lg bg-emerald-600 text-[11px] font-bold text-white">Approve & Credit</button>
                       <button data-action="reject-qr-receipt" data-id="${rec.id}" class="py-1.5 rounded-lg bg-red-900/70 text-[11px] font-bold text-red-200">Reject</button>
@@ -7623,7 +7623,7 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="px
               ${sel ? `
                 <div class="p-2.5 rounded-xl bg-emerald-950/50 border border-emerald-400/50 flex items-center justify-between">
                   <div class="flex items-center gap-2 min-w-0">
-                    <imgdecoding="async" src="${sel.avatar || state.user.avatar}" class="w-8 h-8 rounded-full object-cover border border-[#fde68a]"  loading="lazy" />
+                    <img decoding="async" src="${sel.avatar || state.user.avatar}" class="w-8 h-8 rounded-full object-cover border border-[#fde68a]"  loading="lazy" />
                     <div class="min-w-0">
                       <p class="text-xs font-bold text-[#fde68a] truncate">${sel.flag || '🌐'} ${sel.name}</p>
                       <p class="text-[10px] text-emerald-200 truncate">${sel.id} • ${sel.country || 'Global'}</p>
@@ -7754,7 +7754,7 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="px
                 return `
                   <div class="luxury-card rounded-2xl overflow-hidden flex flex-col ${eq ? 'border-2 border-[#fde68a]' : ''}">
                     <div class="relative aspect-[3/4] overflow-hidden">
-                      <imgdecoding="async" src="${r.cover}" alt="${r.name}" class="w-full h-full object-cover"  loading="lazy" />
+                      <img decoding="async" src="${r.cover}" alt="${r.name}" class="w-full h-full object-cover"  loading="lazy" />
                       <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-black/20"></div>
                       <span class="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-black/65 border border-[#d4af37]/50 text-[9px] font-bold text-[#fde68a]">${r.tag}</span>
                       <button data-action="preview-ride" data-id="${r.id}" class="absolute top-2 right-2 w-7 h-7 rounded-full bg-black/65 border border-white/25 flex items-center justify-center text-white">
@@ -7816,7 +7816,7 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="px
                       const fObj = VIP_FRAMES.find(f => f.id === grp.ids[idx]);
                       return `
                         <div class="rounded-xl bg-black/50 border border-[#d4af37]/30 p-2 text-center">
-                          <imgdecoding="async" src="${fObj.img}" class="w-12 h-12 mx-auto object-contain mb-1"  loading="lazy" />
+                          <img decoding="async" src="${fObj.img}" class="w-12 h-12 mx-auto object-contain mb-1"  loading="lazy" />
                           <p class="text-[9px] font-extrabold text-[#fde68a]">TOP ${idx + 1}</p>
                           <p class="text-[9px] text-white truncate">${u ? u.name : 'Open Slot'}</p>
                         </div>
@@ -7833,8 +7833,8 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="px
                 return `
                   <div class="luxury-card rounded-2xl p-3 flex flex-col items-center text-center ${eq ? 'border-2 border-[#fde68a]' : ''}">
                     <div class="relative w-24 h-24 flex items-center justify-center mb-2">
-                      <imgdecoding="async" src="${state.user.avatar}" class="w-14 h-14 rounded-full object-cover ${(f.weeklyRank || f.transparent) ? 'opacity-90' : 'opacity-55'}"  loading="lazy" />
-                      <imgdecoding="async" src="${f.img}" class="absolute inset-0 w-full h-full object-contain ${(f.weeklyRank || f.transparent) ? '' : 'mix-blend-screen'} pointer-events-none"  loading="lazy" />
+                      <img decoding="async" src="${state.user.avatar}" class="w-14 h-14 rounded-full object-cover ${(f.weeklyRank || f.transparent) ? 'opacity-90' : 'opacity-55'}"  loading="lazy" />
+                      <img decoding="async" src="${f.img}" class="absolute inset-0 w-full h-full object-contain ${(f.weeklyRank || f.transparent) ? '' : 'mix-blend-screen'} pointer-events-none"  loading="lazy" />
                     </div>
                     <p class="text-[11px] font-bold text-white mb-2">${f.name}</p>
                     <button data-action="equip-frame" data-id="${f.id}" class="w-full py-1.5 rounded-full text-[11px] font-bold ${eq ? 'bg-emerald-600/30 border border-emerald-400/50 text-emerald-200' : 'gold-btn'}">
@@ -8016,7 +8016,7 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="px
               <!-- Noble Crest Hero -->
               <section class="relative px-4 pt-5 pb-5 text-center overflow-hidden border-b border-white/10" style="background: radial-gradient(ellipse at top, ${tier.aura}, transparent 72%);">
                 <div class="relative w-28 h-28 mx-auto flex items-center justify-center">
-                  <imgdecoding="async" src="${frameObj.img}" class="w-28 h-28 object-contain drop-shadow-[0_0_24px_${tier.aura}]"  loading="lazy" />
+                  <img decoding="async" src="${frameObj.img}" class="w-28 h-28 object-contain drop-shadow-[0_0_24px_${tier.aura}]"  loading="lazy" />
                   <span class="absolute text-4xl drop-shadow-lg">${tier.badge}</span>
                 </div>
                 <div class="mt-2 inline-block px-4 py-1 rounded-full ${isActivated ? 'bg-emerald-900/80 border border-emerald-400/60 text-emerald-200' : 'bg-white/10 text-slate-200'} text-[11px] font-bold">
@@ -8091,7 +8091,7 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="px
                 <span class="inline-block px-3 py-0.5 rounded-full bg-amber-950/70 border border-[#d4af37]/40 text-[10px] font-bold text-[#fde68a]">OFFICIAL INSTAPAY QR PAYMENT ONLY</span>
                 <p class="text-xs font-bold text-white">Scan QR & Submit Receipt for Admin Approval</p>
                 <div class="w-44 h-44 mx-auto p-2 rounded-2xl bg-white shadow-xl">
-                  <imgdecoding="async" src="${ASSETS.paymentQr}" alt="InstaPay Payment QR" class="w-full h-full object-contain"  loading="lazy" />
+                  <img decoding="async" src="${ASSETS.paymentQr}" alt="InstaPay Payment QR" class="w-full h-full object-contain"  loading="lazy" />
                 </div>
                 <p class="text-[10px] text-slate-300">Rate: <strong class="text-[#fde68a]">$1.00 (≈ ₱58) = 1,000,000 Coins</strong> • Coins credit after Admin approval</p>
               </div>
@@ -8288,7 +8288,7 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="px
                     return `
                       <button data-action="open-subpage" data-page="cp" class="absolute right-0 bottom-0 flex flex-col items-center" title="CP: ${partnerName}">
                         <div class="w-11 h-11 rounded-full p-0.5 bg-gradient-to-b from-[#fde68a] to-[#ec4899] shadow-md relative">
-                          <imgdecoding="async" src="${partnerAv || state.user.avatar}" class="w-full h-full rounded-full object-cover"  loading="lazy" />
+                          <img decoding="async" src="${partnerAv || state.user.avatar}" class="w-full h-full rounded-full object-cover"  loading="lazy" />
                           <span class="absolute -top-2 left-1/2 -translate-x-1/2 text-[10px]">👑</span>
                         </div>
                         <span class="text-[8px] font-bold text-[#9d174d] mt-0.5 max-w-[52px] truncate">${partnerName}</span>
@@ -8338,7 +8338,7 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="px
                   <div class="flex items-center gap-1">
                     <div class="flex -space-x-2">
                       ${realSupporters.length > 0 ? realSupporters.map(s => `
-                        <imgdecoding="async" src="${s.avatar || state.user.avatar}" class="w-6 h-6 rounded-full object-cover border-2 border-white shadow"  loading="lazy" />
+                        <img decoding="async" src="${s.avatar || state.user.avatar}" class="w-6 h-6 rounded-full object-cover border-2 border-white shadow"  loading="lazy" />
                       `).join('') : `
                         <span class="w-6 h-6 rounded-full bg-white/30 border border-white flex items-center justify-center text-[10px] text-white">💖</span>
                       `}
@@ -8417,7 +8417,7 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="px
                   <h2 class="text-xs font-bold text-slate-200 tracking-wide">Nameplate</h2>
                   ${getPositionGraphic(prof.role) ? `
                     <div class="rounded-2xl overflow-hidden border-2 border-[#fde68a]/80 shadow-[0_6px_22px_rgba(212,175,55,0.35)] bg-black/50 p-1.5">
-                      <imgdecoding="async" src="${getPositionGraphic(prof.role).banner}" alt="${prof.role} Nameplate" class="w-full rounded-xl object-cover"  loading="lazy" />
+                      <img decoding="async" src="${getPositionGraphic(prof.role).banner}" alt="${prof.role} Nameplate" class="w-full rounded-xl object-cover"  loading="lazy" />
                     </div>
                   ` : ''}
                   <div class="flex flex-wrap gap-2">
@@ -8478,7 +8478,7 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="px
                         <div class="rounded-2xl bg-gradient-to-b ${tier.bg} border-2 ${tier.border} p-2.5 text-center shadow-lg relative overflow-hidden">
                           <div class="text-xs mb-1">${tier.crown}</div>
                           ${sup ? `
-                            <imgdecoding="async" src="${sup.avatar || state.user.avatar}" class="w-11 h-11 rounded-full mx-auto object-cover border-2 ${tier.border}"  loading="lazy" />
+                            <img decoding="async" src="${sup.avatar || state.user.avatar}" class="w-11 h-11 rounded-full mx-auto object-cover border-2 ${tier.border}"  loading="lazy" />
                             <p class="text-[10px] font-bold text-white truncate mt-1">${sup.name}</p>
                           ` : `
                             <div class="w-11 h-11 rounded-full mx-auto bg-black/40 border border-white/20 flex items-center justify-center text-sm text-slate-400">✦</div>
@@ -8501,7 +8501,7 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="px
                     </div>
                     ${getPositionGraphic(prof.role) ? `
                       <div class="rounded-2xl bg-gradient-to-b from-[#2a1746]/80 to-[#061812] border-2 border-[#fde68a] p-1.5 flex flex-col items-center justify-center text-center aspect-square shadow-lg">
-                        <imgdecoding="async" src="${getPositionGraphic(prof.role).shield}" alt="${prof.role}" class="w-12 h-12 rounded-xl object-cover mb-0.5"  loading="lazy" />
+                        <img decoding="async" src="${getPositionGraphic(prof.role).shield}" alt="${prof.role}" class="w-12 h-12 rounded-xl object-cover mb-0.5"  loading="lazy" />
                         <span class="text-[8px] font-extrabold text-[#fde68a] leading-tight line-clamp-1">${prof.role}</span>
                       </div>
                     ` : ''}
@@ -8585,7 +8585,7 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="px
                   </div>
                   <div class="grid grid-cols-3 gap-2.5">
                     <div class="aspect-square rounded-2xl overflow-hidden border-2 border-[#d4af37]/60">
-                      <imgdecoding="async" src="${prof.avatar || state.user.avatar}" class="w-full h-full object-cover"  loading="lazy" />
+                      <img decoding="async" src="${prof.avatar || state.user.avatar}" class="w-full h-full object-cover"  loading="lazy" />
                     </div>
                   </div>
                 </section>
@@ -8641,7 +8641,7 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="px
             <section class="luxury-card rounded-2xl p-4 space-y-3">
               <h3 class="text-xs font-bold text-[#fde68a] uppercase">🖼️ Room Cover & Title</h3>
               <div class="flex items-center gap-3">
-                <imgdecoding="async" src="${rm.cover}" class="w-16 h-16 rounded-2xl object-cover border border-[#d4af37]/60"  loading="lazy" />
+                <img decoding="async" src="${rm.cover}" class="w-16 h-16 rounded-2xl object-cover border border-[#d4af37]/60"  loading="lazy" />
                 <div class="flex-1 space-y-2">
                   <input type="text" id="rs-room-title" value="${rm.title}" class="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/15 text-xs text-white" />
                   <select id="rs-room-country" class="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/15 text-xs text-white">
@@ -8656,7 +8656,7 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="px
               <div class="grid grid-cols-4 gap-2 pt-1">
                 ${[ASSETS.roomLounge, ASSETS.roomEmerald, ASSETS.bannerHonor, ASSETS.bannerLucky].map((c, idx) => `
                   <button data-action="set-room-cover-preset" data-cover="${c}" class="rounded-xl overflow-hidden border ${rm.cover === c ? 'border-[#fde68a] ring-1 ring-[#fde68a]' : 'border-white/10'} aspect-square">
-                    <imgdecoding="async" src="${c}" class="w-full h-full object-cover"  loading="lazy" />
+                    <img decoding="async" src="${c}" class="w-full h-full object-cover"  loading="lazy" />
                   </button>
                 `).join('')}
               </div>
@@ -8733,7 +8733,7 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="px
               <span class="inline-block px-3 py-0.5 rounded-full gold-btn text-[10px] font-extrabold">OFFICIAL COIN SELLER APPLICATION</span>
               <h2 class="font-royal text-base font-bold text-white">Scan InstaPay QR • Minimum Top Up $300</h2>
               <div class="w-48 h-48 mx-auto p-2.5 rounded-2xl bg-white shadow-2xl">
-                <imgdecoding="async" src="${ASSETS.paymentQr}" alt="Seller InstaPay QR" class="w-full h-full object-contain"  loading="lazy" />
+                <img decoding="async" src="${ASSETS.paymentQr}" alt="Seller InstaPay QR" class="w-full h-full object-contain"  loading="lazy" />
               </div>
               <p class="text-[11px] text-[#fde68a] font-bold">Minimum: $300.00 (≈ ₱17,400 PHP) = 300,000,000 Coins</p>
               <a href="${ASSETS.paymentQr}" download="lux-seller-instapay-qr.jpg" class="inline-block text-[11px] text-sky-300 underline font-semibold">Save / Download QR Banner</a>
@@ -9019,7 +9019,7 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="w-
                     <div class="flex items-center justify-between gap-2 px-1">
                       <div class="flex flex-col items-center w-[38%]">
                         <div class="relative p-1 rounded-full bg-gradient-to-b from-[#60a5fa] to-[#3b82f6] shadow-lg">
-                          <imgdecoding="async" src="${top1.p1Avatar || state.user.avatar}" class="w-16 h-16 rounded-full object-cover border-2 border-white"  loading="lazy" />
+                          <img decoding="async" src="${top1.p1Avatar || state.user.avatar}" class="w-16 h-16 rounded-full object-cover border-2 border-white"  loading="lazy" />
                           <span class="absolute -bottom-1.5 left-1/2 -translate-x-1/2 text-xs">💗</span>
                         </div>
                         <p class="text-xs font-extrabold text-white truncate w-full mt-2">${top1.p1Name}</p>
@@ -9031,7 +9031,7 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="w-
 
                       <div class="flex flex-col items-center w-[38%]">
                         <div class="relative p-1 rounded-full bg-gradient-to-b from-[#f9a8d4] to-[#ec4899] shadow-lg">
-                          <imgdecoding="async" src="${top1.p2Avatar || state.user.avatar}" class="w-16 h-16 rounded-full object-cover border-2 border-white"  loading="lazy" />
+                          <img decoding="async" src="${top1.p2Avatar || state.user.avatar}" class="w-16 h-16 rounded-full object-cover border-2 border-white"  loading="lazy" />
                           <span class="absolute -bottom-1.5 left-1/2 -translate-x-1/2 text-xs">💗</span>
                         </div>
                         <p class="text-xs font-extrabold text-white truncate w-full mt-2">${top1.p2Name}</p>
@@ -9065,12 +9065,12 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="w-
                         </div>
                         <div class="flex items-center gap-2 min-w-0">
                           <div class="text-center">
-                            <imgdecoding="async" src="${cp.p1Avatar || state.user.avatar}" class="w-11 h-11 rounded-full object-cover border-2 border-[#60a5fa] mx-auto"  loading="lazy" />
+                            <img decoding="async" src="${cp.p1Avatar || state.user.avatar}" class="w-11 h-11 rounded-full object-cover border-2 border-[#60a5fa] mx-auto"  loading="lazy" />
                             <p class="text-[9px] font-bold text-white truncate max-w-[58px] mt-0.5">${cp.p1Name}</p>
                           </div>
                           <span class="text-base">💞</span>
                           <div class="text-center">
-                            <imgdecoding="async" src="${cp.p2Avatar || state.user.avatar}" class="w-11 h-11 rounded-full object-cover border-2 border-[#f472b6] mx-auto"  loading="lazy" />
+                            <img decoding="async" src="${cp.p2Avatar || state.user.avatar}" class="w-11 h-11 rounded-full object-cover border-2 border-[#f472b6] mx-auto"  loading="lazy" />
                             <p class="text-[9px] font-bold text-white truncate max-w-[58px] mt-0.5">${cp.p2Name}</p>
                           </div>
                         </div>
@@ -9157,7 +9157,7 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="w-
               <div class="relative ${isCenter ? 'w-20 h-20' : 'w-16 h-16'} rounded-full p-1 bg-gradient-to-b from-[#fde68a] via-[#10b981] to-[#b8860b] border-2 ${frameBorder} flex items-center justify-center z-10">
                 <span class="absolute -top-2.5 text-sm drop-shadow">👑</span>
                 <div class="w-full h-full rounded-full bg-[#092b20] overflow-hidden flex items-center justify-center border border-[#fde68a]/60">
-                  ${item ? `<imgdecoding="async" src="${item.img}" class="w-full h-full object-cover"  loading="lazy" />` : `<i data-lucide="user" class="${isCenter ? 'w-8 h-8' : 'w-6 h-6'} text-emerald-200/60"></i>`}
+                  ${item ? `<img decoding="async" src="${item.img}" class="w-full h-full object-cover"  loading="lazy" />` : `<i data-lucide="user" class="${isCenter ? 'w-8 h-8' : 'w-6 h-6'} text-emerald-200/60"></i>`}
                 </div>
                 <span class="absolute -bottom-2 px-2.5 py-0.2 rounded-full border ${badgeStyle} text-[10px] font-extrabold tracking-wider shadow">${rankNum}</span>
               </div>
@@ -9225,7 +9225,7 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="w-
                       <div class="px-3.5 py-3 flex items-center justify-between gap-3">
                         <div class="flex items-center gap-3 min-w-0">
                           <span class="w-7 h-7 rounded-full bg-black/35 border border-[#d4af37]/40 flex items-center justify-center text-xs font-extrabold text-[#fde68a] shrink-0">${String(idx + 4).padStart(2, '0')}</span>
-                          <imgdecoding="async" src="${row.img}" class="w-9 h-9 rounded-full object-cover border border-[#d4af37]/50 shrink-0"  loading="lazy" />
+                          <img decoding="async" src="${row.img}" class="w-9 h-9 rounded-full object-cover border border-[#d4af37]/50 shrink-0"  loading="lazy" />
                           <div class="min-w-0">
                             <p class="text-xs font-bold text-white truncate">${row.name}</p>
                             <p class="text-[10px] text-emerald-200/75 truncate">${row.sub}</p>
@@ -9259,7 +9259,7 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="w-
           </header>
           <main class="pb-14 space-y-4">
             <div class="relative h-40 overflow-hidden border-b border-[#d4af37]/30">
-              <imgdecoding="async" src="${ASSETS.card3dFamily}" class="w-full h-full object-cover"  loading="lazy" />
+              <img decoding="async" src="${ASSETS.card3dFamily}" class="w-full h-full object-cover"  loading="lazy" />
               <div class="absolute inset-0 bg-gradient-to-t from-[#0b0c14] via-black/45 to-transparent"></div>
               <div class="absolute bottom-3 left-4 right-4 flex items-end justify-between">
                 <div>
@@ -9434,7 +9434,7 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="w-
           </header>
           <main class="pb-16 space-y-4">
             <div class="relative h-40 overflow-hidden">
-              <imgdecoding="async" src="${ASSETS.card3dCp}" class="w-full h-full object-cover"  loading="lazy" />
+              <img decoding="async" src="${ASSETS.card3dCp}" class="w-full h-full object-cover"  loading="lazy" />
               <div class="absolute inset-0 bg-gradient-to-t from-[#0b0c14] via-[#2b0c22]/55 to-transparent"></div>
               <div class="absolute bottom-3 left-4 right-4 flex items-end justify-between">
                 <div>
@@ -9454,7 +9454,7 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="w-
                   </div>
                   <div class="flex items-center justify-center gap-4">
                     <div class="flex flex-col items-center">
-                      <imgdecoding="async" src="${state.user.avatar}" class="w-16 h-16 rounded-full object-cover border-2 border-[#fde68a] shadow-lg"  loading="lazy" />
+                      <img decoding="async" src="${state.user.avatar}" class="w-16 h-16 rounded-full object-cover border-2 border-[#fde68a] shadow-lg"  loading="lazy" />
                       <p class="text-[11px] font-bold text-white mt-1 max-w-[90px] truncate">${state.user.name}</p>
                     </div>
                     <div class="flex flex-col items-center">
@@ -9462,7 +9462,7 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="w-
                       <span class="text-[9px] font-extrabold text-pink-300 mt-0.5">${formatCoins(state.user.intimacyScore || 0)} XP</span>
                     </div>
                     <div class="flex flex-col items-center">
-                      <imgdecoding="async" src="${partner.avatar || state.user.avatar}" class="w-16 h-16 rounded-full object-cover border-2 border-pink-400 shadow-lg"  loading="lazy" />
+                      <img decoding="async" src="${partner.avatar || state.user.avatar}" class="w-16 h-16 rounded-full object-cover border-2 border-pink-400 shadow-lg"  loading="lazy" />
                       <p class="text-[11px] font-bold text-white mt-1 max-w-[90px] truncate">${partner.name}</p>
                     </div>
                   </div>
@@ -9508,7 +9508,7 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="w-
                       ${candidates.length === 0 ? `<p class="text-[11px] text-slate-400 py-3 text-center">No matching users found.</p>` : candidates.map(a => `
                         <button data-action="cp-pick-partner" data-id="${a.id}" class="w-full p-2 rounded-xl border flex items-center justify-between gap-2 text-left transition ${selPartnerId === a.id ? 'bg-pink-600/30 border-[#fde68a]' : 'bg-black/35 border-white/10'}">
                           <div class="flex items-center gap-2.5 min-w-0">
-                            <imgdecoding="async" src="${a.avatar || state.user.avatar}" class="w-9 h-9 rounded-full object-cover border border-pink-300/60 shrink-0"  loading="lazy" />
+                            <img decoding="async" src="${a.avatar || state.user.avatar}" class="w-9 h-9 rounded-full object-cover border border-pink-300/60 shrink-0"  loading="lazy" />
                             <div class="min-w-0">
                               <p class="text-xs font-bold text-white truncate">${a.flag || '🌐'} ${a.name}</p>
                               <p class="text-[10px] text-slate-400 truncate">ID: ${a.id}${a.country ? ' • ' + a.country : ''}</p>
@@ -9540,7 +9540,7 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="w-
                   <div class="p-2.5 rounded-xl bg-black/40 border border-white/10 flex items-center justify-between gap-2">
                     <div class="flex items-center gap-2 min-w-0">
                       <span class="w-5 text-center text-xs font-black text-[#fde68a]">#${idx + 1}</span>
-                      <imgdecoding="async" src="${a.avatar || state.user.avatar}" class="w-8 h-8 rounded-full object-cover border border-pink-300/60"  loading="lazy" />
+                      <img decoding="async" src="${a.avatar || state.user.avatar}" class="w-8 h-8 rounded-full object-cover border border-pink-300/60"  loading="lazy" />
                       <span class="text-xs">${a.cpPartner.ringIcon || '💖'}</span>
                       <p class="text-xs font-bold text-white truncate">${a.name} &amp; ${a.cpPartner.name}</p>
                     </div>
@@ -9549,6 +9549,223 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="w-
                 `).join('')}
               </section>
             </div>
+          </main>
+        `;
+      }
+
+      if (page === 'lucky') {
+        const wk = getIsoWeekKey();
+        const rawMap = (state.luckyWeeklyStats && state.luckyWeeklyStats[wk]) || {};
+        const board = Object.values(rawMap).sort((a, b) => (Number(b.totalWins || 0) - Number(a.totalWins || 0)) || (Number(b.totalSpent || 0) - Number(a.totalSpent || 0))).slice(0, 30);
+        return `
+          <header class="sticky top-0 z-30 px-4 py-3 bg-[#0b0c14]/95 border-b border-[#d4af37]/20 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <button data-action="close-subpage" class="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center"><i data-lucide="chevron-left" class="w-5 h-5"></i></button>
+              <h1 class="font-royal text-sm font-bold gold-text">Lucky Gifts & Pro</h1>
+            </div>
+            <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-[10px] font-bold text-emerald-200">95% RTP</span>
+          </header>
+          <main class="px-4 py-4 pb-16 space-y-4">
+            <div class="luxury-card rounded-2xl p-4 border border-[#fde68a]/40 bg-gradient-to-br from-[#2a1d06] via-[#12131c] to-[#0a0b12]">
+              <div class="flex items-center justify-between gap-3">
+                <div>
+                  <p class="text-[10px] uppercase tracking-widest text-[#fde68a] font-bold">Weekly Lucky Pool • ${wk}</p>
+                  <h2 class="font-royal text-lg font-extrabold gold-text mt-0.5">Up to 2,000× Rewards</h2>
+                  <p class="text-[11px] text-slate-300 mt-1">Lucky Gifts pay up to <b class="text-[#fde68a]">1,000×</b> • Lucky Pro up to <b class="text-[#fde68a]">2,000×</b> • 4% gift share (excluded from Agency Valid Revenue).</p>
+                </div>
+                <div class="w-12 h-12 rounded-2xl bg-amber-500/20 border border-[#fde68a]/50 flex items-center justify-center text-2xl shrink-0">🍀</div>
+              </div>
+              <div class="grid grid-cols-3 gap-2 mt-3">
+                <div class="rounded-xl bg-black/45 border border-white/10 p-2 text-center">
+                  <p class="text-[9px] text-slate-400">Lucky Max</p>
+                  <p class="text-xs font-extrabold text-[#fde68a] num-lux">1,000×</p>
+                </div>
+                <div class="rounded-xl bg-black/45 border border-white/10 p-2 text-center">
+                  <p class="text-[9px] text-slate-400">Pro Max</p>
+                  <p class="text-xs font-extrabold text-[#fde68a] num-lux">2,000×</p>
+                </div>
+                <div class="rounded-xl bg-black/45 border border-white/10 p-2 text-center">
+                  <p class="text-[9px] text-slate-400">RTP</p>
+                  <p class="text-xs font-extrabold text-emerald-300 num-lux">95%</p>
+                </div>
+              </div>
+            </div>
+            <div class="luxury-card rounded-2xl p-3 border border-white/10">
+              <div class="flex items-center justify-between mb-2">
+                <p class="text-xs font-extrabold text-[#fde68a]">🏆 Weekly Lucky Leaderboard</p>
+                <span class="text-[10px] text-slate-400">${board.length} player${board.length === 1 ? '' : 's'}</span>
+              </div>
+              ${board.length === 0 ? `<div class="py-8 text-center text-xs text-slate-400">No Lucky gifts sent this week yet.<br/>Open any voice room and send a Lucky Gift to rank #1!</div>` : `
+                <div class="space-y-2">
+                  ${board.map((u, idx) => `
+                    <div class="flex items-center justify-between p-2.5 rounded-xl bg-black/45 border ${idx < 3 ? 'border-[#fde68a]/45' : 'border-white/10'}">
+                      <div class="flex items-center gap-2.5 min-w-0">
+                        <span class="w-6 text-center text-xs font-black ${idx === 0 ? 'text-[#fde68a]' : idx === 1 ? 'text-slate-200' : idx === 2 ? 'text-amber-500' : 'text-slate-400'}">${idx + 1}</span>
+                        <img decoding="async" src="${u.avatar || ASSETS.defaultAvatar}" class="w-9 h-9 rounded-full object-cover border border-white/20 shrink-0" loading="lazy" />
+                        <div class="min-w-0">
+                          <p class="text-xs font-bold text-white truncate">${u.flag || '🌐'} ${u.name || 'Player'}</p>
+                          <p class="text-[10px] text-slate-400 num-lux">${Number(u.sendCount || 0)} sends • Spent ${formatCoins(u.totalSpent || 0)}</p>
+                        </div>
+                      </div>
+                      <div class="text-right shrink-0">
+                        <p class="text-xs font-extrabold text-[#fde68a] num-lux">+${formatCoins(u.totalWins || 0)}</p>
+                        <p class="text-[9px] text-emerald-300">Won</p>
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+              `}
+            </div>
+          </main>
+        `;
+      }
+
+      if (page === 'weekly') {
+        const roomsSorted = [...(state.rooms || [])].sort((a, b) => Number(b.contribution || b.listeners || 0) - Number(a.contribution || a.listeners || 0));
+        const tiers = (typeof LUX_RULES !== 'undefined' && Array.isArray(LUX_RULES.ROOM_BONUS_WEEKLY)) ? LUX_RULES.ROOM_BONUS_WEEKLY : [];
+        return `
+          <header class="sticky top-0 z-30 px-4 py-3 bg-[#0b0c14]/95 border-b border-[#d4af37]/20 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <button data-action="close-subpage" class="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center"><i data-lucide="chevron-left" class="w-5 h-5"></i></button>
+              <h1 class="font-royal text-sm font-bold gold-text">Weekly Star & Room Bonus</h1>
+            </div>
+            <span class="px-2.5 py-0.5 rounded-full bg-[#d4af37]/20 border border-[#fde68a]/40 text-[10px] font-bold text-[#fde68a]">Lv 1–20</span>
+          </header>
+          <main class="px-4 py-4 pb-16 space-y-4">
+            <div class="luxury-card rounded-2xl p-3 border border-[#fde68a]/35">
+              <p class="text-xs font-extrabold text-[#fde68a] mb-2">🌟 Live Room Ranking</p>
+              <div class="space-y-2">
+                ${roomsSorted.slice(0, 10).map((r, idx) => {
+                  const contrib = Number(r.contribution || 0);
+                  const tier = (typeof LUX_RULES !== 'undefined' && LUX_RULES.getRoomBonusTier) ? LUX_RULES.getRoomBonusTier(contrib) : { level: 0, rewardPts: 0 };
+                  return `
+                    <button data-action="enter-room" data-id="${r.id}" class="w-full flex items-center justify-between p-2.5 rounded-xl bg-black/45 border border-white/10 hover:border-[#fde68a]/50 text-left">
+                      <div class="flex items-center gap-2.5 min-w-0">
+                        <span class="w-6 text-center text-xs font-black ${idx < 3 ? 'text-[#fde68a]' : 'text-slate-400'}">${idx + 1}</span>
+                        <img decoding="async" src="${r.cover || ASSETS.defaultAvatar}" class="w-10 h-10 rounded-xl object-cover border border-white/15 shrink-0" loading="lazy" />
+                        <div class="min-w-0">
+                          <p class="text-xs font-bold text-white truncate">${r.title || 'Voice Room'}</p>
+                          <p class="text-[10px] text-slate-400">Lv ${tier.level} • ${r.listeners || 0} listening</p>
+                        </div>
+                      </div>
+                      <div class="text-right shrink-0">
+                        <p class="text-xs font-extrabold text-[#fde68a] num-lux">${formatCoins(contrib)}</p>
+                        <p class="text-[9px] text-emerald-300">${tier.rewardPts ? '+' + formatCoins(tier.rewardPts) + ' pts' : 'Join →'}</p>
+                      </div>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+            <div class="luxury-card rounded-2xl p-3 border border-white/10">
+              <p class="text-xs font-extrabold text-[#fde68a] mb-2">📊 Weekly Room Bonus Tiers (Levels 1–20)</p>
+              <div class="max-h-72 overflow-y-auto space-y-1.5 pr-1">
+                ${tiers.map(([lv, req, rew]) => `
+                  <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-black/40 border border-white/5 text-[11px]">
+                    <span class="font-bold text-[#fde68a]">Level ${lv}</span>
+                    <span class="text-slate-300 num-lux">${formatCoins(req)} target</span>
+                    <span class="font-extrabold text-emerald-300 num-lux">+${formatCoins(rew)} pts</span>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </main>
+        `;
+      }
+
+      if (page === 'pk') {
+        const roomsSorted = [...(state.rooms || [])].sort((a, b) => Number(b.contribution || b.listeners || 0) - Number(a.contribution || a.listeners || 0));
+        const pairs = [];
+        for (let i = 0; i + 1 < Math.min(roomsSorted.length, 8); i += 2) {
+          pairs.push([roomsSorted[i], roomsSorted[i + 1]]);
+        }
+        return `
+          <header class="sticky top-0 z-30 px-4 py-3 bg-[#0b0c14]/95 border-b border-[#d4af37]/20 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <button data-action="close-subpage" class="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center"><i data-lucide="chevron-left" class="w-5 h-5"></i></button>
+              <h1 class="font-royal text-sm font-bold gold-text">Voice Room PK Battles</h1>
+            </div>
+            <span class="px-2.5 py-0.5 rounded-full bg-rose-500/20 border border-rose-400/40 text-[10px] font-bold text-rose-200">LIVE</span>
+          </header>
+          <main class="px-4 py-4 pb-16 space-y-3">
+            <div class="luxury-card rounded-2xl p-4 border border-rose-400/35 bg-gradient-to-r from-[#2c0b16] via-[#12131c] to-[#0b1f3a]">
+              <p class="text-[10px] uppercase tracking-widest text-rose-300 font-bold">Room vs. Room Arena</p>
+              <h2 class="font-royal text-lg font-extrabold text-white mt-0.5">Live PK Matchups</h2>
+              <p class="text-[11px] text-slate-300 mt-1">Enter any battling room to cheer with gifts and push your room to victory.</p>
+            </div>
+            ${pairs.length === 0 ? `<div class="luxury-card rounded-2xl p-6 text-center text-xs text-slate-400">Open more active rooms to start live PK matchups.</div>` : pairs.map(([a, b], idx) => {
+              const va = Math.max(1000, Number(a.contribution || (a.listeners || 1) * 25000));
+              const vb = Math.max(1000, Number(b.contribution || (b.listeners || 1) * 22000));
+              const pctA = Math.min(88, Math.max(12, Math.round((va / (va + vb)) * 100)));
+              return `
+                <div class="luxury-card rounded-2xl p-3 border border-white/10 space-y-2.5">
+                  <div class="flex items-center justify-between text-[10px] font-bold">
+                    <span class="text-rose-300">⚔️ MATCH #${idx + 1}</span>
+                    <span class="text-[#fde68a]">LIVE PK</span>
+                  </div>
+                  <div class="grid grid-cols-2 gap-2">
+                    <button data-action="enter-room" data-id="${a.id}" class="p-2 rounded-xl bg-rose-950/40 border border-rose-400/30 flex items-center gap-2 text-left">
+                      <img decoding="async" src="${a.cover || ASSETS.defaultAvatar}" class="w-9 h-9 rounded-lg object-cover shrink-0" loading="lazy" />
+                      <div class="min-w-0">
+                        <p class="text-[11px] font-bold text-white truncate">${a.title || 'Room A'}</p>
+                        <p class="text-[10px] text-rose-200 num-lux">${formatCoins(va)}</p>
+                      </div>
+                    </button>
+                    <button data-action="enter-room" data-id="${b.id}" class="p-2 rounded-xl bg-sky-950/40 border border-sky-400/30 flex items-center gap-2 text-left">
+                      <img decoding="async" src="${b.cover || ASSETS.defaultAvatar}" class="w-9 h-9 rounded-lg object-cover shrink-0" loading="lazy" />
+                      <div class="min-w-0">
+                        <p class="text-[11px] font-bold text-white truncate">${b.title || 'Room B'}</p>
+                        <p class="text-[10px] text-sky-200 num-lux">${formatCoins(vb)}</p>
+                      </div>
+                    </button>
+                  </div>
+                  <div class="h-2.5 rounded-full overflow-hidden flex bg-black/60 border border-white/10">
+                    <div class="bg-gradient-to-r from-rose-500 to-amber-400" style="width:${pctA}%"></div>
+                    <div class="bg-gradient-to-r from-sky-400 to-indigo-500" style="width:${100 - pctA}%"></div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </main>
+        `;
+      }
+
+      if (page === 'gamemaster') {
+        const games = [
+          { action: 'launch-huntocean', title: 'Hunt Ocean', sub: '5×3 Slot • 12 Paylines • 95% RTP', badge: '100× MAX', img: (typeof HO_SPRITES !== 'undefined' && HO_SPRITES.banner) || ASSETS.coverJackpotHero, cls: 'from-[#041e42] via-[#0a3d62] to-[#1e1b4b] border-cyan-400/60' },
+          { action: 'launch-junglehunt', title: 'Jungle Hunt', sub: '5×3 Slot • 15 Paylines • 95% RTP', badge: '100× MAX', img: (typeof JH_SPRITES !== 'undefined' && JH_SPRITES.banner) || ASSETS.coverJackpotHero, cls: 'from-[#2c1b0e] via-[#14331b] to-[#2c1b0e] border-emerald-400/60' },
+          { action: 'launch-jackpothero', title: 'Jackpot Hero', sub: '5×3 Slot • 10 Paylines • 4 Jackpots', badge: '100× MAX', img: ASSETS.coverJackpotHero, cls: 'from-[#1a1554] via-[#0b4a96] to-[#2f2080] border-amber-400/70' },
+          { action: 'launch-pinata', title: 'Piñata Wins', sub: '20 Paylines • Gold Multipliers up to 5,000×', badge: '100× STD', img: ASSETS.pinataHeader, cls: 'from-[#2a1521] via-[#1b0f1b] to-[#140c12] border-[#d4af37]/60' }
+        ];
+        return `
+          <header class="sticky top-0 z-30 px-4 py-3 bg-[#0b0c14]/95 border-b border-[#d4af37]/20 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <button data-action="close-subpage" class="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center"><i data-lucide="chevron-left" class="w-5 h-5"></i></button>
+              <h1 class="font-royal text-sm font-bold gold-text">Game Center</h1>
+            </div>
+            <span class="px-2.5 py-0.5 rounded-full bg-black/50 border border-[#fde68a]/40 text-[10px] font-bold text-[#fde68a] num-lux">🪙 ${formatCoins(state.user.coins || 0)}</span>
+          </header>
+          <main class="px-4 py-4 pb-16 space-y-3">
+            <div class="luxury-card rounded-2xl p-4 border border-[#fde68a]/35">
+              <p class="text-[10px] uppercase tracking-widest text-[#fde68a] font-bold">100× Max Win Tier</p>
+              <h2 class="font-royal text-lg font-extrabold text-white mt-0.5">All 4 LUX Games</h2>
+              <p class="text-[11px] text-slate-300 mt-1">Aligned paytables: <b class="text-[#fde68a]">120K → 12M</b> • <b class="text-[#fde68a]">1.2M → 120M</b> max win on standard tiers.</p>
+            </div>
+            ${games.map(g => `
+              <button data-action="${g.action}" class="w-full p-3 rounded-2xl bg-gradient-to-r ${g.cls} border-2 flex items-center justify-between gap-3 text-left shadow-lg active:scale-[0.99] transition">
+                <div class="flex items-center gap-3 min-w-0">
+                  <img decoding="async" src="${g.img}" alt="${g.title}" class="w-14 h-14 rounded-xl object-cover border border-[#fde68a]/70 shrink-0" loading="lazy" />
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5">
+                      <p class="text-sm font-extrabold text-[#fde68a] truncate">${g.title}</p>
+                      <span class="px-1.5 py-0.5 rounded bg-black/55 border border-[#fde68a]/40 text-[8px] font-black text-[#fde68a] shrink-0">${g.badge}</span>
+                    </div>
+                    <p class="text-[10px] text-slate-200 mt-0.5">${g.sub}</p>
+                  </div>
+                </div>
+                <span class="px-3.5 py-1.5 rounded-full gold-btn text-[11px] font-extrabold shrink-0">Play</span>
+              </button>
+            `).join('')}
           </main>
         `;
       }
@@ -9564,7 +9781,7 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="w-
         </header>
         <main class="pb-12">
           <div class="relative h-44 overflow-hidden">
-            <imgdecoding="async" src="${meta.img}" class="w-full h-full object-cover"  loading="lazy" />
+            <img decoding="async" src="${meta.img}" class="w-full h-full object-cover"  loading="lazy" />
             <div class="absolute inset-0 bg-gradient-to-t from-[#0b0c14] via-black/40 to-transparent"></div>
             <div class="absolute bottom-3 left-4">
               <h2 class="font-royal text-xl font-bold gold-text">${meta.name}</h2>
@@ -9574,7 +9791,7 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="w-
           <div class="px-4 space-y-4 mt-4">
             <div id="live-countdown" class="flex justify-center gap-2"></div>
             <div class="luxury-card rounded-2xl p-6 text-center">
-              <div class="w-24 h-24 mx-auto mb-3 rounded-2xl overflow-hidden border-2 border-[#fde68a]/70 shadow-[0_12px_30px_rgba(212,175,55,0.45)]"><imgdecoding="async" src="${meta.img}" class="w-full h-full object-cover"  loading="lazy" /></div>
+              <div class="w-24 h-24 mx-auto mb-3 rounded-2xl overflow-hidden border-2 border-[#fde68a]/70 shadow-[0_12px_30px_rgba(212,175,55,0.45)]"><img decoding="async" src="${meta.img}" class="w-full h-full object-cover"  loading="lazy" /></div>
               <p class="text-sm font-bold text-white">${meta.name}</p>
               <p class="text-xs text-slate-400 mt-1">${meta.sub}</p>
               <button data-action="open-subpage" data-page="honor" class="mt-4 px-5 py-2 rounded-full gold-btn text-xs font-bold">Open Leaderboard</button>
@@ -9635,7 +9852,7 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="w-
             <div class="space-y-2.5">
                             <div class="luxury-card rounded-2xl p-4 flex items-center justify-between gap-3 border border-indigo-400/60 bg-gradient-to-r from-[#1a1554]/95 via-[#0b4a96]/85 to-[#2f2080]/95 shadow-lg">
                 <div class="flex items-center gap-3">
-                  <imgdecoding="async" src="${ASSETS.coverJackpotHero}" alt="Jackpot Hero" class="w-14 h-12 rounded-2xl object-cover border border-[#fde68a]/80 shadow-lg shrink-0"  loading="lazy" />
+                  <img decoding="async" src="${ASSETS.coverJackpotHero}" alt="Jackpot Hero" class="w-14 h-12 rounded-2xl object-cover border border-[#fde68a]/80 shadow-lg shrink-0"  loading="lazy" />
                   <div>
                     <h3 class="text-sm font-extrabold text-[#fde68a]">JACKPOT HERO (Ocean Palace)</h3>
                     <p class="text-[11px] text-cyan-200">5×3 Slot • 4 Progressive Jackpots • Free Spins</p>
@@ -9645,7 +9862,7 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="w-
               </div>
 <div class="luxury-card rounded-2xl p-4 flex items-center justify-between gap-3 border border-amber-400/50 bg-gradient-to-r from-[#2c1b0e]/90 via-[#14331b]/80 to-[#2c1b0e]/90">
                 <div class="flex items-center gap-3">
-                  <imgdecoding="async" src="${JH_SPRITES.banner}" class="w-14 h-12 rounded-2xl object-cover border border-[#fde68a]/80 shadow-lg"  loading="lazy" />
+                  <img decoding="async" src="${JH_SPRITES.banner}" class="w-14 h-12 rounded-2xl object-cover border border-[#fde68a]/80 shadow-lg"  loading="lazy" />
                   <div>
                     <h3 class="text-sm font-extrabold text-[#fde68a]">JUNGLE HUNT (Jackpot)</h3>
                     <p class="text-[11px] text-emerald-200">5×3 Jungle Slot • 15 Paylines • 95% Fair RTP</p>
@@ -9655,7 +9872,7 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="w-
               </div>
               <div class="luxury-card rounded-2xl p-4 flex items-center justify-between gap-3 border border-cyan-400/50 bg-gradient-to-r from-[#041e42]/90 via-[#0a3d62]/80 to-[#1e1b4b]/90">
                 <div class="flex items-center gap-3">
-                  <imgdecoding="async" src="${HO_SPRITES.banner}" class="w-14 h-12 rounded-2xl object-cover border border-[#fde68a]/80 shadow-lg"  loading="lazy" />
+                  <img decoding="async" src="${HO_SPRITES.banner}" class="w-14 h-12 rounded-2xl object-cover border border-[#fde68a]/80 shadow-lg"  loading="lazy" />
                   <div>
                     <h3 class="text-sm font-extrabold text-[#fde68a]">HUNT OCEAN (Treasures)</h3>
                     <p class="text-[11px] text-cyan-200">5×3 Ocean Slot • 12 Paylines • 95% Fair RTP</p>
@@ -9717,7 +9934,7 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="w-
             <article class="luxury-card rounded-2xl p-4">
               <div class="flex items-center justify-between mb-2.5">
                 <div class="flex items-center gap-2.5">
-                  <imgdecoding="async" src="${m.avatar}" class="w-10 h-10 rounded-full object-cover border border-[#d4af37]/50"  loading="lazy" />
+                  <img decoding="async" src="${m.avatar}" class="w-10 h-10 rounded-full object-cover border border-[#d4af37]/50"  loading="lazy" />
                   <div>
                     <p class="text-xs font-bold text-white">${m.author}</p>
                     <p class="text-[10px] text-slate-400">${m.time}</p>
@@ -9782,7 +9999,7 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="w-
                 return `
                   <div class="text-center my-1"><span class="text-[11px] text-slate-400 font-medium">${m.time || 'Today'}</span></div>
                   <div class="flex items-start gap-2.5 ${isMe ? 'justify-end' : 'justify-start'}">
-                    ${!isMe ? `<imgdecoding="async" src="${peerAvatar}" class="w-9 h-9 rounded-full object-cover border border-slate-200 shrink-0"  loading="lazy" />` : ''}
+                    ${!isMe ? `<img decoding="async" src="${peerAvatar}" class="w-9 h-9 rounded-full object-cover border border-slate-200 shrink-0"  loading="lazy" />` : ''}
                     <div class="max-w-[74%] space-y-1">
                       <div class="px-4 py-2.5 rounded-2xl text-xs leading-relaxed shadow-sm ${isMe ? 'bg-[#f5b800] text-[#1f2937] font-medium' : 'bg-white text-[#1f2937] border border-slate-100'}">
                         ${m.text}
@@ -9792,14 +10009,14 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="w-
                               <span class="inline-block px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold">✓ Claimed +🪙 ${Number(m.redPocketCoins).toLocaleString()}</span>
                             ` : `
                               <button data-action="claim-inbox-rp" data-id="${m.id}" class="px-3 py-1 rounded-lg bg-red-600 text-white text-[10px] font-extrabold shadow flex items-center gap-1">
-                                <imgdecoding="async" src="${ASSETS.iconRedPocket}" class="w-3.5 h-3.5 object-contain"  loading="lazy" /> Open Red Pocket (+🪙 ${formatCoins(m.redPocketCoins)})
+                                <img decoding="async" src="${ASSETS.iconRedPocket}" class="w-3.5 h-3.5 object-contain"  loading="lazy" /> Open Red Pocket (+🪙 ${formatCoins(m.redPocketCoins)})
                               </button>
                             `}
                           </div>
                         ` : ''}
                       </div>
                     </div>
-                    ${isMe ? `<imgdecoding="async" src="${state.user.avatar}" class="w-9 h-9 rounded-full object-cover border border-slate-200 shrink-0"  loading="lazy" />` : ''}
+                    ${isMe ? `<img decoding="async" src="${state.user.avatar}" class="w-9 h-9 rounded-full object-cover border border-slate-200 shrink-0"  loading="lazy" />` : ''}
                   </div>
                 `;
               }).join('')}
@@ -9807,9 +10024,9 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="w-
 
             <footer class="sticky bottom-16 z-20 px-3 py-2.5 bg-white border-t border-slate-200 flex items-center gap-2">
               <button data-action="open-inbox-rp-modal" class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0" title="Send Red Pocket">
-                <imgdecoding="async" src="${ASSETS.iconRedPocket}" class="w-7 h-7 object-contain"  loading="lazy" />
+                <img decoding="async" src="${ASSETS.iconRedPocket}" class="w-7 h-7 object-contain"  loading="lazy" />
               </button>
-              <button data-action="open-ai-support" class="w-8 h-8 rounded-full border-2 border-[#d4af37] overflow-hidden shrink-0 shadow" title="Customer Service"><imgdecoding="async" src="${ASSETS.csAvatar}" alt="Customer Service" class="w-full h-full object-cover"  loading="lazy" /></button>
+              <button data-action="open-ai-support" class="w-8 h-8 rounded-full border-2 border-[#d4af37] overflow-hidden shrink-0 shadow" title="Customer Service"><img decoding="async" src="${ASSETS.csAvatar}" alt="Customer Service" class="w-full h-full object-cover"  loading="lazy" /></button>
               <form id="chat-thread-form" class="flex-1 flex items-center gap-1.5 bg-[#f1f3f6] rounded-full pl-3 pr-1.5 py-1">
                 <input id="chat-thread-input" type="text" placeholder="Message..." class="flex-1 bg-transparent text-xs text-slate-800 placeholder-slate-400 focus:outline-none min-w-0" required />
                 <button type="button" data-action="chat-quick-emoji" class="w-7 h-7 rounded-full border border-slate-400 text-slate-600 text-xs flex items-center justify-center">😊</button>
@@ -9844,7 +10061,7 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="w-
         <div class="min-h-screen bg-[#fbfaf6] text-slate-800 pb-24 relative overflow-hidden">
           <!-- Soft-Blurred Luxury Header + Overlapping Notice (matching 0f42a2c1.jpeg UI) -->
           <header class="relative overflow-hidden bg-gradient-to-b from-[#2a2138] via-[#4a3a5e] to-[#fbfaf6] pt-4 pb-2 px-4">
-            <imgdecoding="async" src="${ASSETS.bannerHonor}" class="absolute inset-0 w-full h-full object-cover opacity-30 pointer-events-none"  loading="lazy" />
+            <img decoding="async" src="${ASSETS.bannerHonor}" class="absolute inset-0 w-full h-full object-cover opacity-30 pointer-events-none"  loading="lazy" />
             <div class="absolute inset-0 bg-gradient-to-b from-black/25 via-transparent to-[#fbfaf6] pointer-events-none"></div>
 
             <!-- Top Tabs & Concierge Avatar -->
@@ -9859,7 +10076,7 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="w-
               </div>
               <div class="flex items-center gap-1.5">
 ${isCeoAccount() ? `                <button data-action="open-live-sync" class="px-2 py-0.5 rounded-full ${isLive ? 'bg-emerald-500/90 text-white' : 'bg-black/40 text-amber-200'} text-[9px] font-bold backdrop-blur-sm">🌐 ${isLive ? 'Live' : 'Sync'}</button>` : ''}
-                <button data-action="open-ai-support" class="relative w-9 h-9 rounded-full border-2 border-[#fde68a] overflow-hidden shadow-lg shrink-0" title="LUX AI Customer Service"><imgdecoding="async" src="${ASSETS.csAvatar}" alt="LUX Customer Service" class="w-full h-full object-cover"  loading="lazy" /><span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-400 border border-black"></span></button>
+                <button data-action="open-ai-support" class="relative w-9 h-9 rounded-full border-2 border-[#fde68a] overflow-hidden shadow-lg shrink-0" title="LUX AI Customer Service"><img decoding="async" src="${ASSETS.csAvatar}" alt="LUX Customer Service" class="w-full h-full object-cover"  loading="lazy" /><span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-400 border border-black"></span></button>
               </div>
             </div>
 
@@ -9893,7 +10110,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
 
             <!-- LUX AI Customer Service Row -->
             <button data-action="open-ai-support" class="w-full py-3 flex items-center gap-3 text-left hover:bg-black/[0.02] transition">
-              <div class="relative w-12 h-12 shrink-0"><imgdecoding="async" src="${ASSETS.csAvatar}" alt="LUX Customer Service" class="w-12 h-12 rounded-full object-cover border-2 border-[#d4af37] shadow-sm"  loading="lazy" /><span class="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-400 border-2 border-white"></span></div>
+              <div class="relative w-12 h-12 shrink-0"><img decoding="async" src="${ASSETS.csAvatar}" alt="LUX Customer Service" class="w-12 h-12 rounded-full object-cover border-2 border-[#d4af37] shadow-sm"  loading="lazy" /><span class="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-400 border-2 border-white"></span></div>
               <div class="flex-1 min-w-0">
                 <div class="flex items-center justify-between gap-2">
                   <div class="flex items-center gap-1.5 min-w-0">
@@ -9931,7 +10148,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
                 <input id="inbox-text-input" type="text" placeholder="Write a message..." class="flex-1 px-3 py-1.5 rounded-full bg-white border border-slate-200 text-[11px] text-slate-800" required />
                 <button type="submit" class="px-3 py-1.5 rounded-full bg-[#f5b800] text-slate-900 text-[11px] font-extrabold shadow-sm">Send</button>
                 <button type="button" data-action="open-inbox-rp-modal" class="w-8 h-8 rounded-full bg-red-50 border border-red-200 flex items-center justify-center p-1 shrink-0" title="Send Red Pocket">
-                  <imgdecoding="async" src="${ASSETS.iconRedPocket}" class="w-full h-full object-contain"  loading="lazy" />
+                  <img decoding="async" src="${ASSETS.iconRedPocket}" class="w-full h-full object-contain"  loading="lazy" />
                 </button>
               </form>
               ${(state.accounts || []).length > 1 ? `
@@ -9958,10 +10175,10 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
                   <div class="shrink-0">
                     ${m.redPocketCoins > 0 ? `
                       <div class="w-12 h-12 rounded-full bg-red-600 border border-amber-300 flex items-center justify-center p-1.5 shadow-sm">
-                        <imgdecoding="async" src="${ASSETS.iconRedPocket}" class="w-full h-full object-contain"  loading="lazy" />
+                        <img decoding="async" src="${ASSETS.iconRedPocket}" class="w-full h-full object-contain"  loading="lazy" />
                       </div>
                     ` : `
-                      <imgdecoding="async" src="${av}" class="w-12 h-12 rounded-full object-cover border border-slate-200"  loading="lazy" />
+                      <img decoding="async" src="${av}" class="w-12 h-12 rounded-full object-cover border border-slate-200"  loading="lazy" />
                     `}
                   </div>
                   <div class="flex-1 min-w-0">
@@ -10253,14 +10470,14 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
 
       return `
         <div class="h-[100dvh] overflow-hidden flex flex-col justify-between relative bg-[#071510]">
-          <imgdecoding="async" src="${room.cover}" class="absolute inset-0 w-full h-full object-cover opacity-55 pointer-events-none"  loading="lazy" />
+          <img decoding="async" src="${room.cover}" class="absolute inset-0 w-full h-full object-cover opacity-55 pointer-events-none"  loading="lazy" />
           <div class="absolute inset-0 bg-gradient-to-b from-black/60 via-black/25 to-black/80 pointer-events-none"></div>
 
           <!-- Luxurious Top Room Header -->
           <header class="relative z-10 px-3 pt-2 pb-1.5 shrink-0 bg-gradient-to-b from-[#1b1407]/95 via-[#0b0c14]/75 to-transparent border-b border-[#d4af37]/35 shadow-[0_4px_20px_rgba(212,175,55,0.18)]">
             <div class="flex items-center justify-between gap-2">
               <button data-action="click-room-cover" class="flex items-center gap-2 min-w-0 text-left bg-black/45 backdrop-blur-md rounded-full pr-3 p-1 border border-white/15">
-                <imgdecoding="async" src="${room.cover}" class="w-9 h-9 rounded-full object-cover border border-[#d4af37]/80 shrink-0"  loading="lazy" />
+                <img decoding="async" src="${room.cover}" class="w-9 h-9 rounded-full object-cover border border-[#d4af37]/80 shrink-0"  loading="lazy" />
                 <div class="min-w-0">
                   <h1 class="text-[11px] font-extrabold text-white truncate max-w-[130px]">${getRoomFlag(room)} ${room.title}</h1>
                   <p class="text-[10px] text-emerald-300 font-semibold truncate">${getRoomFlag(room)} ${room.country || 'Philippines'} • ${room.hostName || state.user.name}</p>
@@ -10271,7 +10488,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
                 <button data-action="unlock-live-voice" class="px-2 h-8 rounded-full bg-emerald-950/85 border border-emerald-400/60 text-[10px] font-extrabold text-emerald-200 flex items-center gap-1 shadow" title="Live Voice Audio">🎙️ ${Object.keys(luxRtc.peers || {}).length + 1}</button>
                 <button data-action="open-room-yt" class="px-2.5 h-8 rounded-full bg-red-600/90 border border-[#fde68a]/60 text-[10px] font-extrabold text-white flex items-center gap-1 shadow">▶ YT</button>
                 <div class="flex items-center gap-1 bg-black/50 backdrop-blur-md rounded-full pl-1 pr-2 py-0.5 border border-white/15">
-                  <imgdecoding="async" src="${state.user.avatar}" class="w-6 h-6 rounded-full object-cover"  loading="lazy" />
+                  <img decoding="async" src="${state.user.avatar}" class="w-6 h-6 rounded-full object-cover"  loading="lazy" />
                   <span class="text-[11px] font-bold text-white">${onlineCount}</span>
                 </div>
                 ${state.floatingWindowEnabled ? `<button data-action="minimize-room" title="Floating Window" class="w-8 h-8 rounded-full bg-black/50 border border-white/20 flex items-center justify-center text-white"><i data-lucide="picture-in-picture-2" class="w-4 h-4"></i></button>` : ''}
@@ -10358,7 +10575,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
               </div>
               ${state.luckyComboBanner ? `
                 <div class="mb-2 inline-flex items-center gap-2 px-2.5 py-1.5 rounded-full bg-gradient-to-r from-[#5e0b16]/95 via-[#2c0910]/95 to-black/90 border-2 border-[#fde68a] shadow-[0_8px_24px_rgba(212,175,55,0.45)] max-w-[96%] animate-pulse">
-                  <imgdecoding="async" src="${state.luckyComboBanner.senderAvatar}" class="w-8 h-8 rounded-full object-cover border border-[#fde68a] shrink-0"  loading="lazy" />
+                  <img decoding="async" src="${state.luckyComboBanner.senderAvatar}" class="w-8 h-8 rounded-full object-cover border border-[#fde68a] shrink-0"  loading="lazy" />
                   <div class="min-w-0">
                     <p class="text-[10px] font-extrabold text-white truncate max-w-[110px]">${state.luckyComboBanner.senderName}</p>
                     <p class="text-[9px] text-amber-200 truncate max-w-[110px]">sent ${state.luckyComboBanner.giftName}</p>
@@ -10398,14 +10615,14 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
                 ${state.roomMusicPlaying ? `<span class="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#fde68a] border border-black"></span>` : ''}
               </button>
               <button data-action="open-rocket-modal" class="relative w-12 h-12 rounded-full bg-gradient-to-b from-[#2b1a08]/90 to-black/85 border-2 border-[#fde68a] flex items-center justify-center shadow-[0_4px_14px_rgba(212,175,55,0.45)] p-1.5 transition active:scale-95" title="Room Rocket Lv.${rLvl}/5">
-                <imgdecoding="async" src="${ASSETS.iconRocket}" alt="Rocket" class="w-full h-full object-contain drop-shadow"  loading="lazy" />
+                <img decoding="async" src="${ASSETS.iconRocket}" alt="Rocket" class="w-full h-full object-contain drop-shadow"  loading="lazy" />
                 <span class="absolute -bottom-1.5 px-1.5 py-0.2 rounded-full bg-black/90 border border-[#fde68a]/80 text-[7px] font-extrabold text-[#fde68a] whitespace-nowrap">LV.${rLvl} ${rPct}%</span>
               </button>
               <button data-action="open-red-pocket-modal" class="w-12 h-12 rounded-full bg-gradient-to-b from-[#5e0b0b]/90 to-black/85 border-2 border-[#fde68a] flex items-center justify-center shadow-[0_4px_14px_rgba(220,38,38,0.45)] p-1.5 transition active:scale-95" title="Send Red Pocket">
-                <imgdecoding="async" src="${ASSETS.iconRedPocket}" alt="Red Pocket" class="w-full h-full object-contain drop-shadow"  loading="lazy" />
+                <img decoding="async" src="${ASSETS.iconRedPocket}" alt="Red Pocket" class="w-full h-full object-contain drop-shadow"  loading="lazy" />
               </button>
               <button data-action="open-room-games" class="w-12 h-12 rounded-full bg-gradient-to-b from-[#2a170a]/90 to-black/85 border-2 border-[#d4af37]/80 flex items-center justify-center shadow-[0_4px_14px_rgba(212,175,55,0.35)] p-1.5 transition active:scale-95" title="Room Games">
-                <imgdecoding="async" src="${ASSETS.iconGame}" alt="Games" class="w-full h-full object-contain drop-shadow"  loading="lazy" />
+                <img decoding="async" src="${ASSETS.iconGame}" alt="Games" class="w-full h-full object-contain drop-shadow"  loading="lazy" />
               </button>
               <button data-action="toggle-gift-drawer" class="w-12 h-12 rounded-full gold-btn border-2 border-[#fff3c4] flex items-center justify-center text-xl shadow-xl transition active:scale-95" title="Send Gift">🎁</button>
             </div>
@@ -10454,7 +10671,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
       return `
         <div id="floating-room-win" style="right:${state.miniRoomPos.right}px;bottom:${state.miniRoomPos.bottom}px;" class="fixed z-40 flex items-center gap-2 luxury-card border-2 border-[#d4af37] rounded-2xl p-1.5 pr-2.5 shadow-2xl pulse-gold cursor-move select-none">
           <button data-action="enter-room" data-id="${room.id}" class="flex items-center gap-2 text-left">
-            <imgdecoding="async" src="${room.cover}" class="w-10 h-10 rounded-xl object-cover border border-[#fde68a]/60"  loading="lazy" />
+            <img decoding="async" src="${room.cover}" class="w-10 h-10 rounded-xl object-cover border border-[#fde68a]/60"  loading="lazy" />
             <div>
               <p class="text-[10px] font-extrabold text-[#fde68a] max-w-[85px] truncate">${room.title}</p>
               <p class="text-[9px] text-emerald-300">🔊 Live • Tap to open</p>
@@ -10526,7 +10743,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
                 <div class="flex flex-col items-center">
                   <label class="cursor-pointer relative group">
                     <div class="w-24 h-24 rounded-full p-1 bg-gradient-to-tr from-[#996515] via-[#fde68a] to-[#d4af37]">
-                      <imgdecoding="async" id="edit-avatar-preview" src="${preview}" class="w-full h-full rounded-full object-cover bg-[#0b0c14]"  loading="lazy" />
+                      <img decoding="async" id="edit-avatar-preview" src="${preview}" class="w-full h-full rounded-full object-cover bg-[#0b0c14]"  loading="lazy" />
                     </div>
                     <span class="absolute bottom-0 right-0 w-8 h-8 rounded-full gold-btn flex items-center justify-center border-2 border-[#0b0c14]">
                       <i data-lucide="upload" class="w-4 h-4"></i>
@@ -10669,7 +10886,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
                         <button data-action="select-gift-seat" data-idx="all" class="px-2.5 py-1.5 rounded-full border shrink-0 text-[10px] font-extrabold transition ${state.selectedGiftSeatIdx === 'all' ? 'gold-btn border-[#fff3c4]' : 'bg-black/55 border-[#d4af37]/40 text-amber-100'}">All Mic</button>
                         ${occSeats.length === 0 ? `<span class="text-[10px] text-slate-400">Seat #1 default</span>` : occSeats.map(s => `
                           <button data-action="select-gift-seat" data-idx="${s.index}" class="relative shrink-0 rounded-full p-0.5 transition ${Number(state.selectedGiftSeatIdx) === s.index ? 'ring-2 ring-[#fde68a] bg-[#d4af37]/30' : 'opacity-80 hover:opacity-100'}" title="#${s.index + 1} ${s.occupiedBy.name}">
-                            <imgdecoding="async" src="${s.occupiedBy.avatar}" class="w-8 h-8 rounded-full object-cover border border-[#fde68a]/60"  loading="lazy" />
+                            <img decoding="async" src="${s.occupiedBy.avatar}" class="w-8 h-8 rounded-full object-cover border border-[#fde68a]/60"  loading="lazy" />
                             <span class="absolute -bottom-1 left-1/2 -translate-x-1/2 px-1 rounded-full bg-black/90 border border-[#fde68a]/80 text-[8px] font-black text-[#fde68a] leading-tight">${s.index + 1}</span>
                           </button>
                         `).join('')}
@@ -10704,7 +10921,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
                     <div class="space-y-2 pb-2">
                       <button data-action="launch-jackpothero" class="w-full p-3 rounded-2xl bg-gradient-to-r from-[#1a1554] via-[#0b4a96] to-[#2f2080] border-2 border-amber-400/80 flex items-center justify-between text-left shadow-lg">
                         <div class="flex items-center gap-3">
-                          <imgdecoding="async" src="${ASSETS.coverJackpotHero}" alt="Jackpot Hero" class="w-12 h-11 rounded-xl object-cover border border-[#fde68a] shrink-0"  loading="lazy" />
+                          <img decoding="async" src="${ASSETS.coverJackpotHero}" alt="Jackpot Hero" class="w-12 h-11 rounded-xl object-cover border border-[#fde68a] shrink-0"  loading="lazy" />
                           <div>
                             <p class="text-xs font-extrabold text-[#fde68a]">JACKPOT HERO • Ocean Palace</p>
                             <p class="text-[10px] text-cyan-200">5×3 Slot • 4 Progressive Jackpots</p>
@@ -10714,7 +10931,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
                       </button>
                       <button data-action="launch-junglehunt" class="w-full p-3 rounded-2xl bg-gradient-to-r from-[#2c1b0e] via-[#14331b] to-[#2c1b0e] border-2 border-emerald-400/70 flex items-center justify-between text-left shadow-lg">
                         <div class="flex items-center gap-3">
-                          <imgdecoding="async" src="${JH_SPRITES.banner}" class="w-12 h-11 rounded-xl object-cover border border-[#fde68a]"  loading="lazy" />
+                          <img decoding="async" src="${JH_SPRITES.banner}" class="w-12 h-11 rounded-xl object-cover border border-[#fde68a]"  loading="lazy" />
                           <div>
                             <p class="text-xs font-extrabold text-[#fde68a]">JUNGLE HUNT • Jackpot</p>
                             <p class="text-[10px] text-emerald-200">5×3 Slot • 15 Paylines • 95% Fair RTP</p>
@@ -10724,7 +10941,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
                       </button>
                       <button data-action="launch-huntocean" class="w-full p-3 rounded-2xl bg-gradient-to-r from-[#041e42] via-[#0a3d62] to-[#1e1b4b] border-2 border-cyan-400/70 flex items-center justify-between text-left shadow-lg">
                         <div class="flex items-center gap-3">
-                          <imgdecoding="async" src="${HO_SPRITES.banner}" class="w-12 h-11 rounded-xl object-cover border border-[#fde68a]"  loading="lazy" />
+                          <img decoding="async" src="${HO_SPRITES.banner}" class="w-12 h-11 rounded-xl object-cover border border-[#fde68a]"  loading="lazy" />
                           <div>
                             <p class="text-xs font-extrabold text-[#fde68a]">HUNT OCEAN • Treasures</p>
                             <p class="text-[10px] text-cyan-200">5×3 Slot • 12 Paylines • 95% Fair RTP</p>
@@ -10734,7 +10951,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
                       </button>
                       <button data-action="launch-pinata" class="w-full p-3 rounded-2xl bg-gradient-to-r from-[#2a1521] to-[#140c12] border border-[#d4af37]/50 flex items-center justify-between text-left">
                         <div class="flex items-center gap-3">
-                          <div class="lux-gift-3d w-11 h-11 shrink-0"><imgdecoding="async" src="${ASSETS.pinataHeader}" alt="Piñata Wins" class="w-full h-full object-cover"  loading="lazy" /></div>
+                          <div class="lux-gift-3d w-11 h-11 shrink-0"><img decoding="async" src="${ASSETS.pinataHeader}" alt="Piñata Wins" class="w-full h-full object-cover"  loading="lazy" /></div>
                           <div>
                             <p class="text-xs font-extrabold text-white">Piñata Wins</p>
                             <p class="text-[10px] text-slate-300">Gold Framed Slot • 95% Fair RTP</p>
@@ -10759,7 +10976,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
                       ${tabGifts.map(g => `
                         <button data-action="select-gift" data-id="${g.id}" class="relative p-1.5 rounded-2xl text-center transition active:scale-95 overflow-hidden ${activeGiftId === g.id ? 'bg-gradient-to-b from-[#3d2909] to-black border-2 border-[#fde68a] shadow-[0_0_12px_rgba(253,230,138,0.45)]' : 'bg-black/60 border border-[#d4af37]/35'}">
                           <div class="relative w-full aspect-[4/3] rounded-xl overflow-hidden mb-1 border border-white/10">
-                            <imgdecoding="async" src="${g.cover}" alt="${g.name}" class="w-full h-full object-cover"  loading="lazy" />
+                            <img decoding="async" src="${g.cover}" alt="${g.name}" class="w-full h-full object-cover"  loading="lazy" />
                             <span class="absolute top-0.5 right-0.5 px-1 rounded bg-pink-600 text-[7px] font-black text-white">FX</span>
                           </div>
                           <p class="text-[9px] font-bold text-white truncate">${g.name}</p>
@@ -10933,7 +11150,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
               </div>
               <!-- Featured Pinata Wins Banner -->
               <div data-action="launch-pinata" class="relative rounded-2xl overflow-hidden border-2 border-[#d4af37] cursor-pointer mb-4 shimmer-sweep group">
-                <imgdecoding="async" src="${ASSETS.pinataHeader}" class="w-full h-36 object-cover group-hover:scale-105 transition duration-500"  loading="lazy" />
+                <img decoding="async" src="${ASSETS.pinataHeader}" class="w-full h-36 object-cover group-hover:scale-105 transition duration-500"  loading="lazy" />
                 <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 to-transparent"></div>
                 <div class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-pink-600 text-white text-[10px] font-extrabold uppercase">Featured Slot</div>
                 <div class="absolute bottom-3 left-3 right-3 flex items-end justify-between">
@@ -10946,17 +11163,17 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
               </div>
               <div class="grid grid-cols-2 gap-2.5">
                 <button data-action="launch-junglehunt" class="w-32 shrink-0 p-2.5 rounded-2xl bg-gradient-to-br from-[#2c1b0e] to-[#14331b] border-2 border-emerald-400/70 text-left hover:border-[#fde68a] flex flex-col justify-between">
-                  <imgdecoding="async" src="${JH_SPRITES.banner}" class="w-full h-16 rounded-xl object-cover border border-[#fde68a]/60 mb-1.5"  loading="lazy" />
+                  <img decoding="async" src="${JH_SPRITES.banner}" class="w-full h-16 rounded-xl object-cover border border-[#fde68a]/60 mb-1.5"  loading="lazy" />
                   <p class="text-xs font-extrabold text-[#fde68a]">Jungle Hunt</p>
                   <p class="text-[10px] text-emerald-200">15 Paylines • 95% Fair RTP</p>
                 </button>
                 <button data-action="launch-huntocean" class="w-32 shrink-0 p-2.5 rounded-2xl bg-gradient-to-br from-[#041e42] to-[#1e1b4b] border-2 border-cyan-400/70 text-left hover:border-[#fde68a] flex flex-col justify-between">
-                  <imgdecoding="async" src="${HO_SPRITES.banner}" class="w-full h-16 rounded-xl object-cover border border-[#fde68a]/60 mb-1.5"  loading="lazy" />
+                  <img decoding="async" src="${HO_SPRITES.banner}" class="w-full h-16 rounded-xl object-cover border border-[#fde68a]/60 mb-1.5"  loading="lazy" />
                   <p class="text-xs font-extrabold text-[#fde68a]">Hunt Ocean</p>
                   <p class="text-[10px] text-cyan-200">12 Paylines • 95% Fair RTP</p>
                 </button>
                 <button data-action="launch-jackpothero" class="w-32 shrink-0 p-2.5 rounded-2xl bg-gradient-to-br from-[#1a1554] to-[#0b4a96] border-2 border-[#fde68a]/70 text-left hover:border-[#fde68a] flex flex-col justify-between">
-                  <imgdecoding="async" src="${ASSETS.coverJackpotHero}" alt="Jackpot Hero" class="w-full h-16 rounded-xl object-cover border border-[#fde68a]/60 mb-1.5"  loading="lazy" />
+                  <img decoding="async" src="${ASSETS.coverJackpotHero}" alt="Jackpot Hero" class="w-full h-16 rounded-xl object-cover border border-[#fde68a]/60 mb-1.5"  loading="lazy" />
                   <p class="text-xs font-extrabold text-[#fde68a]">Jackpot Hero</p>
                   <p class="text-[10px] text-cyan-200">4 Progressive Jackpots</p>
                 </button>
@@ -11027,7 +11244,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
               </div>
               <div class="bg-white rounded-2xl p-3 flex flex-col items-center">
                 <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold mb-1.5">✓ QR READY TO SCAN (${(state.qrPayPkg.wallet || 'GCash/Maya').toUpperCase()})</span>
-                <imgdecoding="async" src="${ASSETS.paymentQr}" alt="InstaPay QR Code" class="w-48 h-48 object-contain"  loading="lazy" />
+                <img decoding="async" src="${ASSETS.paymentQr}" alt="InstaPay QR Code" class="w-48 h-48 object-contain"  loading="lazy" />
                 <a href="${ASSETS.paymentQr}" download="lux-instapay-qr.jpg" class="mt-1.5 text-[11px] font-bold text-blue-600 underline">Save / Download QR Image</a>
               </div>
               <div class="grid grid-cols-2 gap-2">
@@ -11211,7 +11428,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
               <div class="flex justify-center pt-1">
                 <div class="lux-logo-wrap w-20 h-20">
                   <div class="lux-logo-inner w-20 h-20">
-                    <imgdecoding="async" src="${ASSETS.appLogo}" alt="LUX App Icon" class="w-full h-full object-cover"  loading="lazy" />
+                    <img decoding="async" src="${ASSETS.appLogo}" alt="LUX App Icon" class="w-full h-full object-cover"  loading="lazy" />
                   </div>
                 </div>
               </div>
@@ -11274,7 +11491,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
               <div class="rounded-2xl p-3 bg-gradient-to-b from-[#2b2009]/70 to-black/70 border border-[#d4af37]/40 text-center space-y-2">
                 <p class="text-[11px] font-bold text-[#fde68a]">Scan InstaPay QR • Pay $${pkg.usd} (≈ ₱${(pkg.usd * 58).toLocaleString()})</p>
                 <div class="w-36 h-36 mx-auto p-2 rounded-xl bg-white shadow-xl">
-                  <imgdecoding="async" src="${ASSETS.paymentQr}" alt="InstaPay QR" class="w-full h-full object-contain"  loading="lazy" />
+                  <img decoding="async" src="${ASSETS.paymentQr}" alt="InstaPay QR" class="w-full h-full object-contain"  loading="lazy" />
                 </div>
                 <p class="text-[10px] text-emerald-300 font-semibold">Credits +🪙 ${Number(pkg.coins).toLocaleString()} Coins upon approval</p>
               </div>
@@ -11295,7 +11512,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
             <div class="luxury-card w-full max-w-[400px] rounded-3xl p-4 border-2 border-[#d4af37]/70 flex flex-col max-h-[80vh]">
               <div class="flex items-center justify-between pb-3 border-b border-white/10">
                 <div class="flex items-center gap-2.5">
-                  <div class="relative w-10 h-10 shrink-0"><imgdecoding="async" src="${ASSETS.csAvatar}" alt="LUX Customer Service" class="w-10 h-10 rounded-full object-cover border-2 border-[#d4af37]"  loading="lazy" /><span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-400 border border-[#0b0c14]"></span></div>
+                  <div class="relative w-10 h-10 shrink-0"><img decoding="async" src="${ASSETS.csAvatar}" alt="LUX Customer Service" class="w-10 h-10 rounded-full object-cover border-2 border-[#d4af37]"  loading="lazy" /><span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-400 border border-[#0b0c14]"></span></div>
                   <div>
                     <h3 class="font-royal text-sm font-bold text-[#fde68a]">LUX AI Customer Service</h3>
                     <p class="text-[10px] text-emerald-300">● Online 24/7 • Answers Any Question</p>
@@ -11311,7 +11528,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
               <div class="flex-1 overflow-y-auto no-scrollbar space-y-2 py-3 min-h-[180px] max-h-[300px]">
                 ${(state.aiSupportMessages || []).map(m => `
                   <div class="flex items-end gap-2 ${m.sender === 'user' ? 'justify-end' : 'justify-start'}">
-                    ${m.sender !== 'user' ? `<imgdecoding="async" src="${ASSETS.csAvatar}" alt="CS" class="w-7 h-7 rounded-full object-cover border border-[#d4af37]/70 shrink-0"  loading="lazy" />` : ''}
+                    ${m.sender !== 'user' ? `<img decoding="async" src="${ASSETS.csAvatar}" alt="CS" class="w-7 h-7 rounded-full object-cover border border-[#d4af37]/70 shrink-0"  loading="lazy" />` : ''}
                     <div class="max-w-[80%] px-3 py-2 rounded-2xl text-[11px] leading-relaxed ${m.sender === 'user' ? 'gold-btn font-semibold' : 'bg-black/60 border border-[#d4af37]/30 text-slate-100'}">
                       ${m.text}
                     </div>
@@ -11486,7 +11703,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
                 <div class="flex items-center justify-between">
                   <div class="flex items-center gap-3">
                     ${occ ? `
-                      <imgdecoding="async" src="${occ.avatar}" class="w-12 h-12 rounded-full object-cover border-2 border-[#fde68a]"  loading="lazy" />
+                      <img decoding="async" src="${occ.avatar}" class="w-12 h-12 rounded-full object-cover border-2 border-[#fde68a]"  loading="lazy" />
                     ` : `
                       <div class="w-12 h-12 rounded-full bg-black/60 border-2 border-[#d4af37]/60 flex items-center justify-center text-xl">${seat.locked ? '🔒' : '🎙️'}</div>
                     `}
@@ -11785,7 +12002,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
                 ${seated.length === 0 ? '<p class="text-xs text-slate-400 text-center py-4">No users currently seated.</p>' : seated.map(s => `
                   <div class="flex items-center justify-between p-2.5 rounded-xl bg-black/50 border border-white/10">
                     <div class="flex items-center gap-2 min-w-0">
-                      <imgdecoding="async" src="${s.occupiedBy.avatar}" class="w-8 h-8 rounded-full object-cover"  loading="lazy" />
+                      <img decoding="async" src="${s.occupiedBy.avatar}" class="w-8 h-8 rounded-full object-cover"  loading="lazy" />
                       <div class="min-w-0">
                         <p class="text-xs font-bold text-white truncate">${s.occupiedBy.name}</p>
                         <p class="text-[10px] text-slate-400">Seat #${s.index + 1}</p>
@@ -11850,7 +12067,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
           <div class="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-5">
             <div class="luxury-card w-full max-w-[360px] rounded-3xl p-5 border-2 border-[#fde68a]/70">
               <div class="flex items-center justify-between mb-3">
-                <h3 class="font-royal text-base font-bold text-[#fde68a] flex items-center gap-2"><imgdecoding="async" src="${ASSETS.iconRocket}" class="w-6 h-6 object-contain"  loading="lazy" /> Bomb / Rocket Lv.${rLvl}/5</h3>
+                <h3 class="font-royal text-base font-bold text-[#fde68a] flex items-center gap-2"><img decoding="async" src="${ASSETS.iconRocket}" class="w-6 h-6 object-contain"  loading="lazy" /> Bomb / Rocket Lv.${rLvl}/5</h3>
                 <button data-action="close-modals" class="w-7 h-7 rounded-full bg-white/10 text-white text-xs">✕</button>
               </div>
               <div class="p-3 rounded-2xl bg-black/50 border border-[#d4af37]/30 mb-3">
@@ -11882,7 +12099,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
           <div class="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-5">
             <div class="luxury-card w-full max-w-[360px] rounded-3xl p-5 border-2 border-red-500/70">
               <div class="flex items-center justify-between mb-3">
-                <h3 class="font-royal text-base font-bold text-[#fde68a] flex items-center gap-2"><imgdecoding="async" src="${ASSETS.iconRedPocket}" class="w-6 h-6 object-contain"  loading="lazy" /> Send Room Red Pocket</h3>
+                <h3 class="font-royal text-base font-bold text-[#fde68a] flex items-center gap-2"><img decoding="async" src="${ASSETS.iconRedPocket}" class="w-6 h-6 object-contain"  loading="lazy" /> Send Room Red Pocket</h3>
                 <button data-action="close-modals" class="w-7 h-7 rounded-full bg-white/10 text-white text-xs">✕</button>
               </div>
               <p class="text-[11px] text-slate-300 mb-3">Broadcasts a floating Red Pocket banner to <strong>all rooms & all countries</strong>!</p>
@@ -11911,7 +12128,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
           <div class="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-5">
             <div class="luxury-card w-full max-w-[360px] rounded-3xl p-5 border-2 border-red-500/70">
               <div class="flex items-center justify-between mb-3">
-                <h3 class="font-royal text-base font-bold text-[#fde68a] flex items-center gap-2"><imgdecoding="async" src="${ASSETS.iconRedPocket}" class="w-6 h-6 object-contain"  loading="lazy" /> Send Inbox Red Pocket</h3>
+                <h3 class="font-royal text-base font-bold text-[#fde68a] flex items-center gap-2"><img decoding="async" src="${ASSETS.iconRedPocket}" class="w-6 h-6 object-contain"  loading="lazy" /> Send Inbox Red Pocket</h3>
                 <button data-action="close-modals" class="w-7 h-7 rounded-full bg-white/10 text-white text-xs">✕</button>
               </div>
               <form id="inbox-rp-form" class="space-y-3">
@@ -11990,6 +12207,33 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
           }
           else if (action === 'open-room-music') { state.showRoomMusicModal = true; render(); }
           else if (action === 'close-room-music') { state.showRoomMusicModal = false; render(); }
+          else if (action === 'close-room-music-bg') { if (e.target === el) { state.showRoomMusicModal = false; render(); } }
+          else if (action === 'minimize-room') {
+            if (state.activeRoomId) {
+              state.minimizedRoomId = state.activeRoomId;
+              state.activeRoomId = null;
+              state.showRoomMusicModal = false;
+              state.showGiftDrawer = false;
+              state.showRoomGamesModal = false;
+              state.activeSeatMenuIdx = null;
+              render();
+              showToast('Room minimized to floating window');
+            }
+          }
+          else if (action === 'seat-menu-mute') {
+            const room = state.rooms.find(r => r.id === state.activeRoomId);
+            const idx = Number(el.dataset.idx);
+            const seat = room?.seats?.[idx];
+            if (!seat || !seat.occupiedBy) return;
+            seat.muted = !seat.muted;
+            room.messages.push({ type: 'notice', text: `${seat.muted ? '🔇' : '🎙️'} ${seat.occupiedBy.name} on Mic #${idx + 1} was ${seat.muted ? 'muted' : 'unmuted'}.` });
+            saveState();
+            if (typeof syncSeatToFirebase === 'function') syncSeatToFirebase(room, idx);
+            if (typeof syncRoomToFirebase === 'function') syncRoomToFirebase(room);
+            if (typeof luxRtcSyncAudioState === 'function') luxRtcSyncAudioState();
+            render();
+            showToast(seat.muted ? `Mic #${idx + 1} muted` : `Mic #${idx + 1} unmuted`);
+          }
           else if (action === 'music-play-track') {
             const tid = el.dataset.id;
             if (state.roomMusicTrackId === tid && state.roomMusicPlaying) { stopRoomMusic(); render(); }
@@ -15192,7 +15436,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
             : '';
         return `
           <div class="relative w-12 h-12 rounded-xl overflow-hidden border border-[#fde68a]/60 bg-black/50 shadow-[0_5px_12px_rgba(0,0,0,0.75)]">
-            <imgdecoding="async" src="${spriteMap[id]}" alt="${id}" class="w-full h-full object-cover scale-105"  loading="lazy" />
+            <img decoding="async" src="${spriteMap[id]}" alt="${id}" class="w-full h-full object-cover scale-105"  loading="lazy" />
             <div class="absolute inset-0 bg-gradient-to-b from-white/20 via-transparent to-black/30 pointer-events-none"></div>
             ${badge}
           </div>
@@ -15237,7 +15481,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
       if (state.pinataLoading) {
         return `
           <div class="h-[100dvh] relative flex flex-col justify-between bg-[#0f172a] overflow-hidden">
-            <imgdecoding="async" src="${ASSETS.pinataHeader}" class="absolute inset-0 w-full h-full object-cover opacity-85"  loading="lazy" />
+            <img decoding="async" src="${ASSETS.pinataHeader}" class="absolute inset-0 w-full h-full object-cover opacity-85"  loading="lazy" />
             <div class="absolute inset-0 bg-gradient-to-b from-sky-500/25 via-transparent to-black/95"></div>
             <div class="relative z-10 pt-10 text-center px-6">
               <div class="inline-block px-4 py-1 rounded-full bg-black/45 border border-yellow-300/40 text-[10px] font-bold text-yellow-200 mb-3">AURELIA ARCADE EDITION</div>
@@ -17076,7 +17320,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
         <div class="h-[100dvh] flex flex-col justify-between bg-[radial-gradient(ellipse_at_center,_#3b0764_0%,_#1e0b36_60%,_#0b0518_100%)] text-white relative overflow-hidden">
           <!-- Full Unclipped Hunt Ocean Game Cover -->
           <div class="w-full bg-[#061838]">
-            <imgdecoding="async" src="${HO_SPRITES.banner}" alt="Hunt Ocean" class="w-full h-auto max-h-36 sm:max-h-44 object-contain mx-auto"  loading="lazy" />
+            <img decoding="async" src="${HO_SPRITES.banner}" alt="Hunt Ocean" class="w-full h-auto max-h-36 sm:max-h-44 object-contain mx-auto"  loading="lazy" />
           </div>
 
           <!-- Top Control Strip -->
@@ -17113,7 +17357,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
               <div class="rounded-2xl bg-[#581c87]/80 p-3.5 grid grid-cols-2 gap-x-3 gap-y-3 border border-purple-300/25 shadow-inner">
                 ${Object.values(HO_SYMBOLS).map(s => `
                   <div class="flex items-center gap-2.5">
-                    <imgdecoding="async" src="${s.img}" class="w-12 h-12 rounded-xl object-cover shrink-0 bg-[#3b0764] border border-[#fde68a]/45 shadow"  loading="lazy" />
+                    <img decoding="async" src="${s.img}" class="w-12 h-12 rounded-xl object-cover shrink-0 bg-[#3b0764] border border-[#fde68a]/45 shadow"  loading="lazy" />
                     <div class="text-[11px] leading-snug font-bold text-white">
                       ${s.id === 'WILD'
                         ? '<p class="text-xs font-extrabold tracking-wider text-white">WILD</p><p class="text-[9px] text-purple-200">Substitutes all</p>'
@@ -17167,7 +17411,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
                       const isWin = state.hoWinCells.includes(`${r}-${c}`);
                       return `
                         <div class="h-16 rounded-xl overflow-hidden slot-tile-3d bg-gradient-to-b from-[#3b0764] to-[#1e0b36] border ${isWin ? 'border-2 border-[#fde68a] ring-2 ring-[#fde68a]/70 slot-tile-win-3d shadow-[0_0_16px_rgba(253,230,138,0.9)] scale-[1.03]' : 'border-purple-400/30'} transition-transform ${state.hoSpinning ? 'slot-reel-spin' : ''}" style="${state.hoSpinning ? `animation-delay:${c * 0.06}s` : ''}">
-                          <imgdecoding="async" src="${sym.img}" alt="${sym.label}" class="w-full h-full object-cover"  loading="lazy" />
+                          <img decoding="async" src="${sym.img}" alt="${sym.label}" class="w-full h-full object-cover"  loading="lazy" />
                         </div>
                       `;
                     }).join('')).join('')}
@@ -17311,7 +17555,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
         <div class="h-[100dvh] flex flex-col justify-between bg-[radial-gradient(ellipse_at_center,_#4a2511_0%,_#2b1508_65%,_#120803_100%)] text-white relative overflow-hidden">
           <!-- Full Unclipped Jungle Hunt Game Cover -->
           <div class="w-full bg-[#1e3520]">
-            <imgdecoding="async" src="${JH_SPRITES.banner}" alt="Jungle Hunt" class="w-full h-auto max-h-36 sm:max-h-44 object-contain mx-auto"  loading="lazy" />
+            <img decoding="async" src="${JH_SPRITES.banner}" alt="Jungle Hunt" class="w-full h-auto max-h-36 sm:max-h-44 object-contain mx-auto"  loading="lazy" />
           </div>
 
           <!-- Top Control Strip -->
@@ -17347,7 +17591,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
               <div class="rounded-2xl bg-[#5c2d14]/85 p-3 grid grid-cols-2 gap-2.5 border border-amber-400/25">
                 ${Object.values(JH_SYMBOLS).map(s => `
                   <div class="flex items-center gap-2.5">
-                    <imgdecoding="async" src="${s.img}" class="w-12 h-12 rounded-lg object-cover shrink-0 bg-[#3a1d0d] border border-amber-400/30"  loading="lazy" />
+                    <img decoding="async" src="${s.img}" class="w-12 h-12 rounded-lg object-cover shrink-0 bg-[#3a1d0d] border border-amber-400/30"  loading="lazy" />
                     <div class="text-[11px] leading-tight">
                       ${s.id === 'WILD' ? '<p class="font-extrabold text-[#fde68a]">WILD</p><p class="text-[9px] text-amber-200">Substitutes all</p>' : `<p><span class="text-amber-200 mr-1">5</span>${s.pays[5]} <strong class="text-[#fde68a]">(🪙${formatCoins(Math.round((bet / JH_PAYLINES.length) * s.pays[5]))})</strong></p><p><span class="text-amber-200 mr-1">4</span>${s.pays[4]} <strong class="text-[#fde68a]">(🪙${formatCoins(Math.round((bet / JH_PAYLINES.length) * s.pays[4]))})</strong></p><p><span class="text-amber-200 mr-1">3</span>${s.pays[3]} <strong class="text-[#fde68a]">(🪙${formatCoins(Math.round((bet / JH_PAYLINES.length) * s.pays[3]))})</strong></p>`}
                     </div>
@@ -17395,7 +17639,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
                       const isWin = state.jhWinCells.includes(`${r}-${c}`);
                       return `
                         <div class="h-16 rounded-xl overflow-hidden slot-tile-3d bg-gradient-to-b from-[#4a2511] to-[#261207] border ${isWin ? 'border-2 border-[#fde68a] slot-tile-win-3d shadow-[0_0_16px_#fde68a] scale-105' : 'border-amber-600/30'} flex items-center justify-center shadow-inner ${state.jhSpinning ? 'slot-reel-spin' : 'transition duration-300'}" style="${state.jhSpinning ? `animation-delay:${c * 55}ms` : ''}">
-                          <imgdecoding="async" src="${sym.img}" alt="${sym.label}" class="w-full h-full object-cover"  loading="lazy" />
+                          <img decoding="async" src="${sym.img}" alt="${sym.label}" class="w-full h-full object-cover"  loading="lazy" />
                         </div>
                       `;
                     }).join('')).join('')}
@@ -17550,7 +17794,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
 
   
     // ==================== AUTO UPDATE DETECTOR & UPDATE BUTTON (ALL USERS) ====================
-    const LUX_APP_VERSION = 'v56';
+    const LUX_APP_VERSION = 'v57';
     window._luxWaitingSw = null;
     window._luxUpdateRemoteVer = null;
 
