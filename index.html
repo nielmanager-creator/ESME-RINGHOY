@@ -1134,7 +1134,30 @@
           micTask: state.micTask,
           lastWeeklyFrameAwardWeek: state.lastWeeklyFrameAwardWeek
         }));
-      } catch (e) { /* ignore storage quota errors */ }
+      } catch (e) {
+        try {
+          // Quota-safe retry: trim heavy transient history so ALL user progress, intimacy, room covers & tasks stay saved!
+          localStorage.setItem('luxvoice_state_v2', JSON.stringify({
+            isLoggedIn: state.isLoggedIn,
+            user: state.user,
+            accounts: (state.accounts || []).map(a => a && a.id === state.user?.id ? state.user : a).slice(0, 40),
+            rooms: (state.rooms || []).map(r => ({ ...r, messages: (r.messages || []).slice(-30) })),
+            transactions: (state.transactions || []).slice(0, 40),
+            inboxMessages: (state.inboxMessages || []).slice(0, 60),
+            agencyMembers: state.agencyMembers,
+            agencyLedger: (state.agencyLedger || []).slice(0, 120),
+            cpPairs: state.cpPairs,
+            micTask: state.micTask,
+            joinedEvents: state.joinedEvents,
+            families: state.families,
+            familyContribs: state.familyContribs,
+            firebaseConfig: state.firebaseConfig,
+            wsConfig: state.wsConfig,
+            ageVerified21: state.ageVerified21,
+            userSig: computeStateSig(state.user)
+          }));
+        } catch (e2) {}
+      }
       if (typeof syncCurrentUserToFirebase === "function") syncCurrentUserToFirebase();
     }
     function saveState(immediate = false) {
@@ -3515,8 +3538,27 @@
         equippedFrame: acc.equippedFrame || null,
         equippedRide: acc.equippedRide || null,
         unlockedFrames: acc.unlockedFrames || [],
+        intimacyScore: acc.intimacyScore || 0,
+        cpPartner: acc.cpPartner || null,
+        wealthExp: acc.wealthExp || 0,
+        gender: acc.gender || '',
+        roles: Array.isArray(acc.roles) ? acc.roles : [],
+        referredBy: acc.referredBy || null,
+        invitedBy: acc.invitedBy || null,
+        validRevenue: acc.validRevenue || 0,
+        luckyGiftRevenue: acc.luckyGiftRevenue || 0,
+        totalGiftsReceived: acc.totalGiftsReceived || 0,
+        totalGiftCoinsReceived: acc.totalGiftCoinsReceived || 0,
+        validLiveDays: acc.validLiveDays || 0,
+        countedValidDates: Array.isArray(acc.countedValidDates) ? acc.countedValidDates : [],
+        claimedProtMilestones: Array.isArray(acc.claimedProtMilestones) ? acc.claimedProtMilestones : [],
+        recent7dBet: acc.recent7dBet || 0,
+        agencyEarnings: acc.agencyEarnings || 0,
+        pendingMondayAgencyDiamonds: acc.pendingMondayAgencyDiamonds || 0,
+        bdPendingDiamonds: acc.bdPendingDiamonds || 0,
+        cmTargetEarnings: acc.cmTargetEarnings || 0,
         recoveryKey: acc.recoveryKey || '',
-        avatar: acc.avatar || '',
+        avatar: (acc.avatar && acc.avatar.length < 180000) ? acc.avatar : '',
         updatedAt: Date.now()
       };
     }
@@ -12374,16 +12416,16 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
           }
           else if (action === 'set-room-cover-preset') {
             const rm = state.rooms.find(r => r.id === state.settingsReturnRoomId);
-            if (rm) { rm.cover = el.dataset.cover; saveState(); render(); showToast('Room cover updated!'); }
+            if (rm) { rm.cover = el.dataset.cover; rm.coverUpdatedAt = Date.now(); saveState(true); if (typeof syncRoomToFirebase === 'function') syncRoomToFirebase(rm); render(); showToast('✅ Room cover saved to cloud!'); }
           }
           else if (action === 'save-room-title') {
             const rm = state.rooms.find(r => r.id === state.settingsReturnRoomId);
             const inp = document.getElementById('rs-room-title');
-            if (rm && inp && inp.value.trim()) { rm.title = inp.value.trim(); saveState(); render(); showToast('Room title saved!'); }
+            if (rm && inp && inp.value.trim()) { rm.title = inp.value.trim(); saveState(true); if (typeof syncRoomToFirebase === 'function') syncRoomToFirebase(rm); render(); showToast('✅ Room title saved to cloud!'); }
           }
           else if (action === 'set-room-mic-mode') {
             const rm = state.rooms.find(r => r.id === state.settingsReturnRoomId);
-            if (rm) { rm.micMode = el.dataset.mode; saveState(); render(); showToast(`Mic Mode set to ${rm.micMode}`); }
+            if (rm) { rm.micMode = el.dataset.mode; saveState(true); if (typeof syncRoomToFirebase === 'function') syncRoomToFirebase(rm); render(); showToast(`✅ Mic Mode saved: ${rm.micMode}`); }
           }
           else if (action === 'set-room-seat-count') {
             const rm = state.rooms.find(r => r.id === state.settingsReturnRoomId);
@@ -12994,7 +13036,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
             saveState();
             if (typeof pushFirebaseNode === 'function') {
               pushFirebaseNode(`lux_accounts/${state.user.id}/cpPartner`, state.user.cpPartner);
-              pushFirebaseNode(`lux_accounts/${state.user.id}/intimacyScore`, state.user.intimacyScore);
+              pushFirebaseNode(`lux_accounts/${state.user.id}/intimacyScore`, state.user.intimacyScore); saveState(true); if (typeof syncCurrentUserToFirebase === 'function') syncCurrentUserToFirebase(true);
             }
             luxConfetti({ particleCount: 75, spread: 80 });
             showToast(`${ring.icon} Formed Couple with ${pAcc.name}! +${ring.intimacy.toLocaleString()} XP`);
@@ -13011,7 +13053,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
             recordTransaction('couple', -cost, 'Coins', `Sent Heart to ${state.user.cpPartner.name}`);
             saveState();
             if (typeof pushFirebaseNode === 'function') {
-              pushFirebaseNode(`lux_accounts/${state.user.id}/intimacyScore`, state.user.intimacyScore);
+              pushFirebaseNode(`lux_accounts/${state.user.id}/intimacyScore`, state.user.intimacyScore); saveState(true); if (typeof syncCurrentUserToFirebase === 'function') syncCurrentUserToFirebase(true);
             }
             showToast(`💝 Sent Heart! +1,500 Intimacy XP`);
             render();
@@ -13944,12 +13986,18 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
         rsCoverUpload.addEventListener('change', (e) => {
           const f = e.target.files && e.target.files[0];
           if (!f) return;
-          const reader = new FileReader();
-          reader.onload = () => {
+          compressImageToDataUrl(f, 720, (dataUrl) => {
             const rm = state.rooms.find(r => r.id === state.settingsReturnRoomId);
-            if (rm) { rm.cover = reader.result; saveState(); render(); showToast('Room cover uploaded!'); }
-          };
-          reader.readAsDataURL(f);
+            if (rm) {
+              rm.cover = dataUrl;
+              rm.coverUpdatedAt = Date.now();
+              saveState(true);
+              if (typeof syncRoomToFirebase === 'function') syncRoomToFirebase(rm);
+              if (typeof broadcastWsPulse === 'function') broadcastWsPulse('room_update', `lux_rooms/${rm.id}`);
+              render();
+              showToast('✅ Room cover uploaded & saved to cloud!');
+            }
+          });
         });
       }
 
@@ -13965,7 +14013,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
               rm.bannedUsers.push({ id: q, name: q });
             }
             rm.seats.forEach(s => { if (s.occupiedBy && (s.occupiedBy.id.toLowerCase() === q.toLowerCase() || s.occupiedBy.name.toLowerCase() === q.toLowerCase())) s.occupiedBy = null; });
-            saveState(); render(); showToast(`Banned ${q} from room`);
+            saveState(true); if (typeof syncRoomToFirebase === 'function') syncRoomToFirebase(rm); render(); showToast(`Banned ${q} from room`);
           }
         });
       }
@@ -17417,7 +17465,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
 
   
     // ==================== AUTO UPDATE DETECTOR & UPDATE BUTTON (ALL USERS) ====================
-    const LUX_APP_VERSION = 'v52';
+    const LUX_APP_VERSION = 'v53';
     window._luxWaitingSw = null;
     window._luxUpdateRemoteVer = null;
 
