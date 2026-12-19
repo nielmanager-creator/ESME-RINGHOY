@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content" />
   <title>LUXURIOUS VOICE CHAT ROOM</title>
   <meta name="theme-color" content="#0b0c14" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -814,6 +814,85 @@
     .lux-auto-exit-btn {
       /* solid crisp pill for Android GPU stability */
       box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(253, 230, 138, 0.45);
+    }
+  </style>
+
+  <style id="lux-mobile-fit-styles">
+    /* True full-bleed mobile layout: zero annoying side margins or extra bottom scroll gap */
+    html, body {
+      margin: 0 !important;
+      padding: 0 !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      min-height: 100dvh !important;
+      background: #0b0c14 !important;
+      overflow-x: clip !important;
+      overscroll-behavior-y: contain;
+      touch-action: manipulation;
+    }
+    #app.app-shell, .app-shell {
+      min-height: 100dvh !important;
+      background: #0b0c14 !important;
+      margin: 0 auto !important;
+    }
+    /* Full edge-to-edge on all mobile phones & compact tablets (< 768px) */
+    @media (max-width: 767px) {
+      #app.app-shell,
+      .app-shell,
+      .max-w-\[430px\],
+      .max-w-\[440px\] {
+        width: 100% !important;
+        max-width: 100% !important;
+        margin-left: 0 !important;
+        margin-right: 0 !important;
+        border-left: none !important;
+        border-right: none !important;
+        box-shadow: none !important;
+      }
+      /* Prevent extra blank 100vh gap when mobile address bar is visible */
+      .min-h-screen {
+        min-height: 100dvh !important;
+      }
+      .h-screen {
+        height: 100dvh !important;
+      }
+      /* Tight safe-area spacing for fixed headers & bottom nav bar */
+      header.sticky {
+        padding-top: max(0.55rem, env(safe-area-inset-top)) !important;
+      }
+      footer.fixed.bottom-0 {
+        left: 0 !important;
+        right: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        padding-top: 0.35rem !important;
+        padding-bottom: max(0.35rem, env(safe-area-inset-bottom)) !important;
+      }
+      /* Remove excess empty vertical tail below content */
+      #app main {
+        padding-bottom: calc(4.25rem + env(safe-area-inset-bottom)) !important;
+      }
+      /* Modals & drawers fit mobile screen height tightly with safe-area bottom */
+      .fixed.inset-0 > .relative,
+      .fixed.inset-0 > div[class*="rounded-t-"] {
+        max-height: 92dvh !important;
+        padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+      }
+    }
+    /* Prevent iOS/Android auto-zoom when focusing inputs */
+    @media (max-width: 767px) {
+      input, select, textarea {
+        font-size: 16px;
+      }
+    }
+    /* Clean desktop preview border only on wide screens */
+    @media (min-width: 768px) {
+      #app.app-shell, .app-shell {
+        max-width: 440px !important;
+        border-left: 1px solid rgba(212, 175, 55, 0.2);
+        border-right: 1px solid rgba(212, 175, 55, 0.2);
+        box-shadow: 0 0 60px rgba(0, 0, 0, 0.85);
+      }
     }
   </style>
 </head>
@@ -17695,7 +17774,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
       if (state.isLoggedIn && state.activeRoomId) luxRtcJoinRoom(state.activeRoomId);
     }
     setInterval(() => {
-      if (!document.hidden && state.isLoggedIn && state.firebaseConfig?.enabled && getCleanDbUrl()) pushOnlinePresence();
+      if ((!document.hidden || (window.luxBgModeEnabled !== false && (state.activeRoomId || state.minimizedRoomId))) && state.isLoggedIn && state.firebaseConfig?.enabled && getCleanDbUrl()) pushOnlinePresence();
     }, 6000);
     setInterval(() => {
       if (!document.hidden && state.isLoggedIn && state.firebaseConfig?.enabled && getCleanDbUrl() && !state.activeGiftVideo && !state.hoSpinning && !state.jhSpinning && !state.luckyAutoCombo) {
@@ -17794,7 +17873,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
 
   
     // ==================== AUTO UPDATE DETECTOR & UPDATE BUTTON (ALL USERS) ====================
-    const LUX_APP_VERSION = 'v57';
+    const LUX_APP_VERSION = 'v58';
     window._luxWaitingSw = null;
     window._luxUpdateRemoteVer = null;
 
@@ -17974,7 +18053,8 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
         } else {
           const awayMs = window._luxHiddenAtTs > 0 ? (Date.now() - window._luxHiddenAtTs) : 0;
           window._luxHiddenAtTs = 0;
-          if (awayMs >= SEAT_IDLE_KICK_MS) {
+          const _keepBgSeat = (window.luxBgModeEnabled !== false) && (state.activeRoomId || state.minimizedRoomId);
+          if (awayMs >= SEAT_IDLE_KICK_MS && !_keepBgSeat) {
             enforceInactiveSeatKick(true);
           } else {
             _stampMyActiveSeats();
@@ -19065,5 +19145,177 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
       }, { passive: true });
     })();
   </script>
+
+  <script id="lux-background-runner">
+    (function initLuxBackgroundRunner() {
+      try {
+        const saved = localStorage.getItem('lux_bg_mode');
+        window.luxBgModeEnabled = saved === null ? true : (saved === '1' || saved === 'true');
+      } catch (e) {
+        window.luxBgModeEnabled = true;
+      }
+
+      let _wakeLock = null;
+      let _keepCtx = null;
+      let _keepSrc = null;
+      let _keepGain = null;
+      let _bgSyncTimer = null;
+
+      async function requestLuxWakeLock() {
+        if (!window.luxBgModeEnabled) return;
+        if (!('wakeLock' in navigator) || document.hidden) return;
+        try {
+          if (_wakeLock && !_wakeLock.released) return;
+          _wakeLock = await navigator.wakeLock.request('screen');
+          _wakeLock.addEventListener('release', () => { _wakeLock = null; });
+        } catch (e) {}
+      }
+
+      function releaseLuxWakeLock() {
+        try {
+          if (_wakeLock) { _wakeLock.release().catch(() => {}); _wakeLock = null; }
+        } catch (e) {}
+      }
+
+      function startSilentAudioKeepAlive() {
+        if (!window.luxBgModeEnabled) return;
+        try {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          if (!_keepCtx) {
+            _keepCtx = new AC();
+            const buf = _keepCtx.createBuffer(1, _keepCtx.sampleRate, _keepCtx.sampleRate);
+            _keepSrc = _keepCtx.createBufferSource();
+            _keepSrc.buffer = buf;
+            _keepSrc.loop = true;
+            _keepGain = _keepCtx.createGain();
+            _keepGain.gain.value = 0.00001;
+            _keepSrc.connect(_keepGain);
+            _keepGain.connect(_keepCtx.destination);
+            _keepSrc.start();
+          }
+          if (_keepCtx.state === 'suspended') {
+            _keepCtx.resume().catch(() => {});
+          }
+        } catch (e) {}
+      }
+
+      function stopSilentAudioKeepAlive() {
+        try {
+          if (_keepSrc) { _keepSrc.stop(); _keepSrc.disconnect(); _keepSrc = null; }
+          if (_keepGain) { _keepGain.disconnect(); _keepGain = null; }
+          if (_keepCtx) { _keepCtx.close().catch(() => {}); _keepCtx = null; }
+        } catch (e) {}
+      }
+
+      function getCurrentRoom() {
+        try {
+          const rid = (typeof state !== 'undefined') ? (state.activeRoomId || state.minimizedRoomId) : null;
+          if (!rid || !Array.isArray(state.rooms)) return null;
+          return state.rooms.find(r => r.id === rid) || null;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function updateMediaSession() {
+        if (!('mediaSession' in navigator)) return;
+        try {
+          const room = getCurrentRoom();
+          const playing = !!((typeof state !== 'undefined') && (state.roomMusicPlaying || room));
+          if (!window.luxBgModeEnabled || !playing) {
+            navigator.mediaSession.playbackState = 'none';
+            return;
+          }
+          const title = room ? (room.title || 'Live Voice Room') : 'LUX VOICE CHAT ROOM';
+          const artist = room ? `ESME-RINGHOY • ${room.listeners || 1} listening` : 'Background Audio Active';
+          navigator.mediaSession.metadata = new MediaMetadata({
+            title,
+            artist,
+            album: 'LUX VOICE CHAT ROOM',
+            artwork: [
+              { src: './icon-192.png', sizes: '192x192', type: 'image/png' },
+              { src: './icon-512.png', sizes: '512x512', type: 'image/png' }
+            ]
+          });
+          navigator.mediaSession.playbackState = 'playing';
+          navigator.mediaSession.setActionHandler('play', () => {
+            try {
+              if (_keepCtx && _keepCtx.state === 'suspended') _keepCtx.resume().catch(() => {});
+              if (typeof playRoomBuiltinTrack === 'function' && typeof ROOM_BUILTIN_TRACKS !== 'undefined') {
+                playRoomBuiltinTrack(state.roomMusicTrackId || ROOM_BUILTIN_TRACKS[0].id);
+              }
+            } catch (e) {}
+          });
+          navigator.mediaSession.setActionHandler('pause', () => {
+            try {
+              if (typeof stopRoomMusic === 'function') stopRoomMusic();
+              if (typeof render === 'function') render();
+            } catch (e) {}
+          });
+          navigator.mediaSession.setActionHandler('stop', () => {
+            try {
+              if (typeof stopRoomMusic === 'function') stopRoomMusic();
+              stopSilentAudioKeepAlive();
+              if (typeof render === 'function') render();
+            } catch (e) {}
+          });
+        } catch (e) {}
+      }
+
+      function syncBackgroundState() {
+        const room = getCurrentRoom();
+        const active = window.luxBgModeEnabled && (typeof state !== 'undefined') && state.isLoggedIn && (room || state.roomMusicPlaying);
+        if (active) {
+          requestLuxWakeLock();
+          startSilentAudioKeepAlive();
+          updateMediaSession();
+        } else {
+          releaseLuxWakeLock();
+          stopSilentAudioKeepAlive();
+          updateMediaSession();
+        }
+      }
+
+      window.luxSetBackgroundMode = function(enabled) {
+        window.luxBgModeEnabled = !!enabled;
+        try { localStorage.setItem('lux_bg_mode', window.luxBgModeEnabled ? '1' : '0'); } catch (e) {}
+        syncBackgroundState();
+        if (typeof showToast === 'function') {
+          showToast(window.luxBgModeEnabled ? 'Background mode enabled' : 'Background mode paused');
+        }
+      };
+
+      // Unlock audio keepalive & wake lock on first user interaction
+      const _unlockBg = () => { syncBackgroundState(); };
+      document.addEventListener('pointerdown', _unlockBg, { passive: true });
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+          // Keep audio + presence alive while in a room or playing music
+          if (window.luxBgModeEnabled && (getCurrentRoom() || (typeof state !== 'undefined' && state.roomMusicPlaying))) {
+            startSilentAudioKeepAlive();
+            updateMediaSession();
+          }
+        } else {
+          // Immediately re-acquire Wake Lock & resume AudioContext on return
+          syncBackgroundState();
+        }
+      });
+
+      // Periodic lightweight heartbeat so rooms stay synced in background
+      _bgSyncTimer = setInterval(() => {
+        if (!window.luxBgModeEnabled) return;
+        syncBackgroundState();
+        if (document.hidden && (typeof state !== 'undefined') && state.isLoggedIn && (getCurrentRoom() || state.roomMusicPlaying)) {
+          try {
+            if (typeof pushOnlinePresence === 'function' && state.firebaseConfig?.enabled && typeof getCleanDbUrl === 'function' && getCleanDbUrl()) {
+              pushOnlinePresence();
+            }
+          } catch (e) {}
+        }
+      }, 15000);
+    })();
+  </script>
+
 </body>
 </html>
