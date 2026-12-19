@@ -647,7 +647,61 @@
         transition-duration: 0.01ms !important;
       }
     }
-  </style>
+  
+    /* ==================== GLOBAL SCROLLABLE UI & EXIT BUTTON SHIELD (v44) ==================== */
+    html, body {
+      overflow-x: hidden;
+      overflow-y: auto !important;
+      -webkit-overflow-scrolling: touch;
+      min-height: 100%;
+    }
+    #app {
+      min-height: 100vh;
+      min-height: 100dvh;
+      overflow-y: auto !important;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      padding-bottom: max(84px, env(safe-area-inset-bottom));
+    }
+    /* Ensure every modal, drawer, and overlay scrolls smoothly on small Android screens */
+    .fixed.inset-0 {
+      overflow-y: auto !important;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+    }
+    .fixed.inset-0 > div {
+      max-height: 92dvh;
+      overflow-y: auto !important;
+      -webkit-overflow-scrolling: touch;
+    }
+    /* Keep headers sticky so Back/Exit buttons stay reachable while scrolling */
+    header.sticky {
+      position: sticky !important;
+      top: 0 !important;
+      z-index: 40 !important;
+    }
+    .lux-auto-exit-btn {
+      position: fixed;
+      top: max(12px, env(safe-area-inset-top));
+      right: 12px;
+      z-index: 10090;
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(253,230,138,0.85);
+      background: rgba(15, 23, 42, 0.88);
+      color: #fde68a;
+      font-size: 16px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.45);
+      cursor: pointer;
+    }
+    .lux-auto-exit-btn:active { transform: scale(0.92); }
+
+</style>
 </head>
 <body>
   <div id="app" class="app-shell"></div>
@@ -1112,6 +1166,42 @@
     // ==================== FRESH ORIGINAL DATA (NO COPIED ROOMS OR USERS) ====================
     const CEO_EMAIL = 'nielmanager@gmail.com';
     function isCeoAccount() { return (state.user?.email || '').toLowerCase() === CEO_EMAIL; }
+    function hasRoleAccess(roleName) {
+      if (isCeoAccount()) return true;
+      const r = String(roleName || '').toLowerCase();
+      const ur = String(state.user?.role || '').toLowerCase();
+      const roles = Array.isArray(state.user?.roles) ? state.user.roles.map(x => String(x).toLowerCase()) : [];
+      if (ur === r || roles.includes(r)) return true;
+      if (r === 'manager' && state.user?.isManager) return true;
+      if (r === 'bd' && state.user?.isBd) return true;
+      if ((r === 'agency' || r === 'agency owner') && state.user?.isAgencyOwner) return true;
+      if (r === 'host' && state.user?.isHost) return true;
+      return false;
+    }
+    function ensureCeoFullPrivileges() {
+      if (!state.user || !isCeoAccount()) return;
+      state.user.role = 'CEO';
+      state.user.roles = ['CEO', 'Country Manager', 'BD', 'Agency Owner', 'Host'];
+      state.user.isManager = true;
+      state.user.isBd = true;
+      state.user.isAgencyOwner = true;
+      state.user.isHost = true;
+      state.user.approved = true;
+      if (!state.user.agencyId) state.user.agencyId = state.user.id || 'CEO-001';
+      if (!state.user.agencyName) state.user.agencyName = (state.user.name || 'LUX VOICE') + ' Agency';
+      if (Array.isArray(state.accounts)) {
+        const ceoAcc = state.accounts.find(a => a && (a.email || '').toLowerCase() === CEO_EMAIL);
+        if (ceoAcc) {
+          ceoAcc.role = 'CEO';
+          ceoAcc.roles = ['CEO', 'Country Manager', 'BD', 'Agency Owner', 'Host'];
+          ceoAcc.isManager = true;
+          ceoAcc.isBd = true;
+          ceoAcc.isAgencyOwner = true;
+          ceoAcc.isHost = true;
+          ceoAcc.approved = true;
+        }
+      }
+    }
     const ROLE_RULES = {
       'CEO': { next: 'Country Manager', label: 'Supply Merchants, Send VIP/Frame/ID & Approve Managers' },
       'Country Manager': { next: 'Admin', label: '5% Team Target + 2% Seller Purchase • 20 BD (2 mos) & 50 Agencies • $300 Min Recharge' },
@@ -4300,6 +4390,7 @@
       } catch (e) { location.reload(); }
     };
     function render() {
+      if (typeof ensureCeoFullPrivileges === 'function') ensureCeoFullPrivileges();
       try {
       const prevScrollY = window.scrollY || 0;
       const ae = document.activeElement;
@@ -6137,12 +6228,13 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="px
         const agTab = state.agencyTab || 'performance';
         const agPeriod = state.agencyPeriod || 'Today';
         const nextPeriod = agPeriod === 'Today' ? '7 Days' : agPeriod === '7 Days' ? '30 Days' : 'Today';
-        const isCeo = (state.user.email || '').toLowerCase() === CEO_EMAIL;
+        ensureCeoFullPrivileges();
+      const isCeo = isCeoAccount();
         const base = (window.location.href || '').split('?')[0].split('#')[0];
         const agName = state.user.agencyName || (state.user.name + ' Agency');
         const agAvatar = state.user.agencyPhoto || state.user.familyPhoto || state.user.avatar;
         const hostLink = `${base}?agency_invite=${encodeURIComponent(state.user.id)}&agency_name=${encodeURIComponent(agName)}`;
-        const agentLink = `${base}?bd_invite=${encodeURIComponent(state.user.id)}&role=Agent`;
+        const agentLink = `${base}?sub_agent_invite=${encodeURIComponent(state.user.id)}&agency_name=${encodeURIComponent(agName)}`;
 
         const myHosts = (state.agencyMembers || []).filter(m => m.agencyId === state.user.id || isCeo);
         const myAgents = (state.accounts || []).filter(a => a && a.id !== state.user.id && (a.referredBy === state.user.id || a.agencyId === state.user.id) && (a.role === 'Agent' || a.role === 'Agency' || a.role === 'BD'));
@@ -6223,7 +6315,7 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="px
                       <span class="text-2xl font-black text-slate-900">${hostCount}</span>
                       <span class="text-[11px] font-bold text-slate-800 ml-0.5">people</span>
                     </div>
-                    <button data-action="copy-agency-link" data-link="${hostLink}" class="px-3.5 py-1.5 rounded-full bg-gradient-to-r from-[#ff7a18] to-[#f97316] text-white text-xs font-extrabold shadow active:scale-95 transition">Invite</button>
+                    <button data-action="open-agency-invite-modal" data-kind="host" data-link="${hostLink}" class="px-3.5 py-1.5 rounded-full bg-gradient-to-r from-[#ff7a18] to-[#f97316] text-white text-xs font-extrabold shadow active:scale-95 transition">Invite</button>
                   </div>
                 </div>
 
@@ -6237,7 +6329,7 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="px
                       <span class="text-2xl font-black text-slate-900">${agentCount}</span>
                       <span class="text-[11px] font-bold text-slate-800 ml-0.5">Agents</span>
                     </div>
-                    <button data-action="copy-agency-link" data-link="${agentLink}" class="px-3.5 py-1.5 rounded-full bg-gradient-to-r from-[#ff7a18] to-[#f97316] text-white text-xs font-extrabold shadow active:scale-95 transition">Invite</button>
+                    <button data-action="open-agency-invite-modal" data-kind="sub_agent" data-link="${agentLink}" class="px-3.5 py-1.5 rounded-full bg-gradient-to-r from-[#ff7a18] to-[#f97316] text-white text-xs font-extrabold shadow active:scale-95 transition">Invite</button>
                   </div>
                 </div>
               </section>
@@ -9386,6 +9478,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
                 <div class="min-w-0">
                   <p class="text-sm font-extrabold text-slate-900 truncate flex items-center gap-1">${state.user.name} <span class="text-xs">${state.user.flag || ''}</span></p>
                   <p class="text-[11px] text-slate-500 font-semibold truncate">ID: ${state.user.id}${state.user.vipLevel ? ` · VIP${state.user.vipLevel}` : ''}</p>
+                  ${isCeo ? `<p class="text-[9px] font-black text-amber-700 bg-amber-100 border border-amber-300 rounded-full px-2 py-0.5 mt-0.5 inline-block truncate max-w-[205px]">CEO • Manager • BD • Agency Owner • Host</p>` : ''}
                 </div>
               </button>
               <div class="flex items-center gap-2 shrink-0">
@@ -11463,19 +11556,24 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
             askLuxAiSupport(q);
           }
           else if (action === 'set-host-tab') {
-            state.hostTab = btn.dataset.tab || 'earning';
+            state.hostTab = el.dataset.tab || 'earning';
             render();
           }
           else if (action === 'set-agency-tab') {
-            state.agencyTab = btn.dataset.tab || 'performance';
+            state.agencyTab = el.dataset.tab || 'performance';
             render();
           }
           else if (action === 'set-agency-period') {
-            state.agencyPeriod = btn.dataset.period || 'Today';
+            state.agencyPeriod = el.dataset.period || 'Today';
             render();
           }
           else if (action === 'agency-commission-help') {
             showToast('Commission Rate: 18% fixed cut on Host gift targets, settled in Diamonds.');
+          }
+          else if (action === 'open-agency-invite-modal') {
+            if (typeof openLuxAgencyInviteModal === 'function') {
+              openLuxAgencyInviteModal(el.dataset.kind || 'host', el.dataset.link || '');
+            }
           }
           else if (action === 'copy-agency-link') {
             copyToClipboard(el.dataset.link, 'Agency Host Invite Link copied!');
@@ -11852,10 +11950,10 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
             saveState(); render();
           }
           else if (action === 'start-video-call') {
-            const targetId = btn.dataset.id;
-            const targetName = btn.dataset.name || 'User';
-            const targetAvatar = btn.dataset.avatar || '';
-            const targetGender = btn.dataset.gender || '';
+            const targetId = el.dataset.id;
+            const targetName = el.dataset.name || 'User';
+            const targetAvatar = el.dataset.avatar || '';
+            const targetGender = el.dataset.gender || '';
             if (typeof startLuxVideoCall === 'function') {
               startLuxVideoCall({ id: targetId, name: targetName, avatar: targetAvatar, gender: targetGender });
             }
@@ -12246,8 +12344,8 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
                     else if (action === 'claim-hourly-task') {
             const mt = ensureMicTaskToday();
             const uid = state.user.id;
-            const hr = Number(btn.dataset.hour || 1);
-            const reward = Number(btn.dataset.reward || 100000);
+            const hr = Number(el.dataset.hour || 1);
+            const reward = Number(el.dataset.reward || 100000);
             const secs = mt.secondsByUser[uid] || 0;
             mt.hourlyClaimedByUser = mt.hourlyClaimedByUser || {};
             mt.hourlyClaimedByUser[uid] = Array.isArray(mt.hourlyClaimedByUser[uid]) ? mt.hourlyClaimedByUser[uid] : [];
@@ -12264,7 +12362,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
           else if (action === 'claim-crown-mic-task') {
             const mt = ensureMicTaskToday();
             const uid = state.user.id;
-            const slot = Number(btn.dataset.slot || 1);
+            const slot = Number(el.dataset.slot || 1);
             const secs = mt.secondsByUser[uid] || 0;
             mt.crownClaimedByUser = mt.crownClaimedByUser || {};
             mt.crownClaimedByUser[uid] = Array.isArray(mt.crownClaimedByUser[uid]) ? mt.crownClaimedByUser[uid] : [];
@@ -13260,6 +13358,11 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
             pin,
             permanentId: true,
             role: isCeo ? 'CEO' : (state.pendingAgencyInvite ? 'Host' : (state.pendingBdInvite ? 'Agency' : 'Member')),
+            roles: isCeo ? ['CEO', 'Country Manager', 'BD', 'Agency Owner', 'Host'] : [],
+            isManager: isCeo,
+            isBd: isCeo,
+            isAgencyOwner: isCeo,
+            isHost: isCeo,
             approved: isCeo || !!state.pendingAgencyInvite || !!state.pendingBdInvite,
             agencyId: state.pendingAgencyInvite?.agencyId || null,
             agencyName: state.pendingAgencyInvite?.agencyName || null,
@@ -16766,7 +16869,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
 
   
     // ==================== AUTO UPDATE DETECTOR & UPDATE BUTTON (ALL USERS) ====================
-    const LUX_APP_VERSION = 'v41';
+    const LUX_APP_VERSION = 'v44';
     window._luxWaitingSw = null;
     window._luxUpdateRemoteVer = null;
 
@@ -17675,6 +17778,249 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
     });
 
     setTimeout(_luxVcStartRealtimeListener, 1500);
+  </script>
+
+
+  <script>
+    // ==================== WORKING HOST & SUB AGENT INVITE ENGINE ====================
+    function _luxCopyTextFallback(text, okMsg) {
+      try {
+        if (typeof copyToClipboard === 'function') {
+          copyToClipboard(text, okMsg || 'Invite link copied!');
+          return;
+        }
+      } catch (e) {}
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          if (typeof showToast === 'function') showToast(okMsg || 'Invite link copied!');
+        }).catch(() => _luxLegacyCopy(text, okMsg));
+      } else {
+        _luxLegacyCopy(text, okMsg);
+      }
+    }
+
+    function _luxLegacyCopy(text, okMsg) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.cssText = 'position:fixed;left:-9999px;top:0;';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        if (typeof showToast === 'function') showToast(okMsg || 'Invite link copied!');
+      } catch (e) {}
+    }
+
+    function openLuxAgencyInviteModal(kind, link) {
+      const isHost = kind !== 'sub_agent';
+      const title = isHost ? 'Invite Host to Your Agency' : 'Invite Sub Agent to Your Agency';
+      const subtitle = isHost
+        ? 'Share this link or add a User ID directly. Hosts earn hourly rewards & generate 18% Agency commission.'
+        : 'Share this link or add a User ID directly. Sub Agents grow your team & boost your Agency performance.';
+      const agName = state.user?.agencyName || ((state.user?.name || 'LUX VOICE') + ' Agency');
+      const base = (window.location.href || '').split('?')[0].split('#')[0];
+      const finalLink = link || (isHost
+        ? `${base}?agency_invite=${encodeURIComponent(state.user.id)}&agency_name=${encodeURIComponent(agName)}`
+        : `${base}?sub_agent_invite=${encodeURIComponent(state.user.id)}&agency_name=${encodeURIComponent(agName)}`);
+
+      let modal = document.getElementById('lux-agency-invite-modal');
+      if (modal) modal.remove();
+      modal = document.createElement('div');
+      modal.id = 'lux-agency-invite-modal';
+      modal.style.cssText = 'position:fixed;inset:0;z-index:10060;background:rgba(0,0,0,0.68);display:flex;align-items:flex-end;justify-content:center;padding:12px;font-family:system-ui,-apple-system,sans-serif;';
+      modal.innerHTML = `
+        <div style="width:100%;max-width:420px;max-height:90dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#fff;color:#0f172a;border-radius:26px;padding:18px;box-shadow:0 20px 60px rgba(0,0,0,0.45);">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;">
+            <h3 style="margin:0;font-size:16px;font-weight:900;color:#0f172a;">${title}</h3>
+            <button id="lux-inv-close" style="width:32px;height:32px;border-radius:999px;border:none;background:#f1f5f9;color:#334155;font-size:16px;font-weight:800;cursor:pointer;">✕</button>
+          </div>
+          <p style="margin:0 0 12px;font-size:12px;color:#475569;line-height:1.4;">${subtitle}</p>
+          <div style="padding:10px 12px;border-radius:14px;background:#f8fafc;border:1px solid #e2e8f0;font-size:11px;font-family:monospace;color:#0f172a;word-break:break-all;margin-bottom:10px;">${finalLink}</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;">
+            <button id="lux-inv-copy" style="padding:11px;border-radius:14px;border:none;background:linear-gradient(135deg,#ff7a18,#f97316);color:#fff;font-size:12px;font-weight:900;cursor:pointer;">📋 Copy Link</button>
+            <button id="lux-inv-share" style="padding:11px;border-radius:14px;border:1px solid #cbd5e1;background:#f0fdf4;color:#047857;font-size:12px;font-weight:900;cursor:pointer;">📲 Share Link</button>
+          </div>
+          <div style="border-top:1px solid #e2e8f0;padding-top:12px;">
+            <p style="margin:0 0 8px;font-size:12px;font-weight:800;color:#0f172a;">Or Add ${isHost ? 'Host' : 'Sub Agent'} Directly by User ID</p>
+            <form id="lux-inv-direct-form" style="display:grid;gap:8px;">
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                <input id="lux-inv-uid" type="text" placeholder="User ID (e.g. LUX-10200)" required style="padding:10px 11px;border-radius:12px;border:1px solid #cbd5e1;background:#f8fafc;font-size:12px;color:#0f172a;" />
+                <input id="lux-inv-uname" type="text" placeholder="Display Name" required style="padding:10px 11px;border-radius:12px;border:1px solid #cbd5e1;background:#f8fafc;font-size:12px;color:#0f172a;" />
+              </div>
+              <button type="submit" style="padding:11px;border-radius:14px;border:none;background:${isHost ? 'linear-gradient(135deg,#a3e635,#65a30d)' : 'linear-gradient(135deg,#facc15,#eab308)'};color:#0f172a;font-size:12px;font-weight:900;cursor:pointer;">+ Add ${isHost ? 'Host' : 'Sub Agent'} Now</button>
+            </form>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(modal);
+
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) modal.remove();
+      });
+      document.getElementById('lux-inv-close')?.addEventListener('click', () => modal.remove());
+      document.getElementById('lux-inv-copy')?.addEventListener('click', () => {
+        _luxCopyTextFallback(finalLink, isHost ? '✅ Host Invite Link copied!' : '✅ Sub Agent Invite Link copied!');
+      });
+      document.getElementById('lux-inv-share')?.addEventListener('click', async () => {
+        const shareText = isHost
+          ? `Join ${agName} as a Host on LUX VOICE CHAT ROOM and earn hourly rewards! ${finalLink}`
+          : `Join ${agName} as a Sub Agent on LUX VOICE CHAT ROOM! ${finalLink}`;
+        if (navigator.share) {
+          try {
+            await navigator.share({ title: title, text: shareText, url: finalLink });
+            return;
+          } catch (e) {}
+        }
+        _luxCopyTextFallback(shareText, '✅ Invite message copied — paste in WhatsApp/Telegram!');
+      });
+      document.getElementById('lux-inv-direct-form')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const uid = (document.getElementById('lux-inv-uid')?.value || '').trim();
+        const uname = (document.getElementById('lux-inv-uname')?.value || '').trim();
+        if (!uid || !uname) return;
+        const agId = state.user.id;
+        if (isHost) {
+          state.agencyMembers = state.agencyMembers || [];
+          const exists = state.agencyMembers.find(m => m && m.hostId === uid && m.agencyId === agId);
+          if (!exists) {
+            state.agencyMembers.push({
+              agencyId: agId,
+              agencyName: agName,
+              hostId: uid,
+              hostName: uname,
+              joinedAt: new Date().toLocaleDateString(),
+              totalTarget: 0,
+              agencyEarned18: 0
+            });
+          }
+          // Update matching user account if present
+          const acc = (state.accounts || []).find(a => a && a.id === uid);
+          if (acc) {
+            acc.agencyId = agId;
+            acc.agencyName = agName;
+            acc.isHost = true;
+            if (!acc.role || acc.role === 'Member') acc.role = 'Host';
+          }
+          if (typeof pushFirebaseNode === 'function') {
+            pushFirebaseNode(`lux_agency_members/${agId}_${uid}`, { agencyId: agId, agencyName: agName, hostId: uid, hostName: uname, joinedAt: new Date().toLocaleDateString(), totalTarget: 0, agencyEarned18: 0 });
+          }
+          if (typeof showToast === 'function') showToast(`✅ Host ${uname} (${uid}) added to ${agName}!`);
+        } else {
+          state.accounts = state.accounts || [];
+          let acc = state.accounts.find(a => a && a.id === uid);
+          if (!acc) {
+            acc = {
+              id: uid,
+              name: uname,
+              role: 'Agent',
+              agencyId: agId,
+              agencyName: agName,
+              referredBy: agId,
+              coins: 0,
+              diamonds: 0,
+              target: 0,
+              charm: 0,
+              avatar: state.user.avatar || '',
+              joinedAt: new Date().toLocaleDateString()
+            };
+            state.accounts.push(acc);
+          } else {
+            acc.role = (acc.role === 'CEO') ? 'CEO' : 'Agent';
+            acc.agencyId = agId;
+            acc.agencyName = agName;
+            acc.referredBy = agId;
+          }
+          if (typeof pushFirebaseNode === 'function') {
+            pushFirebaseNode(`lux_accounts/${uid}`, acc);
+          }
+          if (typeof showToast === 'function') showToast(`✅ Sub Agent ${uname} (${uid}) added under ${agName}!`);
+        }
+        try { if (typeof saveState === 'function') saveState(true); } catch (err) {}
+        try { if (typeof render === 'function') render(); } catch (err) {}
+        modal.remove();
+      });
+    }
+
+    // Auto-handle ?sub_agent_invite=... on app open
+    (function handleSubAgentInviteUrl() {
+      try {
+        const params = new URLSearchParams(window.location.search || '');
+        const subAgId = params.get('sub_agent_invite');
+        const subAgName = params.get('agency_name') || 'LUX VOICE Agency';
+        if (subAgId && state.user && state.user.id && subAgId !== state.user.id) {
+          state.user.agencyId = subAgId;
+          state.user.agencyName = subAgName;
+          state.user.referredBy = subAgId;
+          if (state.user.role !== 'CEO') state.user.role = 'Agent';
+          if (typeof saveState === 'function') saveState(true);
+          if (typeof syncCurrentUserToFirebase === 'function') syncCurrentUserToFirebase(true);
+          setTimeout(() => {
+            if (typeof showToast === 'function') showToast(`✅ Joined ${subAgName} as a Sub Agent!`);
+          }, 1200);
+        }
+      } catch (e) {}
+    })();
+  </script>
+
+
+  <script>
+    // ==================== GLOBAL EXIT BUTTON GUARD (ALL FUNCTIONS & MODALS) ====================
+    (function initGlobalExitButtonGuard() {
+      function hasOwnExitControl(container) {
+        if (!container) return false;
+        return !!container.querySelector(
+          '[data-action="close-subpage"],[data-action="close-modals"],[data-action="close-room"],[data-action="close-game"],[data-action="leave-room"],#lux-inv-close,#lux-vc-end-btn,#lux-vc-cancel-btn,#lux-vc-decline-btn,#lux-vc-pick-cancel'
+        );
+      }
+
+      function syncFloatingExitBtn() {
+        const existing = document.getElementById('lux-global-exit-btn');
+        const activeModal = Array.from(document.querySelectorAll('.fixed.inset-0')).find(m => {
+          const st = window.getComputedStyle(m);
+          return st.display !== 'none' && st.visibility !== 'hidden' && Number(st.opacity || 1) > 0 && m.id !== 'lux-video-call-overlay';
+        });
+        const onSubpage = !!(typeof state !== 'undefined' && state.subpage);
+        const needForModal = activeModal && !hasOwnExitControl(activeModal);
+        const needForSubpage = onSubpage && !activeModal && !hasOwnExitControl(document.getElementById('app'));
+
+        if (needForModal || needForSubpage) {
+          if (!existing) {
+            const b = document.createElement('button');
+            b.id = 'lux-global-exit-btn';
+            b.className = 'lux-auto-exit-btn';
+            b.title = 'Exit';
+            b.setAttribute('aria-label', 'Exit');
+            b.textContent = '✕';
+            b.addEventListener('click', () => {
+              try {
+                if (activeModal) {
+                  if (typeof state !== 'undefined') {
+                    state.showEditProfile = false;
+                    state.showLogoutConfirm = false;
+                    state.showLiveSyncModal = false;
+                    state.showGiftModal = false;
+                    state.activeGiftVideo = null;
+                  }
+                  if (activeModal.id === 'lux-agency-invite-modal') activeModal.remove();
+                  else activeModal.style.display = 'none';
+                  if (typeof render === 'function') render();
+                } else if (typeof state !== 'undefined' && state.subpage) {
+                  state.subpage = null;
+                  if (typeof render === 'function') render();
+                }
+              } catch (e) {}
+            });
+            document.body.appendChild(b);
+          }
+        } else if (existing) {
+          existing.remove();
+        }
+      }
+
+      setInterval(syncFloatingExitBtn, 450);
+    })();
   </script>
 
 </body>
