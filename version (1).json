@@ -1,0 +1,5 @@
+{
+  "version": "v58",
+  "updatedAt": "2026-12-19T17:49:09Z",
+  "notes": "v58: Full edge-to-edge mobile layout (viewport-fit=cover, 100dvh, zero side/bottom gaps) + Background Mode (Wake Lock, MediaSession controls, silent audio keepalive, background room presence)."
+}
