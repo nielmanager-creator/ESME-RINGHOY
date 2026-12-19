@@ -2375,12 +2375,38 @@
       { level: 5, req: 50000000, reward: 10000000, title: 'Bomb Lv.5 • Supreme Galaxy' }
     ];
 
-    window._luxVideoBlobCache = window._luxVideoBlobCache || {};
+    // Crash-proof LRU video blob cache (max 2 videos in RAM, tiny hash keys, auto-revoke)
+    window._luxVideoBlobMap = window._luxVideoBlobMap || new Map();
+    function _luxFastKey(s) {
+      const n = s.length;
+      return n + ':' + s.slice(0, 24) + ':' + s.slice(n >> 1, (n >> 1) + 16) + ':' + s.slice(-24);
+    }
+    function releaseAllVideoBlobs() {
+      try {
+        const m = window._luxVideoBlobMap;
+        if (!m) return;
+        for (const u of m.values()) { try { URL.revokeObjectURL(u); } catch (e) {} }
+        m.clear();
+      } catch (e) {}
+    }
     function getVideoBlobUrl(src) {
       try {
         if (!src || typeof src !== 'string' || !src.startsWith('data:')) return src;
-        window._luxVideoBlobCache = window._luxVideoBlobCache || {};
-        if (window._luxVideoBlobCache[src]) return window._luxVideoBlobCache[src];
+        const m = (window._luxVideoBlobMap = window._luxVideoBlobMap || new Map());
+        const key = _luxFastKey(src);
+        if (m.has(key)) {
+          const hit = m.get(key);
+          m.delete(key);
+          m.set(key, hit);
+          return hit;
+        }
+        // Evict oldest blob URLs to prevent Android WebView OOM / Force Stop
+        while (m.size >= 2) {
+          const oldestKey = m.keys().next().value;
+          const oldUrl = m.get(oldestKey);
+          m.delete(oldestKey);
+          try { URL.revokeObjectURL(oldUrl); } catch (e) {}
+        }
         const comma = src.indexOf(',');
         if (comma < 0) return src;
         const mimeMatch = src.slice(5, comma).match(/^([^;]+)/);
@@ -2391,7 +2417,7 @@
         const bytes = new Uint8Array(len);
         for (let i = 0; i < len; i++) bytes[i] = binStr.charCodeAt(i);
         const url = URL.createObjectURL(new Blob([bytes], { type: mime }));
-        window._luxVideoBlobCache[src] = url;
+        m.set(key, url);
         return url;
       } catch (e) { return src; }
     }
@@ -2403,7 +2429,7 @@
         const now = Date.now();
         if (now - _lastConfettiTs < 650) return;
         _lastConfettiTs = now;
-        const safeOpts = { ...opts, particleCount: Math.min(Number(opts.particleCount || 45), 75) };
+        const safeOpts = { ...opts, particleCount: Math.min(Number(opts.particleCount || 35), 55) };
         window.confetti(safeOpts);
       } catch (e) {}
     }
@@ -15907,6 +15933,49 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
         // Fallback to built-in RTDB REST + localStorage mode
       }
     })();
+  
+    // ==================== ANDROID STABILITY & ANTI-CRASH GUARD ====================
+    (function initStabilityGuard() {
+      let _renderInProgress = false;
+      const _origRender = window.render;
+      if (typeof _origRender === 'function') {
+        window.render = function safeRender() {
+          if (_renderInProgress) return;
+          _renderInProgress = true;
+          try {
+            return _origRender.apply(this, arguments);
+          } catch (err) {
+            console.warn('Recovered from render error:', err);
+          } finally {
+            _renderInProgress = false;
+          }
+        };
+      }
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+          try {
+            document.querySelectorAll('video').forEach(v => { try { v.pause(); } catch (e) {} });
+            if (typeof stopRoomMusic === 'function' && !state.roomMusicPlaying) stopRoomMusic();
+            if (typeof saveState === 'function') saveState(true);
+            releaseAllVideoBlobs();
+          } catch (e) {}
+        }
+      });
+      window.addEventListener('pagehide', () => {
+        try {
+          if (typeof saveState === 'function') saveState(true);
+          if (typeof stopRoomMusic === 'function') stopRoomMusic();
+          releaseAllVideoBlobs();
+        } catch (e) {}
+      });
+      // Release old video blob immediately after gift video finishes
+      document.addEventListener('ended', (e) => {
+        if (e.target && e.target.id === 'gift-video-player') {
+          setTimeout(() => releaseAllVideoBlobs(), 400);
+        }
+      }, true);
+    })();
+
   </script>
 </body>
 </html>
