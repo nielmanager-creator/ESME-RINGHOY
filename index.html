@@ -11452,6 +11452,27 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
             if (state.jkhAuto && !state.jkhSpinning) spinJackpotHero();
           }
           else if (action === 'jkh-spin') { spinJackpotHero(); }
+          else if (action === 'jkh-pick-jp') {
+            const idx = Number(el.dataset.idx);
+            if (!state.jkhJackpotModal || state.jkhJackpotModal.revealed) return;
+            const picked = state.jkhJackpotModal.prizes[idx];
+            state.jkhJackpotModal.pickedIdx = idx;
+            state.jkhJackpotModal.revealed = true;
+            const prizeAmt = state.jkhJackpots[picked.key] || picked.fallback;
+            state.jkhJackpotModal.winAmount = prizeAmt;
+            state.jkhJackpots[picked.key] = picked.reset;
+            state.user.coins = (state.user.coins || 0) + prizeAmt;
+            recordTransaction('game', prizeAmt, 'Coins', `Jackpot Hero ${picked.label} Jackpot`);
+            if (state.jkhSound) playGameSfx('jackpot', 'jackpot');
+            if (window.confetti) confetti({ particleCount: 110, spread: 95, origin: { y: 0.45 } });
+            showToast(`🎉 ${picked.label.toUpperCase()} JACKPOT! +🪙 ${prizeAmt.toLocaleString()}!`);
+            saveState();
+            render();
+          }
+          else if (action === 'jkh-close-jp') {
+            state.jkhJackpotModal = null;
+            render();
+          }
           else if (action === 'close-jackpothero') {
             state.showJackpotHeroModal = false;
             render();
@@ -13269,6 +13290,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
 
     function evaluatePinataGrid(grid) {
       const winSet = new Set();
+      const multUsed = new Set();
       let baseWin = 0;
       let multFound = 0;
 
@@ -13286,11 +13308,14 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
         }
         const pay = PINATA_SYMBOLS[target]?.pays?.[count] || 0;
         if (pay > 0) {
-          baseWin += Math.round((getPinataBet() / 20) * (pay / 1.4));
+          baseWin += Math.round((getPinataBet() / 20) * pay);
           for (let c = 0; c < count; c++) {
             const key = `${line[c]}-${c}`;
             winSet.add(key);
-            if (grid[line[c]][c].mult > 0) multFound += grid[line[c]][c].mult;
+            if (grid[line[c]][c].mult > 0 && !multUsed.has(key)) {
+              multUsed.add(key);
+              multFound += grid[line[c]][c].mult;
+            }
           }
         }
       });
@@ -13435,16 +13460,23 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
           </div>
         `;
       }
-      const tileThemes = {
-        A: 'from-amber-400 via-orange-600 to-red-900 text-[#fff9db]',
-        K: 'from-emerald-400 via-emerald-600 to-teal-950 text-[#ecfdf5]',
-        Q: 'from-sky-400 via-blue-600 to-indigo-950 text-[#f0f9ff]',
-        J: 'from-fuchsia-400 via-purple-600 to-indigo-950 text-[#fdf4ff]'
+      const papelThemes = {
+        A: { outer: '#d95b38', inner: '#6e211b', border: '#f59e72' },
+        K: { outer: '#228b70', inner: '#1c3b3d', border: '#6ee7b7' },
+        Q: { outer: '#4b6bb8', inner: '#272a5c', border: '#93c5fd' },
+        J: { outer: '#7e52a0', inner: '#3b1f54', border: '#d8b4fe' }
       };
-      const theme = tileThemes[id] || tileThemes.A;
+      const pt = papelThemes[id] || papelThemes.A;
       return `
-        <div class="letter-tile-3d w-11 h-11 bg-gradient-to-b ${theme} flex items-center justify-center">
-          <span class="font-royal text-2xl font-black tracking-tight drop-shadow-[0_2px_4px_rgba(0,0,0,0.85)]">${id}</span>
+        <div class="w-12 h-12 flex items-center justify-center shrink-0">
+          <svg viewBox="0 0 64 64" class="w-11 h-11 drop-shadow-[0_4px_6px_rgba(0,0,0,0.7)]" aria-label="${id}">
+            <path d="M8 8 Q32 4 56 8 L58 50 Q52 54 46 50 Q40 54 32 50 Q24 54 18 50 Q12 54 6 50 Z" fill="${pt.outer}" stroke="${pt.border}" stroke-width="2"/>
+            <path d="M13 13 Q32 10 51 13 L52 45 Q46 48 41 45 Q36 48 32 45 Q28 48 23 45 Q18 48 12 45 Z" fill="none" stroke="${pt.inner}" stroke-width="2.2" stroke-dasharray="3 2"/>
+            <circle cx="14" cy="14" r="2.2" fill="${pt.inner}"/><circle cx="50" cy="14" r="2.2" fill="${pt.inner}"/>
+            <circle cx="14" cy="43" r="2.2" fill="${pt.inner}"/><circle cx="50" cy="43" r="2.2" fill="${pt.inner}"/>
+            <path d="M26 11 L32 14 L38 11" fill="none" stroke="${pt.inner}" stroke-width="2"/>
+            <text x="32" y="39" text-anchor="middle" font-family="Cinzel, Impact, serif" font-size="29" font-weight="900" fill="${pt.inner}">${id}</text>
+          </svg>
         </div>
       `;
     }
@@ -13482,50 +13514,60 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
                 <div id="pinata-load-bar" class="h-full bg-gradient-to-r from-cyan-400 to-sky-300 transition-all duration-200" style="width:${state.pinataLoadPct}%"></div>
               </div>
               <p id="pinata-load-txt" class="text-[11px] text-white mt-2">Loading resources [${state.pinataLoadPct}%]</p>
-              <button data-pinata="skip-load" class="mt-3 text-[11px] text-yellow-300 underline">Tap to Enter</button>
+              <button data-pinata="skip-load" class="mt-3 px-8 py-2.5 rounded-lg bg-[#38bdf8] hover:bg-[#0ea5e9] border border-white/60 text-xs font-black tracking-wider text-white shadow-[0_6px_18px_rgba(14,165,233,0.55)]">GET STARTED</button>
             </div>
           </div>
         `;
       }
 
       if (state.pinataSubView === 'paytable') {
+        const lineBet = getPinataBet() / 20;
         return `
-          <div class="min-h-screen bg-[#1e1e26] text-white flex flex-col justify-between">
+          <div class="min-h-screen bg-[#23232e] text-white flex flex-col justify-between">
             <header class="px-4 py-3.5 flex items-center gap-3 border-b border-white/10">
               <button data-pinata="view-main" class="p-1"><i data-lucide="chevron-left" class="w-6 h-6"></i></button>
               <h1 class="text-base font-bold mx-auto pr-6">Paytable</h1>
             </header>
-            <main class="p-4 overflow-y-auto space-y-5 flex-1">
-              <div class="rounded-xl bg-black/40 border border-amber-400/30 px-3 py-2 text-center text-xs">
+            <main class="p-4 overflow-y-auto space-y-4 flex-1">
+              <h2 class="text-center text-sm font-bold text-white tracking-wide">Symbol Payout Values</h2>
+              <div class="rounded-xl bg-black/35 border border-amber-400/30 px-3 py-2 text-center text-[11px]">
                 <span class="text-amber-300 font-bold">Bet: 🪙 ${formatCoins(getPinataBet())}</span>
                 <span class="text-slate-400 mx-2">•</span>
-                <span class="text-slate-200">Line Bet: 🪙 ${formatCoins(Math.round(getPinataBet() / 20))}</span>
+                <span class="text-slate-200">20 Fixed Lines</span>
+                <span class="text-slate-400 mx-2">•</span>
+                <span class="text-slate-200">Line Bet: 🪙 ${formatCoins(Math.round(lineBet))}</span>
               </div>
-              ${renderWinTiersCard(getPinataBet(), 5000, 'pinata')}
-              <div class="flex items-center justify-center gap-4 bg-white/5 rounded-2xl p-3">
+              <div class="flex items-center justify-center gap-4 bg-white/5 rounded-2xl p-3.5">
                 ${getPinataSymbolSvg('SCATTER')}
-                <div class="text-xs"><p class="font-bold text-amber-300">Scatter symbol</p><p class="text-slate-400">3+ triggers 15 Free Spins</p></div>
+                <div class="text-xs">
+                  <p class="font-bold text-amber-300 text-sm">Scatter symbol</p>
+                  <p class="text-slate-300 mt-0.5">3+ triggers 15 Free Spins (+2 each extra)</p>
+                </div>
               </div>
               <div class="grid grid-cols-2 gap-3 text-xs">
-                <div class="bg-white/5 rounded-2xl p-3 flex items-center gap-3">
+                <div class="bg-white/5 rounded-2xl p-3 flex items-center gap-2.5">
                   ${getPinataSymbolSvg('WILD')}
-                  <div><p class="font-bold text-amber-300">Wild symbol</p><p class="text-[10px] text-slate-400">Substitutes all</p></div>
+                  <div>
+                    <p class="font-bold text-amber-300">Wild symbol</p>
+                    <p class="text-[10px] text-slate-300 leading-tight mt-0.5">Substitutes for all except Scatter</p>
+                  </div>
                 </div>
                 ${['SKULL','SOMBRERO','MARACAS','TACO','CHILI','A','K','Q','J'].map(k => {
                   const s = PINATA_SYMBOLS[k];
-                  const lineBet = getPinataBet() / 20;
                   return `
-                    <div class="bg-white/5 rounded-2xl p-3 flex items-center gap-3">
+                    <div class="bg-white/5 rounded-2xl p-3 flex items-center gap-2.5">
                       ${getPinataSymbolSvg(k)}
-                      <div class="text-[11px] text-amber-300 font-bold leading-tight">
-                        <div>5 <span class="text-white ml-1.5">🪙 ${formatCoins(Math.round(lineBet * (s.pays[5] / 1.4)))}</span></div>
-                        <div>4 <span class="text-white ml-1.5">🪙 ${formatCoins(Math.round(lineBet * (s.pays[4] / 1.4)))}</span></div>
-                        <div>3 <span class="text-white ml-1.5">🪙 ${formatCoins(Math.round(lineBet * (s.pays[3] / 1.4)))}</span></div>
+                      <div class="text-[11px] font-bold leading-snug tabular-nums">
+                        <div class="flex items-center gap-1.5"><span class="text-slate-300 w-2.5">5</span><span class="text-amber-300">${s.pays[5]}</span><span class="text-[9.5px] text-slate-400">(${formatCoins(Math.round(lineBet * s.pays[5]))})</span></div>
+                        <div class="flex items-center gap-1.5"><span class="text-slate-300 w-2.5">4</span><span class="text-amber-300">${s.pays[4]}</span><span class="text-[9.5px] text-slate-400">(${formatCoins(Math.round(lineBet * s.pays[4]))})</span></div>
+                        <div class="flex items-center gap-1.5"><span class="text-slate-300 w-2.5">3</span><span class="text-amber-300">${s.pays[3]}</span><span class="text-[9.5px] text-slate-400">(${formatCoins(Math.round(lineBet * s.pays[3]))})</span></div>
                       </div>
                     </div>
                   `;
                 }).join('')}
               </div>
+              <p class="text-[10px] text-center text-slate-400">Gold numbers show official paytable multipliers (× Line Bet). Amounts in parentheses show live coin payouts.</p>
+              ${renderWinTiersCard(getPinataBet(), 5000, 'pinata')}
             </main>
             ${renderPinataBottomBar('paytable')}
           </div>
@@ -13534,28 +13576,114 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
 
       if (state.pinataSubView === 'rules') {
         return `
-          <div class="min-h-screen bg-[#1e1e26] text-white flex flex-col justify-between">
+          <div class="min-h-screen bg-[#23232e] text-white flex flex-col justify-between">
             <header class="px-4 py-3.5 flex items-center gap-3 border-b border-white/10">
               <button data-pinata="view-main" class="p-1"><i data-lucide="chevron-left" class="w-6 h-6"></i></button>
               <h1 class="text-base font-bold mx-auto pr-6">Game Rules</h1>
             </header>
-            <main class="p-5 overflow-y-auto space-y-4 text-xs text-slate-300 leading-relaxed flex-1">
-              <h2 class="text-center text-sm font-bold text-white">Pinata Wins</h2>
-              <ul class="list-disc pl-4 space-y-1.5">
-                <li>Pinata Wins is a 5-reel, 3-row video slot featuring Gold Framed symbols with Multipliers up to x100.</li>
-                <li>Played with 20 bet lines (fixed), with bet options from 🪙 10K to 🪙 1M.</li>
-                <li>Winning symbols explode and cascade down for consecutive wins.</li>
-              </ul>
-              <h3 class="text-center text-sm font-bold text-white pt-2">Gold Framed Symbols & Multiplier</h3>
-              <ul class="list-disc pl-4 space-y-1.5">
-                <li>Symbols on reels 2, 3, and 4 may appear with a Gold Frame and multipliers x2 to x100.</li>
-                <li>Gold Framed symbols involved in a win transform into Wilds on the cascade and add their multiplier to the round total.</li>
-              </ul>
-              <h3 class="text-center text-sm font-bold text-white pt-2">Free Spins & Max Win</h3>
-              <ul class="list-disc pl-4 space-y-1.5">
-                <li>3 Scatter symbols trigger 15 Free Spins (+2 per additional Scatter).</li>
-                <li>Maximum win amount is 5,000x of the bet amount.</li>
-              </ul>
+            <main class="p-5 overflow-y-auto space-y-5 text-xs text-slate-300 leading-relaxed flex-1">
+              <section class="space-y-2.5">
+                <h2 class="text-center text-sm font-bold text-white">Pinata Wins</h2>
+                <ul class="list-disc pl-4 space-y-1.5">
+                  <li>Pinata Wins is a 5-reel, 3-row video slot featuring Gold Framed symbols with Multipliers up to x100.</li>
+                  <li>The game is played with 20 bet lines (fixed), bet level of 1 to 10 and bet size of 0.05 to 25.00 (🪙 10K to 🪙 1M in LUX Coins).</li>
+                  <li>The in-game currency is 🪙 Coins (official reference table uses ₱).</li>
+                  <li>The Bet Size is set using the "Bet Size" selector.</li>
+                  <li>The Bet Level is set using the "Bet Level" selector.</li>
+                  <li>The Bet Amount is set using the "Bet Amount" selector.</li>
+                  <li>"Cash Wallet" displays the cash available for wager.</li>
+                  <li>"Auto Spin" automatically plays the game for a selected number of rounds.</li>
+                  <li>Winning combinations and payouts are made according to the "Paytable".</li>
+                  <li>A bet line win in cash is equal to the value shown in the "Paytable" multiplied by the bet size and bet level.</li>
+                  <li>Only the highest win per bet line is paid.</li>
+                  <li>Bet lines win if the winning symbols are in succession from the leftmost reel to the right.</li>
+                  <li>Simultaneous wins on different bet lines are added.</li>
+                  <li>After the payout of every round is made, all winning symbols will explode, allowing the symbols above them to cascade down for a new round.</li>
+                  <li>Additional winning combination will be tallied in every round until no more winning combination can be tallied.</li>
+                  <li>All wins shown in cash/coins.</li>
+                  <li>Wild symbol substitutes for all symbols except Scatter symbol.</li>
+                  <li>Gold Framed symbol appears on reels 2, 3 and 4 only.</li>
+                  <li>Free Spins Feature is played at the same bet size and bet level as the spin that triggered the Free Spins Feature.</li>
+                </ul>
+              </section>
+
+              <div class="border-t border-white/10"></div>
+
+              <section class="space-y-2.5">
+                <h3 class="text-center text-sm font-bold text-white">Gold Framed Symbols</h3>
+                <ul class="list-disc pl-4 space-y-1.5">
+                  <li>During any spin, some symbols (excluding Wild symbol and Scatter symbol) in reels 2, 3 and/or 4 may appear with a gold frame.</li>
+                  <li>At every new round after the new symbols have cascaded down, any gold framed symbol that was involved in a win in the previous round will be transformed into Wild symbol(s).</li>
+                </ul>
+              </section>
+
+              <div class="border-t border-white/10"></div>
+
+              <section class="space-y-2.5">
+                <h3 class="text-center text-sm font-bold text-white">Multiplier</h3>
+                <ul class="list-disc pl-4 space-y-1.5">
+                  <li>During any spin, 1 or more gold framed symbols with multiplier values ranged between x2 to x100 may appear on the reels.</li>
+                  <li>At every new round after the new symbols have cascaded down, multiplier(s) will be collected from any gold framed symbol with multiplier that was involved in a win in the previous round.</li>
+                  <li>At the end of every spin, the total win of that spin will be multiplied by the total win multiplier collected.</li>
+                </ul>
+              </section>
+
+              <div class="border-t border-white/10"></div>
+
+              <section class="space-y-2.5">
+                <h3 class="text-center text-sm font-bold text-white">Free Spins Feature</h3>
+                <ul class="list-disc pl-4 space-y-1.5">
+                  <li>3 Scatter symbols appearing anywhere will trigger the Free Spins Feature with 15 free spins. Each additional Scatter symbol will trigger 2 more free spins.</li>
+                  <li>Any multipliers collected during any free spin will be added and will remain at the top of the reels until the end of the Free Spins Feature.</li>
+                  <li>At the end of every free spin, if there are 1 or more multiplier values collected during the free spin, the total win of that spin will be multiplied by the total win multiplier collected.</li>
+                  <li>Free spins can be retriggered.</li>
+                </ul>
+              </section>
+
+              <div class="border-t border-white/10"></div>
+
+              <section class="space-y-2.5">
+                <h3 class="text-center text-sm font-bold text-white">Maximum Win</h3>
+                <ul class="list-disc pl-4 space-y-1.5">
+                  <li>The maximum win amount is 5,000x of the bet amount.</li>
+                  <li>If the total win in the main game or the Free Spins Feature reaches 5,000x of the bet amount, the spin ends.</li>
+                </ul>
+              </section>
+
+              <div class="border-t border-white/10"></div>
+
+              <section class="space-y-2.5">
+                <h3 class="text-center text-sm font-bold text-white">Feature Buy</h3>
+                <ul class="list-disc pl-4 space-y-1.5">
+                  <li>Tap on Feature Buy button to open the Feature Buy menu.</li>
+                  <li>Tap on Start button to buy the Free Spins Feature at the price displayed in the Feature Buy menu.</li>
+                  <li>The Feature Buy button is available for bet amount up to ₱1,000.00 (🪙 1M in LUX Coins).</li>
+                </ul>
+              </section>
+
+              <div class="border-t border-white/10"></div>
+
+              <section class="space-y-3 pb-2">
+                <h3 class="text-center text-sm font-bold text-white">Main Game</h3>
+                <div class="flex items-start gap-3">
+                  <div class="w-10 h-10 rounded-full shrink-0 bg-gradient-to-br from-fuchsia-600 via-purple-700 to-indigo-900 border-2 border-[#facc15] flex items-center justify-center shadow-lg">
+                    <i data-lucide="rotate-cw" class="w-5 h-5 text-[#fde68a]"></i>
+                  </div>
+                  <div class="space-y-1.5">
+                    <p class="font-bold text-white">Spin</p>
+                    <ul class="list-disc pl-4 space-y-1">
+                      <li>Tap to start spin at the current Bet Lines, Bet Size and Bet Level.</li>
+                      <li>Tap the button or the game area during a spin to stop the reels.</li>
+                    </ul>
+                  </div>
+                </div>
+                <div class="pt-1 space-y-1.5 pl-[52px]">
+                  <p class="font-bold text-white">PC Version only</p>
+                  <ul class="list-disc pl-4 space-y-1">
+                    <li>Press the &lt;Space&gt; key to start spin at the current Bet Lines, Bet Size and Bet Level.</li>
+                  </ul>
+                </div>
+              </section>
             </main>
             ${renderPinataBottomBar('rules')}
           </div>
@@ -14199,46 +14327,181 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
 
     
     // ==================== JACKPOT HERO (OCEAN PALACE) SLOT ENGINE ====================
-    const JKH_BETS = [60000, 120000, 300000, 600000, 1200000];
+    const JKH_BETS = [50000, 100000, 250000, 500000, 1000000];
     const JKH_SYMBOLS = {
-      WILD:    { id: 'WILD',    label: 'Hero Wild', icon: '🦸', bg: 'from-amber-400 via-yellow-500 to-orange-600', pays: {} },
-      TRIDENT: { id: 'TRIDENT', label: 'Trident',   icon: '🔱', bg: 'from-sky-500 to-indigo-800', pays: { 3: 100, 4: 500, 5: 1500 } },
-      CROWN:   { id: 'CROWN',   label: 'Crown',     icon: '👑', bg: 'from-amber-500 to-red-800', pays: { 3: 60,  4: 300, 5: 1000 } },
-      CHEST:   { id: 'CHEST',   label: 'Chest',     icon: '🧰', bg: 'from-yellow-600 to-amber-900', pays: { 3: 45,  4: 180, 5: 800 } },
-      PEARL:   { id: 'PEARL',   label: 'Pearl',     icon: '🦪', bg: 'from-cyan-500 to-blue-900', pays: { 3: 35,  4: 120, 5: 600 } },
-      A:       { id: 'A',       label: 'A',         icon: 'A',  bg: 'from-rose-600 to-rose-950', pays: { 3: 15,  4: 50,  5: 150 } },
-      K:       { id: 'K',       label: 'K',         icon: 'K',  bg: 'from-purple-600 to-purple-950', pays: { 3: 15,  4: 50,  5: 150 } },
-      Q:       { id: 'Q',       label: 'Q',         icon: 'Q',  bg: 'from-blue-600 to-blue-950', pays: { 3: 10,  4: 25,  5: 80 } },
-      J:       { id: 'J',       label: 'J',         icon: 'J',  bg: 'from-emerald-600 to-emerald-950', pays: { 3: 5,   4: 15,  5: 60 } },
-      '10':    { id: '10',      label: '10',        icon: '10', bg: 'from-slate-600 to-slate-900', pays: { 3: 5,   4: 10,  5: 50 } }
+      WILD:     { id: 'WILD',     label: 'WILD',     bg: 'from-fuchsia-500/30 via-purple-700/40 to-indigo-950/80', pays: {} },
+      JACKPOT:  { id: 'JACKPOT',  label: 'JACKPOT',  bg: 'from-pink-500/30 via-cyan-600/35 to-purple-950/80', pays: {} },
+      SCATTER:  { id: 'SCATTER',  label: 'SCATTER',  bg: 'from-rose-500/30 via-amber-500/25 to-blue-950/80', pays: {} },
+      OCTOPUS:  { id: 'OCTOPUS',  label: 'Octopus',  bg: 'from-rose-600/30 to-blue-950/80', pays: { 3: 5,   4: 15,  5: 30 } },
+      TURTLE:   { id: 'TURTLE',   label: 'Turtle',   bg: 'from-emerald-600/30 to-blue-950/80', pays: { 3: 3.5, 4: 8,   5: 15 } },
+      CORAL:    { id: 'CORAL',    label: 'Coral',    bg: 'from-purple-600/30 to-blue-950/80', pays: { 3: 2.5, 4: 5,   5: 10 } },
+      STARFISH: { id: 'STARFISH', label: 'Starfish', bg: 'from-pink-600/30 to-blue-950/80', pays: { 3: 1.5, 4: 3,   5: 8 } },
+      A:        { id: 'A',        label: 'A',        bg: 'from-pink-500/25 to-blue-950/80', pays: { 3: 1,   4: 2,   5: 3.5 } },
+      K:        { id: 'K',        label: 'K',        bg: 'from-amber-500/25 to-blue-950/80', pays: { 3: 1,   4: 2,   5: 3.5 } },
+      Q:        { id: 'Q',        label: 'Q',        bg: 'from-lime-500/25 to-blue-950/80', pays: { 3: 0.5, 4: 1.2, 5: 2.5 } },
+      J:        { id: 'J',        label: 'J',        bg: 'from-sky-500/25 to-blue-950/80', pays: { 3: 0.5, 4: 1.2, 5: 2.5 } }
     };
-    const JKH_POOL = ['WILD','TRIDENT','CROWN','CROWN','CHEST','CHEST','PEARL','PEARL','A','A','A','K','K','K','Q','Q','Q','J','J','J','10','10','10'];
+    const JKH_BASE_POOL = [
+      'WILD','JACKPOT','SCATTER',
+      'OCTOPUS','TURTLE','TURTLE','CORAL','CORAL','STARFISH','STARFISH',
+      'A','A','A','K','K','K','Q','Q','Q','Q','J','J','J','J'
+    ];
+    // During Free Spins, probability of landing high-paying symbols is increased
+    const JKH_FREE_POOL = [
+      'WILD','WILD','JACKPOT','SCATTER',
+      'OCTOPUS','OCTOPUS','OCTOPUS','TURTLE','TURTLE','TURTLE','CORAL','CORAL','STARFISH','STARFISH',
+      'A','A','K','K','Q','J'
+    ];
+    // Exact 10 Pay Lines from Jackpot Hero Rules screenshot
     const JKH_PAYLINES = [
-      [1,1,1,1,1],[0,0,0,0,0],[2,2,2,2,2],[0,1,2,1,0],[2,1,0,1,2],
-      [0,0,1,2,2],[2,2,1,0,0],[1,0,0,0,1],[1,2,2,2,1],[0,1,1,1,0],
-      [2,1,1,1,2],[1,0,1,2,1],[1,2,1,0,1],[0,1,0,1,0],[2,1,2,1,2]
+      [1,1,1,1,1], // Line 1: Middle row
+      [0,0,0,0,0], // Line 2: Top row
+      [2,2,2,2,2], // Line 3: Bottom row
+      [0,1,2,1,0], // Line 4: V shape
+      [2,1,0,1,2], // Line 5: Inverted V
+      [1,0,0,0,1], // Line 6: Flat top arch
+      [1,2,2,2,1], // Line 7: Flat bottom cup
+      [0,0,1,2,2], // Line 8: Descending step
+      [2,2,1,0,0], // Line 9: Ascending step
+      [0,1,1,1,0]  // Line 10: Shallow dip
     ];
 
-    function genJkhGrid() {
-      return Array.from({ length: 3 }, () => Array.from({ length: 5 }, () => JKH_POOL[Math.floor(Math.random() * JKH_POOL.length)]));
+    function getJkhSymbolSvg(id, sizeClass = 'w-12 h-12') {
+      const svgs = {
+        WILD: `<svg viewBox="0 0 64 64" class="${sizeClass} drop-shadow-[0_3px_6px_rgba(0,0,0,0.65)]">
+          <defs><radialGradient id="jkhWOrb" cx="40%" cy="35%" r="60%"><stop offset="0%" stop-color="#fff"/><stop offset="50%" stop-color="#7dd3fc"/><stop offset="100%" stop-color="#e879f9"/></radialGradient></defs>
+          <path d="M12 42 Q8 22 22 14 Q36 6 44 18 Q50 26 42 38 Q30 48 12 42Z" fill="#ec4899" stroke="#fbcfe8" stroke-width="1.5"/>
+          <circle cx="31" cy="24" r="10.5" fill="#fde6d2" stroke="#d97706" stroke-width="1"/>
+          <circle cx="27.5" cy="23.5" r="1.8" fill="#10b981"/><circle cx="34.5" cy="23.5" r="1.8" fill="#10b981"/>
+          <path d="M27.5 28.5 Q31 31.5 34.5 28.5" fill="none" stroke="#be123c" stroke-width="1.6" stroke-linecap="round"/>
+          <path d="M22 36 Q31 32 40 36 L44 50 Q31 46 18 50 Z" fill="#a855f7" stroke="#f5d0fe" stroke-width="1.2"/>
+          <circle cx="48" cy="28" r="8" fill="url(#jkhWOrb)" stroke="#fff" stroke-width="1.5"/>
+          <rect x="6" y="42" width="52" height="17" rx="8.5" fill="rgba(24,10,48,0.88)" stroke="#facc15" stroke-width="1.8"/>
+          <text x="32" y="54.5" text-anchor="middle" font-family="Inter,sans-serif" font-size="11.5" font-weight="900" fill="#fde047" stroke="#92400e" stroke-width="0.6">WILD</text>
+        </svg>`,
+        JACKPOT: `<svg viewBox="0 0 64 64" class="${sizeClass} drop-shadow-[0_3px_6px_rgba(0,0,0,0.65)]">
+          <defs><radialGradient id="jkhJpOrb" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#ffffff"/><stop offset="35%" stop-color="#bae6fd"/><stop offset="65%" stop-color="#f0abfc"/><stop offset="100%" stop-color="#4f46e5"/></radialGradient></defs>
+          <rect x="8" y="8" width="48" height="48" rx="10" fill="none" stroke="#e879f9" stroke-width="2.5" stroke-dasharray="4 2"/>
+          <circle cx="32" cy="30" r="21" fill="url(#jkhJpOrb)" stroke="#fef08a" stroke-width="2.2"/>
+          <ellipse cx="24" cy="20" rx="6" ry="3.2" transform="rotate(-28 24 20)" fill="#fff" opacity="0.8"/>
+          <rect x="2" y="25" width="60" height="17" rx="8" fill="rgba(30,10,60,0.9)" stroke="#fde047" stroke-width="1.6"/>
+          <text x="32" y="37" text-anchor="middle" font-family="Inter,sans-serif" font-size="9.5" font-weight="900" fill="#facc15" stroke="#7c2d12" stroke-width="0.5">JACKPOT</text>
+        </svg>`,
+        SCATTER: `<svg viewBox="0 0 64 64" class="${sizeClass} drop-shadow-[0_3px_6px_rgba(0,0,0,0.65)]">
+          <defs><radialGradient id="jkhScP" cx="38%" cy="32%" r="65%"><stop offset="0%" stop-color="#fff"/><stop offset="45%" stop-color="#fecdd3"/><stop offset="80%" stop-color="#f472b6"/><stop offset="100%" stop-color="#93c5fd"/></radialGradient></defs>
+          <path d="M10 38 Q32 54 54 38 Q48 22 32 18 Q16 22 10 38Z" fill="#0284c7" stroke="#bae6fd" stroke-width="2"/>
+          <circle cx="32" cy="26" r="16" fill="url(#jkhScP)" stroke="#fff" stroke-width="1.8"/>
+          <ellipse cx="26" cy="20" rx="5" ry="2.8" transform="rotate(-25 26 20)" fill="#fff" opacity="0.85"/>
+          <rect x="3" y="42" width="58" height="16" rx="8" fill="rgba(24,10,48,0.9)" stroke="#facc15" stroke-width="1.6"/>
+          <text x="32" y="53.5" text-anchor="middle" font-family="Inter,sans-serif" font-size="9.2" font-weight="900" fill="#fde047" stroke="#7c2d12" stroke-width="0.5">SCATTER</text>
+        </svg>`,
+        OCTOPUS: `<svg viewBox="0 0 64 64" class="${sizeClass} drop-shadow-[0_3px_6px_rgba(0,0,0,0.6)]">
+          <path d="M14 40 Q8 48 16 53 Q24 56 24 44 M24 44 Q22 57 32 56 Q42 57 40 44 M40 44 Q42 56 50 52 Q56 48 50 40" fill="none" stroke="#e11d48" stroke-width="5.5" stroke-linecap="round"/>
+          <circle cx="32" cy="26" r="16" fill="#f43f5e" stroke="#fecdd3" stroke-width="1.8"/>
+          <circle cx="26" cy="26" r="4.5" fill="#fff"/><circle cx="38" cy="26" r="4.5" fill="#fff"/>
+          <circle cx="26.5" cy="26.5" r="2.2" fill="#0f172a"/><circle cx="37.5" cy="26.5" r="2.2" fill="#0f172a"/>
+          <ellipse cx="26" cy="15" rx="5" ry="2.4" fill="#fff" opacity="0.45"/>
+        </svg>`,
+        TURTLE: `<svg viewBox="0 0 64 64" class="${sizeClass} drop-shadow-[0_3px_6px_rgba(0,0,0,0.6)]">
+          <ellipse cx="16" cy="40" rx="8" ry="4" transform="rotate(28 16 40)" fill="#4ade80"/>
+          <ellipse cx="48" cy="42" rx="9" ry="4" transform="rotate(-22 48 42)" fill="#4ade80"/>
+          <ellipse cx="32" cy="36" rx="16" ry="11" fill="#15803d" stroke="#86efac" stroke-width="2"/>
+          <path d="M22 33 Q32 25 42 33 M20 39 Q32 45 44 39" fill="none" stroke="#fde047" stroke-width="1.6"/>
+          <circle cx="46" cy="22" r="9.5" fill="#86efac" stroke="#166534" stroke-width="1.6"/>
+          <circle cx="49" cy="20" r="2.8" fill="#fff"/><circle cx="50" cy="20" r="1.4" fill="#0f172a"/>
+          <path d="M48 26 Q52 27 54 25" fill="none" stroke="#166534" stroke-width="1.6" stroke-linecap="round"/>
+        </svg>`,
+        CORAL: `<svg viewBox="0 0 64 64" class="${sizeClass} drop-shadow-[0_3px_6px_rgba(0,0,0,0.6)]">
+          <ellipse cx="32" cy="48" rx="19" ry="8" fill="#7e22ce"/>
+          <rect x="13" y="24" width="11" height="24" rx="5" fill="#c084fc" stroke="#f3e8ff" stroke-width="1.4"/>
+          <rect x="26" y="16" width="12" height="32" rx="6" fill="#d946ef" stroke="#fae8ff" stroke-width="1.4"/>
+          <rect x="40" y="22" width="11" height="26" rx="5" fill="#a855f7" stroke="#f3e8ff" stroke-width="1.4"/>
+          <ellipse cx="18.5" cy="24" rx="4.5" ry="2.2" fill="#581c87"/>
+          <ellipse cx="32" cy="16" rx="5" ry="2.4" fill="#701a75"/>
+          <ellipse cx="45.5" cy="22" rx="4.5" ry="2.2" fill="#4c1d95"/>
+        </svg>`,
+        STARFISH: `<svg viewBox="0 0 64 64" class="${sizeClass} drop-shadow-[0_3px_6px_rgba(0,0,0,0.6)]">
+          <polygon points="32,6 39,24 58,25 43,37 48,56 32,45 16,56 21,37 6,25 25,24" fill="#f472b6" stroke="#fbcfe8" stroke-width="2" stroke-linejoin="round"/>
+          <circle cx="32" cy="31" r="3" fill="#4ade80"/><circle cx="32" cy="21" r="2" fill="#4ade80"/>
+          <circle cx="22" cy="32" r="2" fill="#4ade80"/><circle cx="42" cy="32" r="2" fill="#4ade80"/>
+          <circle cx="26" cy="41" r="2" fill="#4ade80"/><circle cx="38" cy="41" r="2" fill="#4ade80"/>
+        </svg>`,
+        A: `<svg viewBox="0 0 64 64" class="${sizeClass} drop-shadow-[0_3px_6px_rgba(0,0,0,0.65)]"><text x="32" y="48" text-anchor="middle" font-family="Inter,Arial Black,sans-serif" font-size="48" font-weight="900" fill="#f472b6" stroke="#fdf2f8" stroke-width="3">A</text></svg>`,
+        K: `<svg viewBox="0 0 64 64" class="${sizeClass} drop-shadow-[0_3px_6px_rgba(0,0,0,0.65)]"><text x="32" y="48" text-anchor="middle" font-family="Inter,Arial Black,sans-serif" font-size="48" font-weight="900" fill="#fb923c" stroke="#fef3c7" stroke-width="3">K</text></svg>`,
+        Q: `<svg viewBox="0 0 64 64" class="${sizeClass} drop-shadow-[0_3px_6px_rgba(0,0,0,0.65)]"><text x="32" y="47" text-anchor="middle" font-family="Inter,Arial Black,sans-serif" font-size="46" font-weight="900" fill="#84cc16" stroke="#ecfccb" stroke-width="3">Q</text></svg>`,
+        J: `<svg viewBox="0 0 64 64" class="${sizeClass} drop-shadow-[0_3px_6px_rgba(0,0,0,0.65)]"><text x="32" y="47" text-anchor="middle" font-family="Inter,Arial Black,sans-serif" font-size="48" font-weight="900" fill="#818cf8" stroke="#e0e7ff" stroke-width="3">J</text></svg>`
+      };
+      return svgs[id] || svgs.J;
+    }
+
+    function genJkhGrid(isFree = false) {
+      const pool = isFree ? JKH_FREE_POOL : JKH_BASE_POOL;
+      return Array.from({ length: 3 }, () => Array.from({ length: 5 }, () => pool[Math.floor(Math.random() * pool.length)]));
+    }
+
+    function evalJkhLines(grid, bet) {
+      let totalWin = 0;
+      const winCells = new Set();
+      const lineStake = bet / JKH_PAYLINES.length;
+
+      JKH_PAYLINES.forEach(ln => {
+        const seq = ln.map((r, c) => grid[r][c]);
+        // Skip Scatter & Jackpot from paylines (they pay/trigger anywhere)
+        if (seq[0] === 'SCATTER' || seq[0] === 'JACKPOT') return;
+        let target = seq.find(s => s !== 'WILD' && s !== 'SCATTER' && s !== 'JACKPOT') || 'OCTOPUS';
+        let count = 0;
+        for (let c = 0; c < 5; c++) {
+          if (seq[c] === target || seq[c] === 'WILD') count++;
+          else break;
+        }
+        const mult = JKH_SYMBOLS[target]?.pays?.[count] || 0;
+        if (count >= 3 && mult > 0) {
+          totalWin += Math.round(lineStake * mult);
+          for (let c = 0; c < count; c++) winCells.add(`${ln[c]}-${c}`);
+        }
+      });
+
+      let scatters = 0, jackpots = 0;
+      for (let r = 0; r < 3; r++) {
+        for (let c = 0; c < 5; c++) {
+          if (grid[r][c] === 'SCATTER') scatters++;
+          if (grid[r][c] === 'JACKPOT') jackpots++;
+        }
+      }
+      return { totalWin, winCells: Array.from(winCells), scatters, jackpots };
+    }
+
+    function renderJkhPaylineMini(line) {
+      let cells = '';
+      for (let r = 0; r < 3; r++) {
+        for (let c = 0; c < 5; c++) {
+          const hit = line[c] === r;
+          cells += `<div class="rounded-[2px] ${hit ? 'bg-[#facc15] shadow-[0_0_4px_#fde047]' : 'bg-white/10'}"></div>`;
+        }
+      }
+      return `<div class="grid grid-cols-5 grid-rows-3 gap-[2px] p-1.5 rounded-lg bg-[#0c1438] border border-blue-400/35 h-11">${cells}</div>`;
     }
 
     function spinJackpotHero() {
-      if (state.jkhSpinning) return;
-      const bet = JKH_BETS[state.jkhBetIndex] || 120000;
-      if ((state.user.coins || 0) < bet) {
+      if (state.jkhSpinning || state.jkhJackpotModal) return;
+      const isFree = (state.jkhFreeSpins || 0) > 0;
+      const bet = JKH_BETS[state.jkhBetIndex] || 100000;
+      if (!isFree && (state.user.coins || 0) < bet) {
         state.jkhAuto = false;
         showToast('Not enough coins! Top up in Recharge.', 'error');
         render();
         return;
       }
-      state.user.coins -= bet;
-      recordTransaction('game', -bet, 'Coins', 'Jackpot Hero Spin Bet');
-      // Contribute 2% of bet to progressive jackpots
-      state.jkhJackpots.grand += Math.round(bet * 0.01);
-      state.jkhJackpots.major += Math.round(bet * 0.005);
-      state.jkhJackpots.minor += Math.round(bet * 0.003);
-      state.jkhJackpots.mini += Math.round(bet * 0.002);
+      if (!isFree) {
+        state.user.coins -= bet;
+        recordTransaction('game', -bet, 'Coins', 'Jackpot Hero Spin Bet');
+        state.jkhJackpots.grand += Math.round(bet * 0.01);
+        state.jkhJackpots.major += Math.round(bet * 0.005);
+        state.jkhJackpots.minor += Math.round(bet * 0.003);
+        state.jkhJackpots.mini += Math.round(bet * 0.002);
+      } else {
+        state.jkhFreeSpins = Math.max(0, state.jkhFreeSpins - 1);
+      }
 
       state.jkhSpinning = true;
       state.jkhWin = 0;
@@ -14249,65 +14512,68 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
 
       const delay = state.jkhTurbo ? 260 : 620;
       setTimeout(() => {
-        const shouldHit = Math.random() < 0.30;
-        let grid = genJkhGrid();
-        let res = evalSlotLines(grid, JKH_PAYLINES, JKH_SYMBOLS, bet);
-        if (!shouldHit) {
-          for (let t = 0; t < 20 && res.totalWin > 0; t++) {
-            grid = genJkhGrid();
-            res = evalSlotLines(grid, JKH_PAYLINES, JKH_SYMBOLS, bet);
-          }
-        } else {
-          for (let t = 0; t < 25 && res.totalWin === 0; t++) {
-            grid = genJkhGrid();
-            res = evalSlotLines(grid, JKH_PAYLINES, JKH_SYMBOLS, bet);
-          }
-          if (res.totalWin === 0) {
-            const sym = Math.random() < 0.15 ? 'TRIDENT' : Math.random() < 0.35 ? 'CROWN' : 'A';
-            grid[1][0] = sym; grid[1][1] = sym; grid[1][2] = 'WILD';
-            if (Math.random() < 0.35) grid[1][3] = sym;
-            res = evalSlotLines(grid, JKH_PAYLINES, JKH_SYMBOLS, bet);
-          }
+        const grid = genJkhGrid(isFree);
+        const res = evalJkhLines(grid, bet);
+
+        // Free Spins Feature: 3 -> 10, 4 -> 15, 5 -> 20
+        if (res.scatters >= 3) {
+          const fsAdd = res.scatters >= 5 ? 20 : res.scatters === 4 ? 15 : 10;
+          state.jkhFreeSpins = (state.jkhFreeSpins || 0) + fsAdd;
+          playGameSfx('jackpot', 'scatter');
+          showToast(`🦪 ${res.scatters} Scatters! +${fsAdd} Free Spins!`);
+          if (window.confetti) confetti({ particleCount: 70, spread: 80 });
         }
 
-        // Rare progressive mini/minor jackpot bonus on winning spins
-        let jpBonus = 0;
-        if (res.totalWin > 0 && Math.random() < 0.03) {
-          jpBonus = state.jkhJackpots.mini;
-          state.jkhJackpots.mini = 800000;
-          playGameSfx('jackpot', 'jackpot');
-          showToast(`👑 MINI JACKPOT! +🪙 ${jpBonus.toLocaleString()}!`);
+        // Jackpot Feature: 3+ Jackpot symbols open 4-option Pick Modal
+        if (res.jackpots >= 3) {
+          const prizes = [
+            { key: 'mini',  label: 'Mini',  color: 'from-emerald-500 to-emerald-900', fallback: 800000,   reset: 800000 },
+            { key: 'minor', label: 'Minor', color: 'from-cyan-500 to-blue-900',       fallback: 3500000,  reset: 3500000 },
+            { key: 'major', label: 'Major', color: 'from-purple-500 to-indigo-900',   fallback: 15000000, reset: 15000000 },
+            { key: 'grand', label: 'Grand', color: 'from-amber-400 to-red-900',       fallback: 50000000, reset: 50000000 }
+          ].sort(() => Math.random() - 0.5);
+          state.jkhJackpotModal = { prizes, revealed: false, pickedIdx: -1, winAmount: 0 };
+          state.jkhAuto = false;
         }
 
         state.jkhGrid = grid;
-        state.jkhWin = res.totalWin + jpBonus;
+        state.jkhWin = res.totalWin;
         state.jkhWinCells = res.winCells;
         state.jkhSpinning = false;
         state.jkhWinTier = getWinTier(state.jkhWin, bet);
 
         if (state.jkhWin > 0) {
           state.user.coins += state.jkhWin;
-          recordTransaction('game', state.jkhWin, 'Coins', 'Jackpot Hero Win');
+          recordTransaction('game', state.jkhWin, 'Coins', `Jackpot Hero Win${state.jkhWinTier ? ' (' + state.jkhWinTier.label + ')' : ''}`);
           if (state.jkhSound) playSlotWinChime(!!state.jkhWinTier, 'jackpot', state.jkhWinTier?.mult || 1);
           if (state.jkhWinTier && window.confetti) confetti({ particleCount: 85, spread: 90, origin: { y: 0.45 } });
           setTimeout(() => { if (state.jkhWinTier) { state.jkhWinTier = null; render(); } }, 2200);
         }
-        state.jkhHistory.unshift({ time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), bet, win: state.jkhWin });
+        state.jkhHistory.unshift({ time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), bet: isFree ? 0 : bet, win: state.jkhWin });
         if (state.jkhHistory.length > 20) state.jkhHistory.pop();
         saveState();
         render();
-        if (state.jkhAuto && state.activeGame === 'jackpothero') setTimeout(() => { if (state.jkhAuto && !state.jkhSpinning) spinJackpotHero(); }, state.jkhTurbo ? 360 : 880);
+
+        if (!state.jkhJackpotModal) {
+          if ((state.jkhFreeSpins || 0) > 0 && state.activeGame === 'jackpothero') {
+            setTimeout(() => { if (state.activeGame === 'jackpothero' && !state.jkhSpinning && !state.jkhJackpotModal) spinJackpotHero(); }, 750);
+          } else if (state.jkhAuto && state.activeGame === 'jackpothero') {
+            setTimeout(() => { if (state.jkhAuto && !state.jkhSpinning && !state.jkhJackpotModal) spinJackpotHero(); }, state.jkhTurbo ? 360 : 880);
+          }
+        }
       }, delay);
     }
 
     function renderJackpotHeroGame() {
       if (!state.jkhGrid) state.jkhGrid = genJkhGrid();
-      const bet = JKH_BETS[state.jkhBetIndex] || 120000;
+      const bet = JKH_BETS[state.jkhBetIndex] || 100000;
+      const lineBet = bet / JKH_PAYLINES.length;
       const jp = state.jkhJackpots || { grand: 50000000, major: 15000000, minor: 3500000, mini: 800000 };
+      const payOrder = ['OCTOPUS','TURTLE','CORAL','STARFISH','A','K','Q','J'];
       return `
         <div class="h-[100dvh] flex flex-col justify-between bg-[#050b24] text-white overflow-hidden select-none">
           <div class="relative bg-[#071133] border-b border-[#d4af37]/40 shrink-0">
-            <img decoding="async" src="${ASSETS.coverJackpotHero}" alt="Jackpot Hero" class="w-full h-36 object-cover opacity-85"  loading="lazy" decoding="async" />
+            <img decoding="async" src="${ASSETS.coverJackpotHero}" alt="Jackpot Hero" class="w-full h-36 object-cover opacity-85" loading="lazy" />
             <div class="absolute inset-0 bg-gradient-to-t from-[#050b24] via-transparent to-black/50"></div>
             <div class="absolute bottom-1.5 left-3 right-3 grid grid-cols-4 gap-1.5 text-center">
               <div class="px-1.5 py-1 rounded-lg bg-gradient-to-b from-amber-500/80 to-red-900/90 border border-[#fde68a]">
@@ -14346,27 +14612,82 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
           </div>
 
           ${state.jkhShowRules ? `
-            <div class="flex-1 p-4 overflow-y-auto bg-gradient-to-b from-[#0f172a] to-[#050b24] space-y-3">
-              <div class="flex items-center justify-between">
-                <button data-action="jkh-toggle-rules" class="text-lg font-black">←</button>
-                <h2 class="text-base font-bold text-[#fde68a]">Jackpot Hero Paytable & 15 Lines</h2>
-                <span class="text-[10px] font-bold text-amber-300">Max Win 100x</span>
+            <div class="flex-1 p-3.5 overflow-y-auto bg-gradient-to-b from-[#17257a] to-[#0a1242] space-y-4">
+              <div class="flex items-center justify-between bg-gradient-to-r from-indigo-900 via-blue-700 to-indigo-900 border-2 border-cyan-300/70 rounded-full px-3 py-1.5">
+                <button data-action="jkh-toggle-rules" class="text-sm font-black px-2 text-white">←</button>
+                <h2 class="text-sm font-black tracking-wider text-white">RULE</h2>
+                <button data-action="jkh-toggle-rules" class="text-xs font-black px-2 text-cyan-200">✕</button>
               </div>
-              <div class="rounded-xl bg-black/45 border border-[#fde68a]/35 px-3 py-2 text-center text-xs">
-                <span class="text-[#fde68a] font-bold">Bet: 🪙 ${formatCoins(bet)}</span>
-                <span class="text-slate-400 mx-2">•</span>
-                <span class="text-white font-semibold">Line Bet: 🪙 ${formatCoins(Math.round(bet / JKH_PAYLINES.length))}</span>
-              </div>
-              ${renderWinTiersCard(bet, 100, 'ocean')}
-              <div class="rounded-2xl bg-[#0b1538] p-3 grid grid-cols-2 gap-2.5 border border-amber-400/25">
-                ${Object.values(JKH_SYMBOLS).map(s => `
-                  <div class="flex items-center gap-2.5">
-                    <div class="w-11 h-11 rounded-xl bg-gradient-to-b ${s.bg} border border-[#fde68a]/40 flex items-center justify-center text-xl font-black shrink-0">${s.icon}</div>
-                    <div class="text-[11px] leading-tight">
-                      ${s.id === 'WILD' ? '<p class="font-extrabold text-[#fde68a]">HERO WILD</p><p class="text-[9px] text-cyan-200">Substitutes all</p>' : `<p>5 → <strong>🪙 ${formatCoins(Math.round((bet / JKH_PAYLINES.length) * (s.pays[5] / 8)))}</strong></p><p>4 → <strong>🪙 ${formatCoins(Math.round((bet / JKH_PAYLINES.length) * (s.pays[4] / 8)))}</strong></p><p>3 → <strong>🪙 ${formatCoins(Math.round((bet / JKH_PAYLINES.length) * (s.pays[3] / 8)))}</strong></p>`}
-                    </div>
+
+              <div class="rounded-2xl bg-[#101c5e]/90 border border-cyan-400/40 p-3.5 space-y-3.5">
+                <!-- Wild Symbol Centered -->
+                <div class="flex items-center justify-center gap-3 pb-2 border-b border-white/10">
+                  ${getJkhSymbolSvg('WILD', 'w-14 h-14')}
+                  <div class="text-xs"><p class="font-bold text-amber-300 text-sm">Wild Symbol</p><p class="text-slate-200 text-[10px]">Substitutes all except Scatter</p></div>
+                </div>
+
+                <!-- Jackpot & Scatter Symbols -->
+                <div class="grid grid-cols-2 gap-3 pb-2 border-b border-white/10">
+                  <div class="flex items-center gap-2">
+                    ${getJkhSymbolSvg('JACKPOT', 'w-12 h-12')}
+                    <div class="text-[11px] leading-tight"><p class="font-bold text-amber-300">Jackpot</p><p class="text-amber-300 font-bold">Symbol</p></div>
                   </div>
-                `).join('')}
+                  <div class="flex items-center gap-2">
+                    ${getJkhSymbolSvg('SCATTER', 'w-12 h-12')}
+                    <div class="text-[11px] leading-tight"><p class="font-bold text-amber-300">Scatter</p><p class="text-amber-300 font-bold">Symbol</p></div>
+                  </div>
+                </div>
+
+                <!-- Exact Symbol Multiplier Grid -->
+                <div class="grid grid-cols-2 gap-x-2.5 gap-y-3">
+                  ${payOrder.map(k => {
+                    const s = JKH_SYMBOLS[k];
+                    return `
+                      <div class="flex items-center gap-2">
+                        ${getJkhSymbolSvg(k, 'w-11 h-11 shrink-0')}
+                        <div class="text-[10.5px] font-bold leading-snug tabular-nums">
+                          <div class="flex gap-1.5"><span class="text-white/80">x5</span><span class="text-amber-300">${s.pays[5]}</span></div>
+                          <div class="flex gap-1.5"><span class="text-white/80">x4</span><span class="text-amber-300">${s.pays[4]}</span></div>
+                          <div class="flex gap-1.5"><span class="text-white/80">x3</span><span class="text-amber-300">${s.pays[3]}</span></div>
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+                <p class="text-[10px] text-center text-cyan-100/80 pt-1">Multipliers apply to Line Bet (🪙 ${formatCoins(Math.round(lineBet))} at current bet 🪙 ${formatCoins(bet)}).</p>
+              </div>
+
+              <!-- Wild Rule + Free Spins Feature -->
+              <div class="rounded-2xl bg-[#101c5e]/90 border border-cyan-400/40 p-3.5 space-y-3 text-xs text-slate-100 leading-relaxed">
+                <p>Wild symbol substitutes for all symbols except Scatter symbol.</p>
+                <h3 class="text-center text-sm font-bold text-white pt-1">Free Spins Feature</h3>
+                <div class="flex items-center justify-center gap-2">
+                  ${getJkhSymbolSvg('SCATTER', 'w-14 h-14')}${getJkhSymbolSvg('SCATTER', 'w-14 h-14')}${getJkhSymbolSvg('SCATTER', 'w-14 h-14')}
+                </div>
+                <p>3, 4, or 5 Scatter symbols appearing anywhere will trigger the Free Spins Feature with 10, 15, or 20 free spins respectively.</p>
+                <p>During Free Spins, the probability of landing high-paying symbols is increased.</p>
+
+                <h3 class="text-center text-sm font-bold text-white pt-2">Jackpot Feature</h3>
+                <div class="flex items-center justify-center gap-2">
+                  ${getJkhSymbolSvg('JACKPOT', 'w-14 h-14')}${getJkhSymbolSvg('JACKPOT', 'w-14 h-14')}${getJkhSymbolSvg('JACKPOT', 'w-14 h-14')}
+                </div>
+                <p>3 or more Jackpot symbols appearing anywhere will trigger the Jackpot Feature, which comes with 4 options.</p>
+                <p>Select one of the options to reveal your Jackpot Rewards.</p>
+                <p>There are 4 types of Jackpot Rewards: Mini, Minor, Major, and Grand.</p>
+              </div>
+
+              <!-- Exact 10 Pay Lines -->
+              <div class="rounded-2xl bg-[#101c5e]/90 border border-cyan-400/40 p-3.5 space-y-3">
+                <h3 class="text-center text-sm font-bold text-white">Pay Lines (10)</h3>
+                <div class="grid grid-cols-3 gap-2">
+                  ${JKH_PAYLINES.map((ln, idx) => `
+                    <div class="space-y-0.5">
+                      ${renderJkhPaylineMini(ln)}
+                      <p class="text-[9px] text-center text-cyan-200 font-bold">Line ${idx + 1}</p>
+                    </div>
+                  `).join('')}
+                </div>
+                <p class="text-xs text-slate-100 leading-relaxed pt-1">Winning combinations must start from the leftmost reel, and subsequent symbols must appear on consecutive reels, except for Scatter and Jackpot symbols.</p>
               </div>
             </div>
           ` : state.jkhShowHistory ? `
@@ -14377,25 +14698,25 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
               </div>
               ${state.jkhHistory.length === 0 ? '<p class="text-xs text-slate-300">No spins yet.</p>' : state.jkhHistory.map(h => `
                 <div class="p-2.5 rounded-xl bg-black/35 flex items-center justify-between text-xs">
-                  <span>Bet 🪙 ${formatCoins(h.bet)} • ${h.time}</span>
+                  <span>${h.bet === 0 ? 'Free Spin' : 'Bet 🪙 ' + formatCoins(h.bet)} • ${h.time}</span>
                   <span class="${h.win > 0 ? 'text-[#fde68a] font-bold' : 'text-slate-300'}">${h.win > 0 ? '+🪙 ' + h.win.toLocaleString() : '0'}</span>
                 </div>
               `).join('')}
             </div>
           ` : `
-            <div class="game-3d-stage flex-1 flex flex-col justify-center bg-[radial-gradient(circle_at_50%_35%,_rgba(56,189,248,0.2),_transparent_65%),linear-gradient(180deg,_#0a1d54_0%,_#050b24_100%)] px-3 py-2 relative">
-              <div class="slot-board-3d rounded-3xl p-2 bg-gradient-to-b from-[#d4af37] via-[#926c15] to-[#4a3204] border-2 border-[#fef08a]">
-                <div class="rounded-2xl bg-[#050d26]/95 p-2 grid grid-cols-5 gap-1.5">
+            <div class="game-3d-stage flex-1 flex flex-col justify-center bg-[radial-gradient(circle_at_50%_35%,_rgba(56,189,248,0.25),_transparent_65%),linear-gradient(180deg,_#0a2868_0%,_#050b24_100%)] px-3 py-2 relative">
+              ${(state.jkhFreeSpins || 0) > 0 ? `<div class="mb-2 text-center"><span class="px-3.5 py-1 rounded-full bg-gradient-to-r from-pink-600 to-fuchsia-600 border border-[#fde68a] text-[11px] font-black text-white shadow-lg">FREE SPINS: ${state.jkhFreeSpins}</span></div>` : ''}
+              <div class="slot-board-3d rounded-3xl p-2 bg-gradient-to-b from-cyan-400 via-blue-700 to-indigo-950 border-2 border-[#7dd3fc] shadow-[0_12px_28px_rgba(0,0,0,0.75)]">
+                <div class="rounded-2xl bg-[#07153d]/95 p-2 grid grid-cols-5 gap-1.5">
                   ${[0,1,2,3,4].map(c => `
                     <div class="space-y-1.5 ${state.jkhSpinning ? 'slot-reel-spin' : ''}" style="${state.jkhSpinning ? `animation-delay:${c * 0.05}s` : ''}">
                       ${[0,1,2].map(r => {
                         const symId = state.jkhGrid[r][c];
-                        const sym = JKH_SYMBOLS[symId] || JKH_SYMBOLS['10'];
+                        const sym = JKH_SYMBOLS[symId] || JKH_SYMBOLS.J;
                         const isWin = state.jkhWinCells.includes(`${r}-${c}`);
                         return `
-                          <div class="h-16 rounded-xl slot-tile-3d bg-gradient-to-b ${sym.bg} border ${isWin ? 'border-[#fde68a] ring-2 ring-[#fde68a] slot-tile-win-3d' : 'border-white/15'} flex flex-col items-center justify-center shadow-inner">
-                            <span class="text-2xl font-black leading-none drop-shadow">${sym.icon}</span>
-                            <span class="text-[8px] font-bold text-white/80 mt-0.5">${sym.label}</span>
+                          <div class="h-16 rounded-xl slot-tile-3d bg-gradient-to-b ${sym.bg} border ${isWin ? 'border-[#fde68a] ring-2 ring-[#fde68a] slot-tile-win-3d' : 'border-cyan-300/20'} flex flex-col items-center justify-center shadow-inner">
+                            ${getJkhSymbolSvg(symId, 'w-12 h-12')}
                           </div>
                         `;
                       }).join('')}
@@ -14404,25 +14725,51 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
                 </div>
               </div>
               <div class="mt-3 text-center">
-                <span class="inline-block px-5 py-1 rounded-full bg-black/50 border border-[#d4af37]/50 text-xs font-extrabold text-[#fde68a]">
-                  ${state.jkhWin > 0 ? `WIN +🪙 ${state.jkhWin.toLocaleString()}!` : '15 Paylines • 4 Progressive Jackpots'}
+                <span class="inline-block px-5 py-1 rounded-full bg-black/50 border border-cyan-300/50 text-xs font-extrabold text-[#fde68a]">
+                  ${state.jkhWin > 0 ? `WIN +🪙 ${state.jkhWin.toLocaleString()}!` : '10 Paylines • 4 Jackpots • Free Spins'}
                 </span>
               </div>
             </div>
 
-            <div class="px-3 py-3 bg-[#091236] border-t border-[#d4af37]/40 flex items-center justify-between gap-2 shrink-0">
+            <div class="px-3 py-3 bg-[#091236] border-t border-cyan-300/40 flex items-center justify-between gap-2 shrink-0">
               <button data-action="jkh-toggle-turbo" class="px-3 py-2 rounded-xl text-[11px] font-extrabold ${state.jkhTurbo ? 'bg-amber-400 text-black' : 'bg-white/10 text-slate-200'}">⚡ Turbo</button>
-              <div class="flex items-center gap-1.5 bg-black/45 border border-[#d4af37]/40 rounded-full px-2 py-1">
+              <div class="flex items-center gap-1.5 bg-black/45 border border-cyan-300/40 rounded-full px-2 py-1">
                 <button data-action="jkh-bet-dec" class="w-7 h-7 rounded-full bg-white/10 font-black text-sm">-</button>
                 <span class="text-xs font-extrabold text-[#fde68a] min-w-[54px] text-center">🪙 ${formatCoins(bet)}</span>
                 <button data-action="jkh-bet-inc" class="w-7 h-7 rounded-full bg-white/10 font-black text-sm">+</button>
               </div>
               <div class="flex flex-col items-center">
-                <button data-action="jkh-spin" class="btn-3d w-16 h-16 rounded-full bg-gradient-to-b from-[#fde68a] via-[#d4af37] to-[#8a6116] border-4 border-[#fff3c4] text-sm font-black text-[#1a1102] shadow-[0_0_20px_rgba(212,175,55,0.65)] active:scale-95 transition">SPIN</button>
-                <button data-action="jkh-toggle-auto" class="text-[8px] font-bold mt-0.5 ${state.jkhAuto ? 'text-red-300 underline' : 'text-amber-200'}">${state.jkhAuto ? 'STOP AUTO' : 'HOLD ON AUTO'}</button>
+                <button data-action="jkh-spin" class="btn-3d px-6 h-12 rounded-full bg-gradient-to-b from-lime-300 via-lime-500 to-green-700 border-2 border-[#fef08a] text-sm font-black text-[#0f2906] shadow-[0_0_20px_rgba(132,204,22,0.65)] active:scale-95 transition">SPIN</button>
+                <button data-action="jkh-toggle-auto" class="text-[8px] font-bold mt-0.5 ${state.jkhAuto ? 'text-red-300 underline' : 'text-amber-200'}">${state.jkhAuto ? 'STOP AUTO' : 'AUTO SPIN'}</button>
               </div>
             </div>
           `}
+
+          ${state.jkhJackpotModal ? `
+            <div class="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-5">
+              <div class="w-full max-w-sm rounded-3xl bg-gradient-to-b from-[#1e3a8a] to-[#0a1242] border-2 border-[#facc15] p-5 text-center space-y-4 shadow-2xl">
+                <h2 class="text-lg font-black text-[#fde047]">👑 JACKPOT FEATURE</h2>
+                <p class="text-xs text-cyan-100">${state.jkhJackpotModal.revealed ? 'Congratulations! You revealed your Jackpot Reward!' : '3+ Jackpot symbols! Select 1 of the 4 bubbles to reveal Mini, Minor, Major, or Grand!'}</p>
+                <div class="grid grid-cols-2 gap-3">
+                  ${state.jkhJackpotModal.prizes.map((p, idx) => {
+                    const isPicked = state.jkhJackpotModal.pickedIdx === idx;
+                    const show = state.jkhJackpotModal.revealed;
+                    return `
+                      <button data-action="jkh-pick-jp" data-idx="${idx}" class="h-24 rounded-2xl border-2 ${isPicked ? 'border-[#fde047] ring-2 ring-amber-300 scale-105' : 'border-cyan-300/60'} bg-gradient-to-b ${show ? p.color : 'from-fuchsia-600/80 via-cyan-600/70 to-indigo-900'} flex flex-col items-center justify-center gap-1 shadow-lg">
+                        ${show
+                          ? `<span class="text-xs font-black text-[#fef08a] uppercase">${p.label}</span><span class="text-sm font-extrabold text-white">🪙 ${formatCoins(state.jkhJackpots[p.key] || p.fallback)}</span>`
+                          : `<span class="text-2xl">🫧</span><span class="text-[11px] font-black text-white">Option ${idx + 1}</span>`
+                        }
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+                ${state.jkhJackpotModal.revealed ? `
+                  <button data-action="jkh-close-jp" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-500 text-black text-sm font-black">Collect +🪙 ${state.jkhJackpotModal.winAmount.toLocaleString()}</button>
+                ` : ''}
+              </div>
+            </div>
+          ` : ''}
 
           ${state.jkhWinTier ? `
             <div class="fixed inset-0 z-50 pointer-events-none flex items-center justify-center p-6">
