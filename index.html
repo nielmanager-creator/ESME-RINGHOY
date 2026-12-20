@@ -2738,13 +2738,50 @@
       return m ? m[1] : null;
     }
 
-    function sendAppNotification(title, body) {
+    window._luxNotifSeenIds = window._luxNotifSeenIds || new Set();
+    function sendAppNotification(title, body, opts = {}) {
       if (!state.notificationsEnabled) return;
+      const dedupeKey = opts && opts.id ? String(opts.id) : '';
+      if (dedupeKey) {
+        if (window._luxNotifSeenIds.has(dedupeKey)) return;
+        window._luxNotifSeenIds.add(dedupeKey);
+        if (window._luxNotifSeenIds.size > 300) {
+          const first = window._luxNotifSeenIds.values().next().value;
+          window._luxNotifSeenIds.delete(first);
+        }
+      }
+      const tag = (opts && opts.tag) || ('lux-rt-' + Date.now());
+      const payload = {
+        body: String(body || ''),
+        icon: './icon-192.png',
+        badge: './icon-192.png',
+        tag,
+        renotify: true,
+        vibrate: [160, 70, 160],
+        data: { url: './', page: (opts && opts.page) || '' }
+      };
       try {
         if ('Notification' in window && Notification.permission === 'granted') {
-          new Notification(title, { body });
+          if ('serviceWorker' in navigator && navigator.serviceWorker.ready) {
+            navigator.serviceWorker.ready.then(reg => {
+              if (reg && typeof reg.showNotification === 'function') {
+                reg.showNotification(title, payload).catch(() => {
+                  try { new Notification(title, { body: payload.body, icon: payload.icon, tag }); } catch (e) {}
+                });
+              } else {
+                try { new Notification(title, { body: payload.body, icon: payload.icon, tag }); } catch (e) {}
+              }
+            }).catch(() => {
+              try { new Notification(title, { body: payload.body, icon: payload.icon, tag }); } catch (e) {}
+            });
+          } else {
+            new Notification(title, { body: payload.body, icon: payload.icon, tag });
+          }
         }
       } catch (e) {}
+      if (!document.hidden && !opts.silentToast && typeof showToast === 'function') {
+        showToast(`🔔 ${title}: ${String(body || '').slice(0, 68)}`);
+      }
     }
 
     function buildDeepLink(roomId = null) {
@@ -9605,10 +9642,71 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="w-
                   </div>
 
                   <button data-action="cp-form-submit" class="w-full py-3 rounded-full gold-btn text-xs font-extrabold shadow-lg">
-                    ${selPartner ? `💞 Form Couple with ${selPartner.name} (🪙 ${formatCoins(selRing.price)})` : `Select a Partner Above`}
+                    ${selPartner ? `💌 Send Couple Application to ${selPartner.name} (🪙 ${formatCoins(selRing.price)})` : `Select a Partner Above`}
                   </button>
                 </section>
               `}
+
+              ${(() => {
+                const apps = Array.isArray(state.coupleApplications) ? state.coupleApplications : [];
+                const isCeo = (typeof isCeoAccount === 'function') && isCeoAccount();
+                const incoming = apps.filter(ap => ap && ap.status === 'pending' && (ap.toId === myId || (isCeo && ap.fromId !== myId))).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                const sent = apps.filter(ap => ap && ap.fromId === myId).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 10);
+                if (incoming.length === 0 && sent.length === 0) return '';
+                return `
+                  <section class="luxury-card rounded-2xl p-4 space-y-3 border border-pink-400/40 bg-gradient-to-b from-[#2b0d20]/85 to-[#12131c]/90">
+                    <div class="flex items-center justify-between">
+                      <h3 class="font-royal text-xs font-bold text-pink-200">💌 Couple Applications &amp; Approval</h3>
+                      <span class="px-2 py-0.5 rounded-full bg-pink-500/20 border border-pink-400/40 text-[9px] font-bold text-pink-200">${incoming.length} Pending</span>
+                    </div>
+                    ${incoming.length > 0 ? `
+                      <div class="space-y-2">
+                        <p class="text-[10px] uppercase tracking-wider text-[#fde68a] font-bold">${isCeo ? 'Awaiting Approval (Partner / CEO)' : 'Incoming Requests'}</p>
+                        ${incoming.map(ap => `
+                          <div class="p-3 rounded-xl bg-black/50 border border-pink-400/30 space-y-2">
+                            <div class="flex items-center justify-between gap-2">
+                              <div class="flex items-center gap-2 min-w-0">
+                                <img decoding="async" src="${ap.fromAvatar || state.user.avatar}" class="w-9 h-9 rounded-full object-cover border border-pink-300/70 shrink-0" loading="lazy" />
+                                <div class="min-w-0">
+                                  <p class="text-xs font-extrabold text-white truncate">${ap.fromName || ap.fromId} → ${ap.toName || ap.toId}</p>
+                                  <p class="text-[10px] text-pink-200">${ap.ringIcon || '💍'} ${ap.ringName || 'Couple Ring'} • 🪙 ${formatCoins(ap.ringPrice || 0)}</p>
+                                </div>
+                              </div>
+                              <span class="px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/40 text-[8px] font-black text-amber-200 shrink-0">PENDING</span>
+                            </div>
+                            ${ap.note ? `<p class="text-[11px] italic text-pink-100/85 bg-white/5 rounded-lg px-2.5 py-1.5">"${ap.note}"</p>` : ''}
+                            <div class="grid grid-cols-2 gap-2">
+                              <button data-action="cp-app-approve" data-id="${ap.id}" class="py-2 rounded-full bg-emerald-600 hover:bg-emerald-500 text-[11px] font-extrabold text-white">✅ Approve</button>
+                              <button data-action="cp-app-reject" data-id="${ap.id}" class="py-2 rounded-full bg-rose-700/80 hover:bg-rose-600 text-[11px] font-extrabold text-white">✖ Reject &amp; Refund</button>
+                            </div>
+                          </div>
+                        `).join('')}
+                      </div>
+                    ` : ''}
+                    ${sent.length > 0 ? `
+                      <div class="space-y-1.5 pt-1">
+                        <p class="text-[10px] uppercase tracking-wider text-slate-300 font-bold">Your Sent Applications</p>
+                        ${sent.map(ap => {
+                          const st = ap.status || 'pending';
+                          const badgeCls = st === 'approved' ? 'bg-emerald-500/20 text-emerald-200 border-emerald-400/40' : st === 'rejected' || st === 'cancelled' ? 'bg-rose-500/20 text-rose-200 border-rose-400/40' : 'bg-amber-500/20 text-amber-200 border-amber-400/40';
+                          return `
+                            <div class="p-2.5 rounded-xl bg-black/40 border border-white/10 flex items-center justify-between gap-2">
+                              <div class="min-w-0">
+                                <p class="text-xs font-bold text-white truncate">${ap.ringIcon || '💍'} To ${ap.toName || ap.toId}</p>
+                                <p class="text-[10px] text-slate-400">${ap.ringName || 'Couple Ring'} • 🪙 ${formatCoins(ap.ringPrice || 0)}</p>
+                              </div>
+                              <div class="flex items-center gap-1.5 shrink-0">
+                                <span class="px-2 py-0.5 rounded-full border text-[9px] font-extrabold uppercase ${badgeCls}">${st}</span>
+                                ${st === 'pending' ? `<button data-action="cp-app-cancel" data-id="${ap.id}" class="px-2 py-0.5 rounded-full bg-white/10 text-[9px] font-bold text-slate-200">Cancel</button>` : ''}
+                              </div>
+                            </div>
+                          `;
+                        }).join('')}
+                      </div>
+                    ` : ''}
+                  </section>
+                `;
+              })()}
 
               <section class="luxury-card rounded-2xl p-4 space-y-2.5 border border-[#d4af37]/30">
                 <div class="flex items-center justify-between">
@@ -13415,39 +13513,138 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
               rose:    { name: 'Rose Gold Vow',  icon: '💖', price: 500000,  intimacy: 60000 },
               diamond: { name: 'Diamond Crown',  icon: '💎', price: 1500000, intimacy: 200000 }
             };
-            const ring = rings[state.cpSelectedRing || 'rose'] || rings.rose;
+            const ringKey = state.cpSelectedRing || 'rose';
+            const ring = rings[ringKey] || rings.rose;
             const pid = state.cpSelectedPartnerId;
             const pAcc = (state.accounts || []).find(a => a && a.id === pid);
             if (!pAcc) { showToast('Please select a partner first.', 'error'); return; }
+            if (pAcc.id === state.user.id) { showToast('You cannot apply to yourself.', 'error'); return; }
             if ((state.user.coins || 0) < ring.price) { showToast('Not enough coins! Top up in Recharge.', 'error'); return; }
+            state.coupleApplications = Array.isArray(state.coupleApplications) ? state.coupleApplications : [];
+            const dup = state.coupleApplications.find(ap => ap && ap.status === 'pending' && ap.fromId === state.user.id && ap.toId === pAcc.id);
+            if (dup) { showToast(`You already have a pending application to ${pAcc.name}.`, 'error'); return; }
             const noteEl = document.getElementById('cp-love-note');
             const note = ((noteEl ? noteEl.value : state.cpDraftNote) || '').trim().slice(0, 80);
             state.user.coins -= ring.price;
-            state.user.intimacyScore = (state.user.intimacyScore || 0) + ring.intimacy;
-            state.user.cpPartner = {
-              id: pAcc.id,
-              name: pAcc.name,
-              avatar: pAcc.avatar || state.user.avatar,
+            const appId = 'cp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+            const application = {
+              id: appId,
+              fromId: state.user.id,
+              fromName: state.user.name,
+              fromAvatar: state.user.avatar || '',
+              toId: pAcc.id,
+              toName: pAcc.name,
+              toAvatar: pAcc.avatar || '',
+              ringKey,
               ringName: ring.name,
               ringIcon: ring.icon,
+              ringPrice: ring.price,
+              intimacy: ring.intimacy,
               note,
-              since: Date.now()
+              status: 'pending',
+              createdAt: Date.now()
             };
-            const selfAcc = (state.accounts || []).find(a => a && a.id === state.user.id);
-            if (selfAcc) {
-              selfAcc.cpPartner = state.user.cpPartner;
-              selfAcc.intimacyScore = state.user.intimacyScore;
-            }
-            recordTransaction('couple', -ring.price, 'Coins', `Formed Couple with ${pAcc.name} (${ring.name})`);
+            state.coupleApplications.unshift(application);
+            recordTransaction('couple', -ring.price, 'Coins', `Couple application sent to ${pAcc.name} (${ring.name}) — awaiting approval`);
             state.cpDraftNote = '';
-            state.cpConfirmBreak = false;
-            saveState();
+            saveState(true);
             if (typeof pushFirebaseNode === 'function') {
-              pushFirebaseNode(`lux_accounts/${state.user.id}/cpPartner`, state.user.cpPartner);
-              pushFirebaseNode(`lux_accounts/${state.user.id}/intimacyScore`, state.user.intimacyScore); saveState(true); if (typeof syncCurrentUserToFirebase === 'function') syncCurrentUserToFirebase(true);
+              pushFirebaseNode(`lux_couple_apps/${appId}`, application);
+              if (typeof syncCurrentUserToFirebase === 'function') syncCurrentUserToFirebase(true);
             }
-            luxConfetti({ particleCount: 75, spread: 80 });
-            showToast(`${ring.icon} Formed Couple with ${pAcc.name}! +${ring.intimacy.toLocaleString()} XP`);
+            if (typeof sendAppNotification === 'function') {
+              sendAppNotification('Couple Application Sent', `Waiting for ${pAcc.name} to approve your ${ring.name} request.`, { id: appId + '_sent', tag: 'couple-app', page: 'cp', silentToast: true });
+            }
+            showToast(`💌 Couple application sent to ${pAcc.name}! Waiting for approval.`);
+            render();
+          }
+          else if (action === 'cp-app-approve') {
+            const appId = el.dataset.id;
+            state.coupleApplications = Array.isArray(state.coupleApplications) ? state.coupleApplications : [];
+            const ap = state.coupleApplications.find(x => x && x.id === appId);
+            if (!ap || ap.status !== 'pending') { showToast('Application is no longer pending.', 'error'); return; }
+            const isCeo = (typeof isCeoAccount === 'function') && isCeoAccount();
+            if (ap.toId !== state.user.id && !isCeo) { showToast('Only the partner or CEO can approve this.', 'error'); return; }
+            const since = Date.now();
+            ap.status = 'approved';
+            ap.decidedAt = since;
+            ap.decidedBy = state.user.id;
+            const bonusXp = Number(ap.intimacy || 10000);
+            const fromPartnerObj = { id: ap.toId, name: ap.toName, avatar: ap.toAvatar || state.user.avatar, ringName: ap.ringName, ringIcon: ap.ringIcon, note: ap.note || '', since };
+            const toPartnerObj   = { id: ap.fromId, name: ap.fromName, avatar: ap.fromAvatar || state.user.avatar, ringName: ap.ringName, ringIcon: ap.ringIcon, note: ap.note || '', since };
+            // Update local accounts list
+            const fromAcc = (state.accounts || []).find(a => a && a.id === ap.fromId);
+            const toAcc   = (state.accounts || []).find(a => a && a.id === ap.toId);
+            if (fromAcc) { fromAcc.cpPartner = fromPartnerObj; fromAcc.intimacyScore = (fromAcc.intimacyScore || 0) + bonusXp; }
+            if (toAcc)   { toAcc.cpPartner = toPartnerObj; toAcc.intimacyScore = (toAcc.intimacyScore || 0) + bonusXp; }
+            // Update current user if part of the couple
+            if (state.user.id === ap.toId) {
+              state.user.cpPartner = toPartnerObj;
+              state.user.intimacyScore = (state.user.intimacyScore || 0) + bonusXp;
+            } else if (state.user.id === ap.fromId) {
+              state.user.cpPartner = fromPartnerObj;
+              state.user.intimacyScore = (state.user.intimacyScore || 0) + bonusXp;
+            }
+            state.cpConfirmBreak = false;
+            saveState(true);
+            if (typeof pushFirebaseNode === 'function') {
+              pushFirebaseNode(`lux_couple_apps/${appId}`, ap);
+              pushFirebaseNode(`lux_accounts/${ap.fromId}/cpPartner`, fromPartnerObj);
+              pushFirebaseNode(`lux_accounts/${ap.toId}/cpPartner`, toPartnerObj);
+              if (fromAcc) pushFirebaseNode(`lux_accounts/${ap.fromId}/intimacyScore`, fromAcc.intimacyScore);
+              if (toAcc)   pushFirebaseNode(`lux_accounts/${ap.toId}/intimacyScore`, toAcc.intimacyScore);
+              if (typeof syncCurrentUserToFirebase === 'function') syncCurrentUserToFirebase(true);
+            }
+            if (typeof luxConfetti === 'function') luxConfetti({ particleCount: 85, spread: 85 });
+            if (typeof sendAppNotification === 'function') {
+              sendAppNotification('Couple Approved! 💞', `${ap.fromName} & ${ap.toName} are now officially coupled (${ap.ringName})!`, { id: appId + '_approved', tag: 'couple-approved', page: 'cp', silentToast: true });
+            }
+            showToast(`💞 Approved! ${ap.fromName} & ${ap.toName} are now coupled (+${bonusXp.toLocaleString()} XP)!`);
+            render();
+          }
+          else if (action === 'cp-app-reject') {
+            const appId = el.dataset.id;
+            state.coupleApplications = Array.isArray(state.coupleApplications) ? state.coupleApplications : [];
+            const ap = state.coupleApplications.find(x => x && x.id === appId);
+            if (!ap || ap.status !== 'pending') { showToast('Application is no longer pending.', 'error'); return; }
+            const isCeo = (typeof isCeoAccount === 'function') && isCeoAccount();
+            if (ap.toId !== state.user.id && !isCeo) { showToast('Only the partner or CEO can reject this.', 'error'); return; }
+            ap.status = 'rejected';
+            ap.decidedAt = Date.now();
+            ap.decidedBy = state.user.id;
+            const refund = Number(ap.ringPrice || 0);
+            const fromAcc = (state.accounts || []).find(a => a && a.id === ap.fromId);
+            if (fromAcc && refund > 0) {
+              fromAcc.coins = (fromAcc.coins || 0) + refund;
+              if (typeof pushFirebaseNode === 'function') pushFirebaseNode(`lux_accounts/${ap.fromId}/coins`, fromAcc.coins);
+            }
+            if (state.user.id === ap.fromId && refund > 0) state.user.coins = (state.user.coins || 0) + refund;
+            saveState(true);
+            if (typeof pushFirebaseNode === 'function') {
+              pushFirebaseNode(`lux_couple_apps/${appId}`, ap);
+              if (typeof syncCurrentUserToFirebase === 'function') syncCurrentUserToFirebase(true);
+            }
+            showToast(`Rejected application from ${ap.fromName}. Ring coins refunded.`);
+            render();
+          }
+          else if (action === 'cp-app-cancel') {
+            const appId = el.dataset.id;
+            state.coupleApplications = Array.isArray(state.coupleApplications) ? state.coupleApplications : [];
+            const ap = state.coupleApplications.find(x => x && x.id === appId);
+            if (!ap || ap.status !== 'pending' || ap.fromId !== state.user.id) return;
+            ap.status = 'cancelled';
+            ap.decidedAt = Date.now();
+            const refund = Number(ap.ringPrice || 0);
+            if (refund > 0) {
+              state.user.coins = (state.user.coins || 0) + refund;
+              recordTransaction('couple_refund', refund, 'Coins', `Refunded cancelled couple application to ${ap.toName}`);
+            }
+            saveState(true);
+            if (typeof pushFirebaseNode === 'function') {
+              pushFirebaseNode(`lux_couple_apps/${appId}`, ap);
+              if (typeof syncCurrentUserToFirebase === 'function') syncCurrentUserToFirebase(true);
+            }
+            showToast(`Application cancelled. +${formatCoins(refund)} Coins refunded.`);
             render();
           }
           else if (action === 'cp-send-heart') {
@@ -17873,7 +18070,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
 
   
     // ==================== AUTO UPDATE DETECTOR & UPDATE BUTTON (ALL USERS) ====================
-    const LUX_APP_VERSION = 'v58';
+    const LUX_APP_VERSION = 'v59';
     window._luxWaitingSw = null;
     window._luxUpdateRemoteVer = null;
 
@@ -19314,6 +19511,121 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
           } catch (e) {}
         }
       }, 15000);
+    })();
+  </script>
+
+
+  <script id="lux-realtime-notif-engine">
+    (function initLuxRealtimeNotifs() {
+      let _lastCouplePoll = 0;
+
+      window.luxEnableRealtimeNotifications = function() {
+        if (!('Notification' in window)) {
+          if (typeof showToast === 'function') showToast('Notifications not supported on this browser.', 'error');
+          return;
+        }
+        Notification.requestPermission().then(perm => {
+          if (typeof state !== 'undefined') {
+            state.notificationsEnabled = (perm === 'granted');
+            if (typeof saveState === 'function') saveState(true);
+          }
+          if (perm === 'granted' && typeof sendAppNotification === 'function') {
+            sendAppNotification('LUX VOICE CHAT ROOM', 'Realtime notifications are ON!', { id: 'rt_enabled_' + Date.now(), tag: 'lux-welcome' });
+          } else if (typeof showToast === 'function') {
+            showToast('Please allow notifications in browser settings.', 'error');
+          }
+        }).catch(() => {});
+      };
+
+      async function pollCoupleApplicationsRealtime() {
+        try {
+          if (typeof state === 'undefined' || !state.isLoggedIn || !state.user?.id) return;
+          if (!state.firebaseConfig?.enabled || typeof getCleanDbUrl !== 'function') return;
+          const dbUrl = getCleanDbUrl();
+          if (!dbUrl) return;
+          const now = Date.now();
+          if (now - _lastCouplePoll < 10000) return;
+          _lastCouplePoll = now;
+
+          const res = await fetch(`${dbUrl}/lux_couple_apps.json`, { cache: 'no-store' });
+          if (!res.ok) return;
+          const data = await res.json();
+          if (!data || typeof data !== 'object') return;
+
+          const remoteList = Object.values(data).filter(x => x && x.id);
+          const prevMap = new Map((state.coupleApplications || []).map(x => [x.id, x]));
+          const myId = state.user.id;
+          const isCeo = (typeof isCeoAccount === 'function') && isCeoAccount();
+          let changed = false;
+
+          for (const ap of remoteList) {
+            const prev = prevMap.get(ap.id);
+            if (!prev || prev.status !== ap.status) {
+              changed = true;
+              // Incoming pending application alert
+              if (ap.status === 'pending' && (ap.toId === myId || (isCeo && ap.fromId !== myId))) {
+                if (typeof sendAppNotification === 'function') {
+                  sendAppNotification(
+                    '💞 New Couple Application',
+                    `${ap.fromName || ap.fromId} sent a ${ap.ringName || 'Couple Ring'} request to ${ap.toName || ap.toId}. Tap to Approve or Reject!`,
+                    { id: `cp_in_${ap.id}_pending`, tag: 'couple-app', page: 'cp' }
+                  );
+                }
+              }
+              // Sender notified when approved or rejected
+              if (ap.fromId === myId && prev && prev.status === 'pending') {
+                if (ap.status === 'approved') {
+                  state.user.cpPartner = {
+                    id: ap.toId, name: ap.toName, avatar: ap.toAvatar || state.user.avatar,
+                    ringName: ap.ringName, ringIcon: ap.ringIcon, note: ap.note || '', since: ap.decidedAt || Date.now()
+                  };
+                  state.user.intimacyScore = (state.user.intimacyScore || 0) + Number(ap.intimacy || 10000);
+                  if (typeof sendAppNotification === 'function') {
+                    sendAppNotification(
+                      '🎉 Couple Application Approved!',
+                      `${ap.toName || ap.toId} approved your ${ap.ringName || 'Couple Ring'} bond!`,
+                      { id: `cp_out_${ap.id}_approved`, tag: 'couple-approved', page: 'cp' }
+                    );
+                  }
+                } else if (ap.status === 'rejected') {
+                  const refund = Number(ap.ringPrice || 0);
+                  if (refund > 0) state.user.coins = (state.user.coins || 0) + refund;
+                  if (typeof sendAppNotification === 'function') {
+                    sendAppNotification(
+                      'Couple Application Update',
+                      `${ap.toName || ap.toId} declined your request. +${refund.toLocaleString()} coins refunded.`,
+                      { id: `cp_out_${ap.id}_rejected`, tag: 'couple-rejected', page: 'cp' }
+                    );
+                  }
+                }
+              }
+            }
+          }
+
+          if (changed) {
+            state.coupleApplications = remoteList.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+            if (typeof saveState === 'function') saveState();
+            if (typeof render === 'function' && state.subPage === 'cp') render();
+          }
+        } catch (e) {}
+      }
+
+      window.luxCheckCoupleAppsNow = pollCoupleApplicationsRealtime;
+
+      // Time-to-time realtime check (every 15s foreground / ~60s background if enabled)
+      setInterval(() => {
+        if (document.hidden && window.luxBgModeEnabled === false) return;
+        pollCoupleApplicationsRealtime();
+      }, 15000);
+
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) {
+          _lastCouplePoll = 0;
+          pollCoupleApplicationsRealtime();
+        }
+      });
+
+      setTimeout(pollCoupleApplicationsRealtime, 3500);
     })();
   </script>
 

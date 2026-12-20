@@ -1,0 +1,5 @@
+{
+  "version": "v59",
+  "updatedAt": "2026-12-20T04:20:17Z",
+  "notes": "v59: Realtime time-to-time background notifications (ServiceWorker showNotification + deduping) & full Couple Application Approval workflow (Apply, Approve, Reject & Refund, Cancel, CEO override, Firebase lux_couple_apps sync)."
+}
