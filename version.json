@@ -1,5 +1,5 @@
 {
-  "version": "v64",
-  "updatedAt": "2026-12-20T06:21:08Z",
-  "notes": "v64: Aligned Jackpot Hero (10 lines, OCTOPUS 5x=1000) and Pi\u00f1ata Wins (20 lines, SKULL 5x=2000) paytables & layouts to match Hunt Ocean and Jungle Hunt (100\u00d7 standard max win + live coin payouts + payline grids)."
+  "version": "v66",
+  "updatedAt": "2026-12-20T08:29:34Z",
+  "notes": "v66: Added global floating top-of-screen broadcast banner for all Wins, Red Pockets, and Bomb explosions (visible to users outside the room with 1-tap Join button, synced via Firebase lux_global_banners)."
 }
