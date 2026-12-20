@@ -1,5 +1,5 @@
 {
-  "version": "v66",
+  "version": "v68",
   "updatedAt": "2026-12-20T08:29:34Z",
-  "notes": "v66: Added global floating top-of-screen broadcast banner for all Wins, Red Pockets, and Bomb explosions (visible to users outside the room with 1-tap Join button, synced via Firebase lux_global_banners)."
+  "notes": "Enabled smooth full-page scrolling across all pages, Voice Rooms, subpages, and modals (not just bottom areas)."
 }
