@@ -1,5 +1,5 @@
 {
-  "version": "v62",
-  "updatedAt": "2026-12-20T04:35:02Z",
-  "notes": "v62: Enabled sending all gifts (normal, exclusive, lucky, lucky pro) up to 1000x (1, 7, 30, 66, 99, 177, 520, 777, 1000)."
+  "version": "v63",
+  "updatedAt": "2026-12-20T05:46:44Z",
+  "notes": "v63: Fixed 1v1 Video Call (2-pass SDP/ICE queue fixing black/dropped calls, 5 STUN servers, background ringing + OS notification, Firebase write error check, SSE auto-reconnect)."
 }

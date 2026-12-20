@@ -18198,7 +18198,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
 
   
     // ==================== AUTO UPDATE DETECTOR & UPDATE BUTTON (ALL USERS) ====================
-    const LUX_APP_VERSION = 'v62';
+    const LUX_APP_VERSION = 'v63';
     window._luxWaitingSw = null;
     window._luxUpdateRemoteVer = null;
 
@@ -18747,6 +18747,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
       _luxVc.localStream = null;
       _luxVc.remoteStream = null;
       _luxVc.appliedSignals = new Set();
+      _luxVc.pendingIce = [];
       _luxVc.signalIdx = 0;
       _luxVc.micMuted = false;
       _luxVc.camOff = false;
@@ -18755,8 +18756,19 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
     async function _luxVcCreatePeerConnection(callId) {
       if (_luxVc.pc || typeof RTCPeerConnection === 'undefined') return _luxVc.pc;
       const pc = new RTCPeerConnection({
-        iceServers: [{ urls: 'stun:stun.l.google.com:19302' }]
+        iceCandidatePoolSize: 4,
+        iceServers: [
+          { urls: 'stun:stun.l.google.com:19302' },
+          { urls: 'stun:stun1.l.google.com:19302' },
+          { urls: 'stun:stun2.l.google.com:19302' },
+          { urls: 'stun:stun3.l.google.com:19302' },
+          { urls: 'stun:global.stun.twilio.com:3478' }
+        ]
       });
+      pc.onconnectionstatechange = () => {
+        if (pc.connectionState === 'connected') _luxVcAttachStreams();
+        else if (pc.connectionState === 'failed') _luxVcToast('Connection weak — retrying video link...');
+      };
       _luxVc.pc = pc;
       _luxVc.remoteStream = new MediaStream();
       if (_luxVc.localStream) {
@@ -18785,17 +18797,28 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
       return pc;
     }
 
+    async function _luxVcFlushPendingIce() {
+      if (!_luxVc.pc || !_luxVc.pc.remoteDescription || !Array.isArray(_luxVc.pendingIce)) return;
+      while (_luxVc.pendingIce.length > 0) {
+        const cand = _luxVc.pendingIce.shift();
+        try { await _luxVc.pc.addIceCandidate(new RTCIceCandidate(cand)); } catch (e) {}
+      }
+    }
+
     async function _luxVcProcessSignals(callId) {
       if (!_luxVc.pc || !callId) return;
       const sigs = await _luxVcDbRead(`lux_video_calls/${callId}/signals`);
       if (!sigs || typeof sigs !== 'object') return;
+      _luxVc.pendingIce = Array.isArray(_luxVc.pendingIce) ? _luxVc.pendingIce : [];
       const entries = Object.entries(sigs);
+      // Pass 1: apply SDP offer/answer BEFORE ICE candidates to prevent InvalidStateError drops
       for (const [k, s] of entries) {
         if (!s || s.from === state.user.id || _luxVc.appliedSignals.has(k)) continue;
-        _luxVc.appliedSignals.add(k);
-        try {
-          if (s.type === 'offer' && _luxVc.role === 'callee') {
+        if (s.type === 'offer' && _luxVc.role === 'callee' && !_luxVc.pc.currentRemoteDescription) {
+          _luxVc.appliedSignals.add(k);
+          try {
             await _luxVc.pc.setRemoteDescription(new RTCSessionDescription(s.sdp));
+            await _luxVcFlushPendingIce();
             const answer = await _luxVc.pc.createAnswer();
             await _luxVc.pc.setLocalDescription(answer);
             await _luxVcDbWrite(`lux_video_calls/${callId}/signals/callee_answer`, {
@@ -18803,14 +18826,24 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
               type: 'answer',
               sdp: { type: answer.type, sdp: answer.sdp }
             });
-          } else if (s.type === 'answer' && _luxVc.role === 'caller') {
-            if (!_luxVc.pc.currentRemoteDescription) {
-              await _luxVc.pc.setRemoteDescription(new RTCSessionDescription(s.sdp));
-            }
-          } else if (s.type === 'ice' && s.candidate) {
-            await _luxVc.pc.addIceCandidate(new RTCIceCandidate(s.candidate));
-          }
-        } catch (e) {}
+          } catch (e) { _luxVc.appliedSignals.delete(k); }
+        } else if (s.type === 'answer' && _luxVc.role === 'caller' && !_luxVc.pc.currentRemoteDescription) {
+          _luxVc.appliedSignals.add(k);
+          try {
+            await _luxVc.pc.setRemoteDescription(new RTCSessionDescription(s.sdp));
+            await _luxVcFlushPendingIce();
+          } catch (e) { _luxVc.appliedSignals.delete(k); }
+        }
+      }
+      // Pass 2: apply or queue ICE candidates
+      for (const [k, s] of entries) {
+        if (!s || s.from === state.user.id || s.type !== 'ice' || !s.candidate || _luxVc.appliedSignals.has(k)) continue;
+        _luxVc.appliedSignals.add(k);
+        if (_luxVc.pc.remoteDescription) {
+          try { await _luxVc.pc.addIceCandidate(new RTCIceCandidate(s.candidate)); } catch (e) {}
+        } else {
+          _luxVc.pendingIce.push(s.candidate);
+        }
       }
     }
 
@@ -18905,7 +18938,10 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
       _luxVcRenderOverlay();
 
       await _luxVcOpenLocalMedia();
-      await _luxVcDbWrite(`lux_video_calls/${callId}`, callObj);
+      const _vcOk = await _luxVcDbWrite(`lux_video_calls/${callId}`, callObj);
+      if (!_vcOk) {
+        _luxVcToast('Cannot start call — check internet or Firebase rules for lux_video_calls.');
+      }
 
       if (_luxVc.ringTimeout) clearTimeout(_luxVc.ringTimeout);
       _luxVc.ringTimeout = setTimeout(() => {
@@ -19020,7 +19056,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
     }
 
     async function _luxVcPollCalls() {
-      if (document.hidden || !state.user?.id || !state.firebaseConfig?.enabled) return;
+      if (!state.user?.id || !state.firebaseConfig?.enabled) return;
       const calls = await _luxVcDbRead('lux_video_calls');
       if (!calls || typeof calls !== 'object') return;
       const now = Date.now();
@@ -19074,6 +19110,13 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
           _luxVc.role = 'callee';
           _luxVc.phase = 'incoming';
           _luxVcRenderOverlay();
+          if (typeof sendAppNotification === 'function') {
+            sendAppNotification(
+              '📹 Incoming Video Call',
+              `${incoming.callerName || 'Someone'} is calling you on LUX VOICE CHAT ROOM!`,
+              { id: `vc_in_${incoming.id}`, tag: 'lux-video-call' }
+            );
+          }
         }
       }
     }
@@ -19090,6 +19133,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
           es.onerror = () => {
             try { es.close(); } catch (e) {}
             _luxVc.sse = null;
+            setTimeout(() => { if (!_luxVc.sse) _luxVcStartRealtimeListener(); }, 6000);
           };
           _luxVc.sse = es;
         }
