@@ -15516,15 +15516,15 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
     const PINATA_SYMBOLS = {
       SCATTER:  { id: 'SCATTER',  label: 'Scatter',  icon: '🌟', bg: 'from-pink-600 to-amber-500', text: 'SCATTER', pays: {} },
       WILD:     { id: 'WILD',     label: 'Wild',     icon: '💃', bg: 'from-amber-400 to-rose-600', text: 'WILD',    pays: {} },
-      SKULL:    { id: 'SKULL',    label: 'Skull',    icon: '💀', bg: 'from-amber-900/80 to-stone-900', pays: { 3: 50, 4: 250, 5: 1000 } },
-      SOMBRERO: { id: 'SOMBRERO', label: 'Sombrero', icon: '👒', bg: 'from-rose-900/70 to-stone-900', pays: { 3: 20, 4: 100, 5: 400 } },
-      MARACAS:  { id: 'MARACAS',  label: 'Maracas',  icon: '🪇', bg: 'from-emerald-900/70 to-stone-900', pays: { 3: 15, 4: 50, 5: 200 } },
-      TACO:     { id: 'TACO',     label: 'Taco',     icon: '🌮', bg: 'from-amber-900/60 to-stone-900', pays: { 3: 10, 4: 40, 5: 150 } },
-      CHILI:    { id: 'CHILI',    label: 'Chili',    icon: '🌶️', bg: 'from-red-950/80 to-stone-900', pays: { 3: 5, 4: 20, 5: 100 } },
-      A:        { id: 'A',        label: 'A',        icon: 'A',  papel: '#c2410c', pays: { 3: 2, 4: 10, 5: 50 } },
-      K:        { id: 'K',        label: 'K',        icon: 'K',  papel: '#047857', pays: { 3: 2, 4: 10, 5: 50 } },
-      Q:        { id: 'Q',        label: 'Q',        icon: 'Q',  papel: '#1d4ed8', pays: { 3: 2, 4: 10, 5: 50 } },
-      J:        { id: 'J',        label: 'J',        icon: 'J',  papel: '#6d28d9', pays: { 3: 2, 4: 10, 5: 50 } }
+      SKULL:    { id: 'SKULL',    label: 'Skull',    icon: '💀', bg: 'from-amber-900/80 to-stone-900', pays: { 3: 50, 4: 400, 5: 2000 } },
+      SOMBRERO: { id: 'SOMBRERO', label: 'Sombrero', icon: '👒', bg: 'from-rose-900/70 to-stone-900', pays: { 3: 30, 4: 200, 5: 800 } },
+      MARACAS:  { id: 'MARACAS',  label: 'Maracas',  icon: '🪇', bg: 'from-emerald-900/70 to-stone-900', pays: { 3: 20, 4: 100, 5: 400 } },
+      TACO:     { id: 'TACO',     label: 'Taco',     icon: '🌮', bg: 'from-amber-900/60 to-stone-900', pays: { 3: 15, 4: 75,  5: 250 } },
+      CHILI:    { id: 'CHILI',    label: 'Chili',    icon: '🌶️', bg: 'from-red-950/80 to-stone-900', pays: { 3: 10, 4: 40,  5: 150 } },
+      A:        { id: 'A',        label: 'A',        icon: 'A',  papel: '#c2410c', pays: { 3: 5,  4: 15,  5: 80 } },
+      K:        { id: 'K',        label: 'K',        icon: 'K',  papel: '#047857', pays: { 3: 5,  4: 15,  5: 80 } },
+      Q:        { id: 'Q',        label: 'Q',        icon: 'Q',  papel: '#1d4ed8', pays: { 3: 5,  4: 10,  5: 50 } },
+      J:        { id: 'J',        label: 'J',        icon: 'J',  papel: '#6d28d9', pays: { 3: 5,  4: 10,  5: 50 } }
     };
 
     const PINATA_POOL = ['SKULL','SOMBRERO','MARACAS','MARACAS','TACO','TACO','CHILI','CHILI','A','A','A','K','K','K','Q','Q','Q','J','J','J','SCATTER','WILD'];
@@ -15878,7 +15878,18 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
                 }).join('')}
               </div>
               <p class="text-[10px] text-center text-slate-400">Gold numbers show official paytable multipliers (× Line Bet). Amounts in parentheses show live coin payouts.</p>
-              ${renderWinTiersCard(getPinataBet(), 5000, 'pinata')}
+              ${renderWinTiersCard(getPinataBet(), 100, 'pinata')}
+              <div class="rounded-2xl bg-black/40 p-3.5 grid grid-cols-3 gap-2.5 border border-amber-400/25">
+                <p class="col-span-3 text-center text-[11px] font-bold text-[#fde68a] mb-0.5">20 Fixed Paylines</p>
+                ${PAYLINES_20.map((ln, idx) => `
+                  <div class="text-center">
+                    <div class="grid grid-cols-5 gap-0.5 p-1 rounded-lg bg-black/55 mb-1">
+                      ${[0,1,2].map(r => [0,1,2,3,4].map(c => `<div class="h-2 rounded-[2px] ${ln[c] === r ? 'bg-amber-300 shadow-[0_0_4px_#fde047]' : 'bg-white/15'}"></div>`).join('')).join('')}
+                    </div>
+                    <span class="text-[9px] font-bold text-amber-200">${idx + 1}</span>
+                  </div>
+                `).join('')}
+              </div>
             </main>
             ${renderPinataBottomBar('paytable')}
           </div>
@@ -16732,14 +16743,14 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
       WILD:     { id: 'WILD',     label: 'WILD',     bg: 'from-fuchsia-500/30 via-purple-700/40 to-indigo-950/80', pays: {} },
       JACKPOT:  { id: 'JACKPOT',  label: 'JACKPOT',  bg: 'from-pink-500/30 via-cyan-600/35 to-purple-950/80', pays: {} },
       SCATTER:  { id: 'SCATTER',  label: 'SCATTER',  bg: 'from-rose-500/30 via-amber-500/25 to-blue-950/80', pays: {} },
-      OCTOPUS:  { id: 'OCTOPUS',  label: 'Octopus',  bg: 'from-rose-600/30 to-blue-950/80', pays: { 3: 5,   4: 15,  5: 30 } },
-      TURTLE:   { id: 'TURTLE',   label: 'Turtle',   bg: 'from-emerald-600/30 to-blue-950/80', pays: { 3: 3.5, 4: 8,   5: 15 } },
-      CORAL:    { id: 'CORAL',    label: 'Coral',    bg: 'from-purple-600/30 to-blue-950/80', pays: { 3: 2.5, 4: 5,   5: 10 } },
-      STARFISH: { id: 'STARFISH', label: 'Starfish', bg: 'from-pink-600/30 to-blue-950/80', pays: { 3: 1.5, 4: 3,   5: 8 } },
-      A:        { id: 'A',        label: 'A',        bg: 'from-pink-500/25 to-blue-950/80', pays: { 3: 1,   4: 2,   5: 3.5 } },
-      K:        { id: 'K',        label: 'K',        bg: 'from-amber-500/25 to-blue-950/80', pays: { 3: 1,   4: 2,   5: 3.5 } },
-      Q:        { id: 'Q',        label: 'Q',        bg: 'from-lime-500/25 to-blue-950/80', pays: { 3: 0.5, 4: 1.2, 5: 2.5 } },
-      J:        { id: 'J',        label: 'J',        bg: 'from-sky-500/25 to-blue-950/80', pays: { 3: 0.5, 4: 1.2, 5: 2.5 } }
+      OCTOPUS:  { id: 'OCTOPUS',  label: 'Octopus',  bg: 'from-rose-600/30 to-blue-950/80', pays: { 3: 50,  4: 250, 5: 1000 } },
+      TURTLE:   { id: 'TURTLE',   label: 'Turtle',   bg: 'from-emerald-600/30 to-blue-950/80', pays: { 3: 30,  4: 150, 5: 600 } },
+      CORAL:    { id: 'CORAL',    label: 'Coral',    bg: 'from-purple-600/30 to-blue-950/80', pays: { 3: 20,  4: 100, 5: 400 } },
+      STARFISH: { id: 'STARFISH', label: 'Starfish', bg: 'from-pink-600/30 to-blue-950/80', pays: { 3: 15,  4: 60,  5: 200 } },
+      A:        { id: 'A',        label: 'A',        bg: 'from-pink-500/25 to-blue-950/80', pays: { 3: 10,  4: 30,  5: 100 } },
+      K:        { id: 'K',        label: 'K',        bg: 'from-amber-500/25 to-blue-950/80', pays: { 3: 10,  4: 30,  5: 100 } },
+      Q:        { id: 'Q',        label: 'Q',        bg: 'from-lime-500/25 to-blue-950/80', pays: { 3: 5,   4: 15,  5: 50 } },
+      J:        { id: 'J',        label: 'J',        bg: 'from-sky-500/25 to-blue-950/80', pays: { 3: 5,   4: 15,  5: 50 } }
     };
     const JKH_BASE_POOL = [
       'WILD','JACKPOT','SCATTER',
@@ -17169,6 +17180,12 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
                 <button data-action="jkh-toggle-rules" class="text-xs font-black px-2 text-cyan-200">✕</button>
               </div>
 
+              <div class="rounded-xl bg-[#101c5e]/90 border border-cyan-400/40 px-3 py-2 text-center text-xs">
+                <span class="text-[#fde68a] font-bold">Bet: 🪙 ${formatCoins(bet)}</span>
+                <span class="text-cyan-300 mx-2">•</span>
+                <span class="text-white font-semibold">Line Bet: 🪙 ${formatCoins(Math.round(lineBet))}</span>
+              </div>
+              ${renderWinTiersCard(bet, 100, 'dark')}
               <div class="rounded-2xl bg-[#101c5e]/90 border border-cyan-400/40 p-3.5 space-y-3.5">
                 <!-- Wild Symbol Centered -->
                 <div class="flex items-center justify-center gap-3 pb-2 border-b border-white/10">
@@ -18198,7 +18215,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
 
   
     // ==================== AUTO UPDATE DETECTOR & UPDATE BUTTON (ALL USERS) ====================
-    const LUX_APP_VERSION = 'v63';
+    const LUX_APP_VERSION = 'v64';
     window._luxWaitingSw = null;
     window._luxUpdateRemoteVer = null;
 
