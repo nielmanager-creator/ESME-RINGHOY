@@ -2288,7 +2288,7 @@
         banner.classList.remove('loss');
         banner.classList.add('show');
         sfx.win(seg.type === '77');
-        spawnConfetti(seg.type === '77' ? 75 : 38);
+        (function(){ if ('speechSynthesis' in window) { try { window.speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(seg.type === '77' ? 'Mega Win! Lucky Seventy Seven!' : 'Big Win!'); u.lang = 'en-US'; u.rate = 1.0; u.pitch = 1.12; window.speechSynthesis.speak(u); } catch(e){} } })();
       } else {
         $('rb-title').textContent = seg.label.toUpperCase();
         $('rb-sub').textContent = `-${formatNum(totalBet)}`;
