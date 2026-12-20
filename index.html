@@ -18446,7 +18446,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
 
   
     // ==================== AUTO UPDATE DETECTOR & UPDATE BUTTON (ALL USERS) ====================
-    const LUX_APP_VERSION = 'v68';
+    const LUX_APP_VERSION = 'v69';
     window._luxWaitingSw = null;
     window._luxUpdateRemoteVer = null;
 
@@ -20212,7 +20212,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
     ov.style.cssText = 'position:fixed;inset:0;z-index:9999;background:#0d031d;display:flex;flex-direction:column;width:100%;height:100dvh;overflow:hidden;';
 
     const frame = document.createElement('iframe');
-    frame.src = './luck77.html?v=68';
+    frame.src = './luck77.html?v=69';
     frame.title = 'LUCK 77';
     frame.allow = 'autoplay';
     frame.style.cssText = 'border:0;width:100%;height:100%;flex:1;background:#0d031d;';
@@ -20291,6 +20291,403 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
       }
     }
   });
+})();
+</script>
+
+<!-- LUX 10 DECOY ROOMS ENGINE (v69) -->
+<script id="lux-decoy-rooms-engine">
+(function() {
+  const DECOY_CONFIGS = [
+    {
+      id: 'DECOY-01',
+      title: '👑 Manila Late Night Chill',
+      subtitle: 'Acoustic Jam • Coffee & Deep Talks',
+      tag: '🎵 Acoustic',
+      flag: '🇵🇭',
+      country: 'Philippines',
+      category: 'Hot',
+      listeners: 124,
+      coverKey: 'roomEmerald',
+      contribution: 428000,
+      host: 'Marco Cruz',
+      seats: ['Marco Cruz', 'Kylie Santos', 'Jayson Reyes', 'Bea Alonzo', 'Miggy Tan', 'Trisha Lim', 'Paolo Diaz', 'Nica Ramos', 'Enzo Gomez', 'Trixie Yu'],
+      activities: [
+        'is strumming an acoustic guitar 🎸',
+        'just poured iced coffee & chilling ☕',
+        'is requesting a Ben&Ben song 🎶',
+        'sent a Golden Rose 🌹 to the stage',
+        'is sharing late-night stories ✨',
+        'just clapped for the singer 👏'
+      ]
+    },
+    {
+      id: 'DECOY-02',
+      title: '🎤 Karaoke Superstar PH',
+      subtitle: 'Live Singing Contest • Open Mic Energy',
+      tag: '🎤 Karaoke',
+      flag: '🇵🇭',
+      country: 'Philippines',
+      category: 'Hot',
+      listeners: 168,
+      coverKey: 'coverBallroom',
+      contribution: 695000,
+      host: 'Chloe Navarro',
+      seats: ['Chloe Navarro', 'Renz Mendoza', 'Samira Torres', 'Kevin Chua', 'Alyssa Ong', 'Drei Villanueva', 'Mikaela Go', 'Bryan Sy', 'Faith Aquino', 'Jared Bautista'],
+      activities: [
+        'is belting out a high note on the mic 🎤',
+        'cheered "10/10 vocal performance!" 🔥',
+        'dropped confetti for the current singer 🎊',
+        'is warming up for the next song 🎵',
+        'sent a Microphone Sparkle gift ✨',
+        'is scoring the duet round 🏆'
+      ]
+    },
+    {
+      id: 'DECOY-03',
+      title: '🎰 Jackpot & Lucky 77 Club',
+      subtitle: 'Spinning LUCK 77 • Hunt Ocean • Piñata Wins',
+      tag: '🎲 Games',
+      flag: '🇸🇬',
+      country: 'Singapore',
+      category: 'Hot',
+      listeners: 149,
+      coverKey: 'coverJackpotHero',
+      contribution: 912000,
+      host: 'Darren Lim',
+      seats: ['Darren Lim', 'Rachel Tan', 'Zack Koh', 'Mei Ling', 'Ethan Ng', 'Vivi Chen', 'Lucas Ho', 'Fiona Teo', 'Ryan Goh', 'Iris Low'],
+      activities: [
+        'just bet 100K on Watermelon in LUCK 77 🍉',
+        'hit a x8 Lucky 77 spin! 🎰',
+        'is chasing the SHARK 5× in Hunt Ocean 🦈',
+        'shouted "ONE MORE SPIN!" 🔥',
+        'just cracked a gold tile in Piñata Wins 🪅',
+        'is watching the multiplier leaderboard 📈'
+      ]
+    },
+    {
+      id: 'DECOY-04',
+      title: '💕 Couples & Matchmaking',
+      subtitle: 'Find Your Duo • CP Rings & Sweet Talk',
+      tag: '💕 Dating',
+      flag: '🇵🇭',
+      country: 'Philippines',
+      category: 'Latest',
+      listeners: 112,
+      coverKey: 'coverButterfly',
+      contribution: 534000,
+      host: 'Princess Mae',
+      seats: ['Princess Mae', 'Christian Delos', 'Jella Soriano', 'Andre Mercado', 'Hannah Perez', 'Vince Tolentino', 'Zoe Salazar', 'Gab Morales', 'Celine Castillo', 'Sean Rivera'],
+      activities: [
+        'just matched for a 5-min speed chat 💘',
+        'is asking "What is your love language?" 💬',
+        'sent a Heart Balloon bouquet 🎈',
+        'is looking for a permanent CP partner 💍',
+        'blushed at that pickup line 😳',
+        'is cheering for the new couple 🥰'
+      ]
+    },
+    {
+      id: 'DECOY-05',
+      title: '🔥 PK Battle Arena VIP',
+      subtitle: '1v1 Showdowns • Rockets & Crowns',
+      tag: '⚔️ PK Live',
+      flag: '🇦🇪',
+      country: 'United Arab Emirates',
+      category: 'Hot',
+      listeners: 186,
+      coverKey: 'coverDragon',
+      contribution: 1240000,
+      host: 'Tariq Al-Mansoor',
+      seats: ['Tariq Al-Mansoor', 'Nadia Haddad', 'Omar Rashid', 'Lina Farah', 'Youssef Ali', 'Maya Karim', 'Khalid Noor', 'Sana Malik', 'Ziad Badr', 'Amira Zayed'],
+      activities: [
+        'is leading the PK bar by 45K coins! ⚔️',
+        'yelled "LAST 30 SECONDS, DROP GIFTS!" ⏰',
+        'launched a Luxury Rocket 🚀',
+        'is defending the winning streak crown 👑',
+        'typed "GG! Rematch right now!" 🔥',
+        'is hyping up Team Red vs Team Gold 📣'
+      ]
+    },
+    {
+      id: 'DECOY-06',
+      title: '🌙 Midnight Moonlight Lounge',
+      subtitle: 'Lo-Fi Beats • Chill Stories & Virtual Tea',
+      tag: '🌙 Chill',
+      flag: '🇯🇵',
+      country: 'Japan',
+      category: 'Latest',
+      listeners: 94,
+      coverKey: 'coverMoonlight',
+      contribution: 318000,
+      host: 'Yuki Sato',
+      seats: ['Yuki Sato', 'Kenji Mori', 'Aoi Takahashi', 'Haruto Ito', 'Sora Watanabe', 'Mina Kobayashi', 'Ren Suzuki', 'Hana Yoshida', 'Kaito Yamada', 'Rina Sasaki'],
+      activities: [
+        'is spinning calm lo-fi vinyl beats 🎧',
+        'is sipping warm matcha tea 🍵',
+        'shared a cozy midnight story 📖',
+        'dimmed the room vibes to soft purple 🌙',
+        'dropped a sleepy moon emoji 💤',
+        'is chatting softly with the room 💫'
+      ]
+    },
+    {
+      id: 'DECOY-07',
+      title: '🎮 Mobile Gamers Squad',
+      subtitle: 'Rank Push • Banter & Squad Lobbies',
+      tag: '🎮 Gaming',
+      flag: '🇮🇩',
+      country: 'Indonesia',
+      category: 'Hot',
+      listeners: 137,
+      coverKey: 'coverCarpet',
+      contribution: 472000,
+      host: 'Raka Pratama',
+      seats: ['Raka Pratama', 'Dina Putri', 'Bima Saputra', 'Siti Rahma', 'Fajar Hidayat', 'Larasati Dewi', 'Adi Kusuma', 'Nadia Kartika', 'Rizky Maulana', 'Tiara Sari'],
+      activities: [
+        'is calling out "Need tank for 5-man rank!" 🛡️',
+        'just pulled off a Savage highlight! 🏆',
+        'is waiting in the lobby queue 🎮',
+        'laughed at that jungle invade 😂',
+        'is discussing the best burst build ⚔️',
+        'dropped a Victory trophy sticker 🏅'
+      ]
+    },
+    {
+      id: 'DECOY-08',
+      title: '💎 Billionaire Diamond Lounge',
+      subtitle: 'VIP Gifting • Red Pockets & Luxury Vibes',
+      tag: '💎 VIP',
+      flag: '🇺🇸',
+      country: 'United States',
+      category: 'Hot',
+      listeners: 158,
+      coverKey: 'roomLounge',
+      contribution: 1850000,
+      host: 'Victoria Vance',
+      seats: ['Victoria Vance', 'Alexander Cole', 'Sophia Sterling', 'Julian Brooks', 'Camila Hayes', 'Marcus Reid', 'Evelyn Ross', 'Devon Price', 'Scarlett Blair', 'Liam Carter'],
+      activities: [
+        'just dropped a VIP Red Pocket 🧧',
+        'entered with a Golden Sports Car effect 🏎️',
+        'sent 100× Luxury Champagne 🍾',
+        'is hosting a trivia coin giveaway 💰',
+        'is climbing the Weekly Star board 👑',
+        'cheered for the new top gifter 🎉'
+      ]
+    },
+    {
+      id: 'DECOY-09',
+      title: '🎧 EDM & Dance Party 24/7',
+      subtitle: 'Nonstop Bass • Live DJ Sets',
+      tag: '🎧 Party',
+      flag: '🇲🇾',
+      country: 'Malaysia',
+      category: 'Latest',
+      listeners: 141,
+      coverKey: 'coverLavender',
+      contribution: 562000,
+      host: 'DJ Aiman',
+      seats: ['DJ Aiman', 'Nurul Huda', 'Daniel Tan', 'Aisyah Lee', 'Farhan Aziz', 'Chloe Wong', 'Hafiz Omar', 'Mei Zhen', 'Irfan Hakim', 'Bella Lim'],
+      activities: [
+        'just dropped the bass transition! 🔊',
+        'is waving virtual glowsticks 🕺',
+        'requested an upbeat festival remix 🎶',
+        'typed "WHOA THAT DROP!!" 🔥',
+        'is dancing on seat #4 💃',
+        'switched up the club equalizer 🎛️'
+      ]
+    },
+    {
+      id: 'DECOY-10',
+      title: '🦢 Royal Tea & Truth or Dare',
+      subtitle: 'Laughs • Icebreakers & Party Games',
+      tag: '😂 Fun',
+      flag: '🇵🇭',
+      country: 'Philippines',
+      category: 'Latest',
+      listeners: 105,
+      coverKey: 'coverSwan',
+      contribution: 389000,
+      host: 'Jasmine Villa',
+      seats: ['Jasmine Villa', 'Carl Mendoza', 'Abby Flores', 'Nico Javier', 'Rica Pascual', 'Luke Navarro', 'Angel Cruz', 'TJ Santos', 'Patty Lim', 'Migo Reyes'],
+      activities: [
+        'picked DARE! "Sing your favorite chorus!" 🎭',
+        'is cracking up at the last answer 😂',
+        'just asked a spicy truth question 👀',
+        'spun the bottle for the next turn 🔄',
+        'is keeping the scoreboard updated 📋',
+        'welcomed everyone joining the circle 🙌'
+      ]
+    }
+  ];
+
+  const PALETTES = [
+    ['#d4af37', '#1f1635'],
+    ['#f472b6', '#2e1065'],
+    ['#38bdf8', '#082f49'],
+    ['#34d399', '#064e3b'],
+    ['#fbbf24', '#451a03'],
+    ['#c084fc', '#3b0764'],
+    ['#fb7185', '#4c0519'],
+    ['#a3e635', '#1a2e05'],
+    ['#2dd4bf', '#134e4a'],
+    ['#f97316', '#431407']
+  ];
+
+  function initials(name) {
+    const parts = String(name || 'LU').trim().split(/\s+/);
+    if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+    return parts[0].slice(0, 2).toUpperCase();
+  }
+
+  function makeAvatar(name, idx) {
+    const [fg, bg] = PALETTES[idx % PALETTES.length];
+    if (typeof createDefaultAvatarSvg === 'function') {
+      return createDefaultAvatarSvg(initials(name), fg, bg);
+    }
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96"><rect width="96" height="96" rx="48" fill="${bg}"/><text x="48" y="58" font-family="sans-serif" font-weight="800" font-size="34" fill="${fg}" text-anchor="middle">${initials(name)}</text></svg>`;
+    return 'data:image/svg+xml;base64,' + btoa(svg);
+  }
+
+  function buildDecoyRoom(cfg, rIdx) {
+    const coverUrl = (typeof ASSETS !== 'undefined' && ASSETS[cfg.coverKey]) || (typeof ASSETS !== 'undefined' && ASSETS.roomEmerald) || '';
+    const seats = cfg.seats.map((name, sIdx) => ({
+      index: sIdx,
+      occupiedBy: {
+        id: `${cfg.id}-U${sIdx}`,
+        name: name,
+        avatar: makeAvatar(name, rIdx + sIdx),
+        isDecoy: true
+      },
+      locked: false,
+      muted: false,
+      speaking: sIdx === 0 || sIdx === 2,
+      coins: 12000 + ((rIdx + 1) * (sIdx + 1) * 4500)
+    }));
+
+    const initMessages = [
+      {
+        type: 'notice',
+        text: `${cfg.flag} Welcome to ${cfg.title}! All 10 seats are live right now—jump in, chat, or send gifts.`
+      }
+    ];
+    for (let i = 0; i < 4; i++) {
+      const actor = cfg.seats[(i * 2) % cfg.seats.length];
+      const act = cfg.activities[i % cfg.activities.length];
+      initMessages.push({
+        type: 'chat',
+        sender: actor,
+        senderId: `${cfg.id}-U${(i * 2) % cfg.seats.length}`,
+        text: `${actor} ${act}`,
+        isDecoy: true,
+        time: new Date(Date.now() - (4 - i) * 35000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      });
+    }
+
+    return {
+      id: cfg.id,
+      title: cfg.title,
+      subtitle: cfg.subtitle,
+      tag: cfg.tag,
+      flag: cfg.flag,
+      country: cfg.country,
+      listeners: cfg.listeners,
+      cover: coverUrl,
+      category: cfg.category,
+      contribution: cfg.contribution,
+      weeklyContribution: cfg.contribution,
+      isMine: false,
+      isDecoy: true,
+      ownerId: `${cfg.id}-U0`,
+      hostName: cfg.host,
+      seats,
+      messages: initMessages
+    };
+  }
+
+  function ensureDecoyRooms() {
+    if (typeof state === 'undefined' || !state) return;
+    if (!Array.isArray(state.rooms)) state.rooms = [];
+    let added = 0;
+    DECOY_CONFIGS.forEach((cfg, idx) => {
+      const existing = state.rooms.find(r => r && r.id === cfg.id);
+      if (!existing) {
+        state.rooms.push(buildDecoyRoom(cfg, idx));
+        added++;
+      } else {
+        existing.isDecoy = true;
+        if (!Array.isArray(existing.seats) || existing.seats.length < 10) {
+          existing.seats = buildDecoyRoom(cfg, idx).seats;
+        }
+      }
+    });
+    if (added > 0 && typeof render === 'function') {
+      try { render(); } catch (e) {}
+    }
+  }
+
+  function tickDecoyActivity() {
+    if (typeof state === 'undefined' || !state || !Array.isArray(state.rooms)) return;
+    const activeId = state.activeRoomId || '';
+    let shouldRenderActive = false;
+
+    DECOY_CONFIGS.forEach((cfg, idx) => {
+      const rm = state.rooms.find(r => r && r.id === cfg.id);
+      if (!rm) return;
+
+      // Gentle live listener fluctuation
+      const delta = Math.floor(Math.random() * 5) - 2;
+      rm.listeners = Math.max(35, Math.min(240, (Number(rm.listeners) || cfg.listeners) + delta));
+
+      // Rotate speaking flags on occupied decoy seats
+      if (Array.isArray(rm.seats)) {
+        const speakerA = Math.floor(Math.random() * 10);
+        const speakerB = (speakerA + 1 + Math.floor(Math.random() * 4)) % 10;
+        rm.seats.forEach((s, si) => {
+          if (s && s.occupiedBy && s.occupiedBy.isDecoy) {
+            s.speaking = (si === speakerA || si === speakerB);
+            if (si === speakerA) s.coins = (Number(s.coins) || 0) + Math.floor(Math.random() * 600);
+          }
+        });
+      }
+
+      // Add lively activity chat message when user is viewing this room
+      if (rm.id === activeId) {
+        const actorIdx = Math.floor(Math.random() * cfg.seats.length);
+        const actor = cfg.seats[actorIdx];
+        const act = cfg.activities[Math.floor(Math.random() * cfg.activities.length)];
+        if (!Array.isArray(rm.messages)) rm.messages = [];
+        rm.messages.push({
+          type: 'chat',
+          sender: actor,
+          senderId: `${cfg.id}-U${actorIdx}`,
+          text: `${actor} ${act}`,
+          isDecoy: true,
+          time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        });
+        if (rm.messages.length > 40) {
+          rm.messages = [rm.messages[0]].concat(rm.messages.slice(-39));
+        }
+        rm.contribution = (Number(rm.contribution) || cfg.contribution) + Math.floor(Math.random() * 1500);
+        rm.weeklyContribution = rm.contribution;
+        shouldRenderActive = true;
+      }
+    });
+
+    if (shouldRenderActive && typeof render === 'function' && !document.hidden) {
+      const ae = document.activeElement;
+      const isTyping = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA');
+      if (!isTyping) {
+        try { render(); } catch (e) {}
+      }
+    }
+  }
+
+  window.ensureLuxDecoyRooms = ensureDecoyRooms;
+
+  // Boot after initial state & render
+  setTimeout(ensureDecoyRooms, 150);
+  setTimeout(ensureDecoyRooms, 1200);
+  setInterval(tickDecoyActivity, 6500);
 })();
 </script>
 </body>
