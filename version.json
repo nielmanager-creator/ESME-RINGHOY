@@ -1,5 +1,5 @@
 {
-  "version": "v77",
+  "version": "v80",
   "updatedAt": "2026-12-20T08:29:34Z",
-  "notes": "Replaced all home carousel banners with the 4 new LUXURIOUS banners (Hiring Country Executive, Game Master, Couple Event, Coin Seller Ranking Rewards)."
+  "notes": "Separated Merchant & Coin Seller buttons for CEO accounts on the ME page; disabled auto-closing Gift Drawer when sending any gift."
 }
