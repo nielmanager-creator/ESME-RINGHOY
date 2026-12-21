@@ -1,5 +1,5 @@
 {
-  "version": "v80",
-  "updatedAt": "2026-12-20T08:29:34Z",
-  "notes": "Separated Merchant & Coin Seller buttons for CEO accounts on the ME page; disabled auto-closing Gift Drawer when sending any gift."
+  "version": "v82",
+  "cache": "esme-ringhoy-v82",
+  "updated": "2026-12-21T17:50:00+08:00"
 }
