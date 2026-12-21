@@ -3494,7 +3494,13 @@
       state.showLogoutConfirm = false;
       state.showCreateRoom = false;
       state.showCreateMoment = false;
-      // Keep gift drawer open while sending gifts (v80)
+      // v88: Close all drawers/modals on explicit Exit/Close (sending gifts still keeps Gift Drawer open)
+      state.showGiftDrawer = false;
+      state.showGiftModal = false;
+      state.showGiftSheet = false;
+      state.showRoomMusicModal = false;
+      state.showSearch = false;
+      state.showHuntOceanModal = false;
       state.showExitDialog = false;
       state.showRuleModal = false;
       state.showRoomGamesModal = false;
@@ -14519,6 +14525,10 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
             render();
           }
           else if (action === 'close-game') {
+            state.pinataAuto = false;
+            state.pinataSpinning = false;
+            state.jkhAuto = false;
+            state.jkhSpinning = false;
             state.activeGame = null;
             state.hoAuto = false;
             state.jhAuto = false;
@@ -14620,7 +14630,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
             state.showExitDialog = false;
             render();
           }
-          else if (action === 'exit-room') { if (typeof stopRoomMusic === 'function') stopRoomMusic();
+          else if (action === 'exit-room' || action === 'close-room' || action === 'leave-room') { if (typeof stopRoomMusic === 'function') stopRoomMusic();
             luxRtcLeaveRoom();
             state.activeRoomId = null;
             state.minimizedRoomId = null;
@@ -19052,7 +19062,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
 
   
     // ==================== AUTO UPDATE DETECTOR & UPDATE BUTTON (ALL USERS) ====================
-    const LUX_APP_VERSION = 'v87';
+    const LUX_APP_VERSION = 'v88';
     window._luxWaitingSw = null;
     window._luxUpdateRemoteVer = null;
 
@@ -20223,19 +20233,19 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
             b.textContent = '✕';
             b.addEventListener('click', () => {
               try {
-                if (activeModal) {
+                if (typeof window.luxPerformExit === 'function') {
+                  window.luxPerformExit();
+                } else {
+                  const liveModal = Array.from(document.querySelectorAll('.fixed.inset-0')).find(m => {
+                    const st = window.getComputedStyle(m);
+                    return st.display !== 'none' && st.visibility !== 'hidden' && Number(st.opacity || 1) > 0 && m.id !== 'lux-video-call-overlay';
+                  });
+                  if (liveModal && liveModal.id === 'lux-agency-invite-modal') liveModal.remove();
+                  if (typeof closeAllModals === 'function') closeAllModals();
                   if (typeof state !== 'undefined') {
-                    state.showEditProfile = false;
-                    state.showLogoutConfirm = false;
-                    state.showLiveSyncModal = false;
-                    state.showGiftModal = false;
                     state.activeGiftVideo = null;
+                    if (!liveModal && state.subPage) state.subPage = null;
                   }
-                  if (activeModal.id === 'lux-agency-invite-modal') activeModal.remove();
-                  else activeModal.style.display = 'none';
-                  if (typeof render === 'function') render();
-                } else if (typeof state !== 'undefined' && state.subPage) {
-                  state.subPage = null;
                   if (typeof render === 'function') render();
                 }
               } catch (e) {}
@@ -21710,6 +21720,122 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
 
   setTimeout(maybeRunOneTimeReset, 220);
   setTimeout(maybeRunOneTimeReset, 1400);
+})();
+</script>
+
+<!-- LUX UNIVERSAL EXIT ENGINE (v88) -->
+<script id="lux-universal-exit-engine">
+(function() {
+  window.luxPerformExit = function() {
+    try {
+      // 1. LUCK 77 iframe overlay
+      const l77 = document.getElementById('lux-luck77-modal');
+      if (l77 && l77.style.display !== 'none') {
+        if (typeof window.closeLuck77 === 'function') window.closeLuck77();
+        else l77.style.display = 'none';
+        return true;
+      }
+
+      // 2. Agency invite modal (dynamically appended)
+      const inv = document.getElementById('lux-agency-invite-modal');
+      if (inv) { inv.remove(); return true; }
+
+      // 3. Global floating banner
+      const gb = document.getElementById('lux-global-float-banner');
+      if (gb && gb.classList.contains('in-room') && false) { gb.remove(); return true; }
+
+      // 4. Any open modal/drawer inside state
+      if (typeof state !== 'undefined') {
+        const hasModalOpen = !!(
+          state.showEditProfile || state.showLogoutConfirm || state.showCreateRoom ||
+          state.showCreateMoment || state.showExitDialog || state.showRuleModal ||
+          state.showRoomGamesModal || state.showInstallModal || state.showRoomRewardsModal ||
+          state.showCharmCalcModal || state.showRoomToolsModal || state.showChangeMicModal ||
+          state.showRoomQuickEditModal || state.showVoiceUsersModal || state.showKickRecordModal ||
+          state.showRoomBroadcastModal || state.showRocketModal || state.showRedPocketModal ||
+          state.showInboxRedPocketModal || state.showLiveSyncModal || state.showSalaryDocModal ||
+          state.showGiftDrawer || state.showGiftModal || state.showGiftSheet ||
+          state.showRoomMusicModal || state.showSearch || state.showHuntOceanModal ||
+          state.gpayModalPkg || state.mayaModalPkg || state.activeGiftVideo ||
+          state.activeSeatMenuIdx !== null
+        );
+        if (hasModalOpen) {
+          state.activeGiftVideo = null;
+          if (typeof closeAllModals === 'function') closeAllModals();
+          if (typeof render === 'function') render();
+          return true;
+        }
+
+        // 5. Any active game
+        if (state.activeGame) {
+          state.activeGame = null;
+          state.hoAuto = false; state.jhAuto = false;
+          state.hoSpinning = false; state.jhSpinning = false;
+          state.pinataAuto = false; state.pinataSpinning = false;
+          state.jkhAuto = false; state.jkhSpinning = false;
+          state.hoWinTier = null; state.jhWinTier = null;
+          state.showHuntOceanModal = false;
+          if (typeof render === 'function') render();
+          return true;
+        }
+
+        // 6. Any active subpage
+        if (state.subPage) {
+          if (state.subPageHistory && state.subPageHistory.length > 0) {
+            state.subPage = state.subPageHistory.pop();
+          } else {
+            state.subPage = null;
+          }
+          if (typeof render === 'function') render();
+          return true;
+        }
+
+        // 7. Inside an active voice room -> exit cleanly
+        if (state.activeRoomId) {
+          if (typeof stopRoomMusic === 'function') stopRoomMusic();
+          if (typeof luxRtcLeaveRoom === 'function') luxRtcLeaveRoom();
+          state.activeRoomId = null;
+          state.minimizedRoomId = null;
+          state.showExitDialog = false;
+          if (typeof render === 'function') render();
+          return true;
+        }
+      }
+    } catch (e) {}
+    return false;
+  };
+
+  // Escape key exits topmost overlay/game/subpage/room
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      window.luxPerformExit();
+    }
+  });
+
+  // Safety delegated handler for any close-room / leave-room / close-game button even if dynamically added
+  document.addEventListener('click', (e) => {
+    const btn = e.target && e.target.closest ? e.target.closest('[data-action]') : null;
+    if (!btn) return;
+    const act = btn.dataset.action;
+    if (act === 'close-room' || act === 'leave-room') {
+      try {
+        if (typeof stopRoomMusic === 'function') stopRoomMusic();
+        if (typeof luxRtcLeaveRoom === 'function') luxRtcLeaveRoom();
+        if (typeof state !== 'undefined') {
+          state.activeRoomId = null;
+          state.minimizedRoomId = null;
+          state.showExitDialog = false;
+        }
+        if (typeof render === 'function') render();
+      } catch (err) {}
+    } else if (act === 'close-luck77') {
+      try {
+        if (typeof window.closeLuck77 === 'function') window.closeLuck77();
+        const m = document.getElementById('lux-luck77-modal');
+        if (m) m.style.display = 'none';
+      } catch (err) {}
+    }
+  }, false);
 })();
 </script>
 </body>
