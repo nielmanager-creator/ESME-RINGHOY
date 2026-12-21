@@ -1,5 +1,5 @@
 {
-  "version": "v75",
+  "version": "v77",
   "updatedAt": "2026-12-20T08:29:34Z",
-  "notes": "Updated role rules (Merchant->Coin Seller, Coin Seller->All, Agent/Sub Agent->Host, Admin->Agency, Manager->Admin), $1=2M coins, 4M diamonds=$1 withdrawal, 5% weekly room rewards, 70% normal / 4% lucky gift shares, Bomb Lv.5 next-day cooldown, and centered-above winning/bomb floating banners."
+  "notes": "Replaced all home carousel banners with the 4 new LUXURIOUS banners (Hiring Country Executive, Game Master, Couple Event, Coin Seller Ranking Rewards)."
 }
