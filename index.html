@@ -970,7 +970,7 @@
   </style>
 
   <style id="lux-global-banner-styles">
-    /* v84: Animated 728x90 px Floating Global Banners (All Game Wins, Bomb Explode, Lucky Win, Red Pocket) */
+    /* v84: Animated 720x90 px Floating Global Banners (All Game Wins, Bomb Explode, Lucky Win, Red Pocket) */
     @keyframes luxGbEnter {
       0%   { opacity: 0; transform: translate(-50%, -26px) scale(0.92); }
       65%  { opacity: 1; transform: translate(-50%, 4px) scale(1.015); }
@@ -1014,11 +1014,11 @@
     }
     #lux-global-float-banner {
       position: fixed !important;
-      top: calc(max(10px, env(safe-area-inset-top)) + 54px) !important;
+      top: max(6px, env(safe-area-inset-top)) !important;
       left: 50% !important;
       z-index: 100001 !important;
-      width: min(96vw, 728px) !important;
-      height: clamp(72px, 12.36vw, 90px) !important;
+      width: min(96vw, 720px) !important;
+      height: clamp(68px, 12.5vw, 90px) !important;
       max-height: 90px !important;
       box-sizing: border-box !important;
       display: flex !important;
@@ -1038,7 +1038,7 @@
       animation: luxGbEnter 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards, luxGbGlowWin 1.6s ease-in-out infinite 0.34s !important;
     }
     #lux-global-float-banner.in-room {
-      top: calc(max(10px, env(safe-area-inset-top)) + 60px) !important;
+      top: max(6px, env(safe-area-inset-top)) !important;
     }
     #lux-global-float-banner::before {
       content: '';
@@ -1187,6 +1187,85 @@
     }
     #lux-global-float-banner.type-bomb .lux-gb-bar {
       background: linear-gradient(90deg, #fb923c, #ef4444);
+    }
+  
+    /* v87: Poppo Live-style HALLELUYAH floating ribbon banner */
+    @keyframes luxPoppoFlyIn {
+      0%   { opacity: 0; transform: translate(65vw, 0) scale(0.92); }
+      100% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+    }
+    @keyframes luxPoppoFlyOut {
+      0%   { opacity: 1; transform: translate(-50%, 0) scale(1); }
+      100% { opacity: 0; transform: translate(-115vw, 0) scale(0.92); }
+    }
+    @keyframes luxPoppoGlow {
+      0%, 100% {
+        box-shadow:
+          0 10px 30px rgba(0, 0, 0, 0.85),
+          0 0 22px rgba(236, 72, 153, 0.65),
+          0 0 42px rgba(253, 224, 71, 0.42),
+          inset 0 1px 0 rgba(255, 255, 255, 0.45);
+      }
+      50% {
+        box-shadow:
+          0 12px 38px rgba(0, 0, 0, 0.92),
+          0 0 36px rgba(236, 72, 153, 0.95),
+          0 0 60px rgba(253, 224, 71, 0.78),
+          inset 0 1px 0 rgba(255, 255, 255, 0.7);
+      }
+    }
+    @keyframes luxPoppoTwinkle {
+      0%, 100% { opacity: 0.35; transform: scale(0.8); }
+      50%      { opacity: 1; transform: scale(1.25); }
+    }
+    #lux-global-float-banner.type-halleluyah {
+      background: linear-gradient(95deg,
+        rgba(88, 28, 135, 0.97) 0%,
+        rgba(190, 24, 93, 0.97) 34%,
+        rgba(146, 64, 14, 0.97) 72%,
+        rgba(67, 20, 7, 0.97) 100%) !important;
+      border: 2px solid #fde047 !important;
+      border-radius: 999px !important;
+      padding: 8px 16px 10px 10px !important;
+      animation: luxPoppoFlyIn 0.48s cubic-bezier(0.16, 1, 0.3, 1) forwards, luxPoppoGlow 1.15s ease-in-out infinite 0.48s !important;
+    }
+    #lux-global-float-banner.type-halleluyah::after {
+      content: '✦  ✧  ✦';
+      position: absolute;
+      top: 4px;
+      right: 112px;
+      font-size: 11px;
+      letter-spacing: 6px;
+      color: #fef08a;
+      pointer-events: none;
+      text-shadow: 0 0 8px rgba(253, 224, 71, 0.95);
+      animation: luxPoppoTwinkle 1.1s ease-in-out infinite !important;
+    }
+    #lux-global-float-banner.type-halleluyah.closing {
+      animation: luxPoppoFlyOut 0.42s cubic-bezier(0.7, 0, 0.84, 0) forwards !important;
+      pointer-events: none !important;
+    }
+    #lux-global-float-banner.type-halleluyah .lux-gb-logo {
+      border-radius: 999px !important;
+      border: 2.5px solid #fef08a !important;
+      box-shadow: 0 0 18px rgba(253, 224, 71, 0.9), 0 0 28px rgba(236, 72, 153, 0.7) !important;
+    }
+    #lux-global-float-banner.type-halleluyah .lux-gb-pill {
+      background: linear-gradient(90deg, #fde047, #f59e0b) !important;
+      border: none !important;
+      color: #2e1065 !important;
+      font-weight: 900 !important;
+      box-shadow: 0 0 12px rgba(253, 224, 71, 0.7);
+    }
+    #lux-global-float-banner.type-halleluyah .lux-gb-title {
+      background: linear-gradient(90deg, #fef9c3, #fde047, #fbcfe8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      font-size: clamp(11px, 2.8vw, 14px) !important;
+    }
+    #lux-global-float-banner.type-halleluyah .lux-gb-bar {
+      background: linear-gradient(90deg, #f472b6, #fde047, #f472b6) !important;
+      height: 3px !important;
     }
   </style>
 
@@ -4702,10 +4781,7 @@
             if (receivedCount > 0) {
               if (state.claimedGiftCredits.length > 300) state.claimedGiftCredits = state.claimedGiftCredits.slice(-300);
               syncCurrentUserToFirebase(true);
-              if (receivedDiamondsTotal > 0 || receivedCharmTotal > 0) {
-                playNotifChime();
-                showToast(`🎁 Received ${receivedCharmTotal > 0 ? `+${formatCoins(receivedCharmTotal)} Charm ` : ''}${receivedDiamondsTotal > 0 ? `+${formatCoins(receivedDiamondsTotal)} 💎` : ''} from ${lastSender}!`);
-              }
+              // v85: Credits still apply silently — removed the annoying top "Received ... Charm/💎" popup banner & chime
             }
           }
         }
@@ -4894,7 +4970,7 @@
         `;
       }
       // Winged Golden Crown Lucky Win Crest + 3D Spinning Gold Coin Shower
-      if (state.luckyWinBanner3D) {
+      if (false && state.luckyWinBanner3D) { // v86: replaced by 720x90 px floating banner very above
         const lw = state.luckyWinBanner3D;
         const coinRainHtml = [
           { left: '8%', dx: '-18px', dur: '1.25s', delay: '0s' },
@@ -18317,9 +18393,29 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
     function showLuxWinCelebration(tier, amount, gameName = '') {
       if (!tier || !amount || amount <= 0) return;
       try {
+        const isHalleluyah = (tier.fxKey === 'halleluyah') || /halleluyah/i.test(String(tier.label || ''));
         const prev = document.getElementById('lux-win-fx-overlay');
         if (prev) prev.remove();
         if (_luxWinFxTimer) { clearTimeout(_luxWinFxTimer); _luxWinFxTimer = null; }
+
+        // v87: ALL game wins use the 720x90 px floating banner very above;
+        //      HALLELUYAH uses the Poppo Live-style flying ribbon banner!
+        if (typeof broadcastLuxGlobalBanner === 'function') {
+          const _winner = (typeof state !== 'undefined' && state.user?.name) || 'Player';
+          broadcastLuxGlobalBanner({
+            type: isHalleluyah ? 'halleluyah' : 'win',
+            game: gameName || '',
+            title: isHalleluyah
+              ? `✨ HALLELUYAH${gameName ? ' • ' + gameName : ''}!`
+              : `${tier.label}${gameName ? ' • ' + gameName : ''}`,
+            text: `${_winner} won +🪙 ${Number(amount).toLocaleString()} Coins!`,
+            amount: Number(amount)
+          });
+        }
+        if (typeof window.playLuxWinVoice === 'function') {
+          window.playLuxWinVoice(tier.fxKey || '', tier.label || '');
+        }
+        return;
 
         const imgSrc = tier.fxImg || LUX_WIN_FX_IMAGES[tier.fxKey] || LUX_WIN_FX_IMAGES.big;
         const overlay = document.createElement('div');
@@ -18956,7 +19052,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
 
   
     // ==================== AUTO UPDATE DETECTOR & UPDATE BUTTON (ALL USERS) ====================
-    const LUX_APP_VERSION = 'v84';
+    const LUX_APP_VERSION = 'v87';
     window._luxWaitingSw = null;
     window._luxUpdateRemoteVer = null;
 
@@ -20594,6 +20690,14 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
               emoji: '🧧'
             };
           }
+          if (rawType === 'halleluyah' || hay.includes('halleluyah') || hay.includes('alleluyah')) {
+            return {
+              type: 'halleluyah',
+              label: 'HALLELUYAH',
+              img: (typeof LUX_WIN_FX_IMAGES !== 'undefined' && LUX_WIN_FX_IMAGES.halleluyah) || (typeof ASSETS !== 'undefined' && (ASSETS.coverJackpotHero || ASSETS.iconGame)) || '',
+              emoji: '👑'
+            };
+          }
           if (rawType === 'lucky' || hay.includes('lucky win') || hay.includes('lucky gift')) {
             return {
               type: 'lucky',
@@ -20717,7 +20821,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
         });
 
         document.body.appendChild(el);
-        _bannerTimer = setTimeout(dismiss, 4200);
+        _bannerTimer = setTimeout(dismiss, type === 'halleluyah' ? 5200 : 4200);
       }
 
       function enqueueGlobalBanner(item) {
