@@ -1,6 +1,6 @@
 {
-  "version": "v97",
-  "cache": "esme-ringhoy-v97",
-  "build": "2026-12-23",
-  "notes": "Upgraded all 6 Noble tiers (Knight to King) with distinct 3D animated avatar frames, background effects, nameplates, daily coins return, room effects, Noble Limited perks, and interactive custom background themes."
+  "version": "v98",
+  "cache": "esme-ringhoy-v98",
+  "build": "2026-12-24",
+  "notes": "Fixed 1v1 Video Call race conditions and WebRTC handshake, added global incoming call notification banner + ringtone/vibration visible on any page, tuned smooth 30fps HD video & audio clarity, and added 7 real-time Beauty & Enhance filters with intensity slider."
 }

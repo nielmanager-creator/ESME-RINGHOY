@@ -1620,6 +1620,79 @@
     }
   </style>
 
+
+  <style id="lux-video-call-v98-styles">
+    /* v98: Global Video Call Overlay, Incoming Call Pulse, Smooth GPU Video & Beauty Filter Suite */
+    #lux-video-call-overlay {
+      position: fixed !important;
+      inset: 0 !important;
+      z-index: 2147483000 !important;
+      display: none;
+      background: #050807;
+      color: #fff;
+      font-family: system-ui, -apple-system, sans-serif;
+      touch-action: manipulation;
+    }
+    #lux-vc-incoming-banner {
+      position: fixed !important;
+      top: max(12px, env(safe-area-inset-top)) !important;
+      left: 50% !important;
+      transform: translateX(-50%) !important;
+      width: min(94vw, 410px) !important;
+      z-index: 2147483500 !important;
+      display: none;
+      padding: 12px 14px;
+      border-radius: 22px;
+      background: linear-gradient(135deg, rgba(6,44,36,0.97), rgba(17,15,24,0.97), rgba(56,34,8,0.97));
+      border: 1.5px solid #fde68a;
+      box-shadow: 0 18px 46px rgba(0,0,0,0.78), 0 0 28px rgba(16,185,129,0.45);
+      color: #fff;
+      backdrop-filter: blur(14px);
+    }
+    @keyframes luxVcRingPulse {
+      0%   { box-shadow: 0 0 0 0 rgba(52,211,153,0.72), 0 0 28px rgba(16,185,129,0.45); }
+      70%  { box-shadow: 0 0 0 20px rgba(52,211,153,0), 0 0 38px rgba(253,230,138,0.55); }
+      100% { box-shadow: 0 0 0 0 rgba(52,211,153,0), 0 0 28px rgba(16,185,129,0.45); }
+    }
+    .lux-vc-ring-avatar {
+      animation: luxVcRingPulse 1.6s ease-out infinite !important;
+    }
+    .lux-vc-smooth-video {
+      will-change: transform, filter;
+      transform: translateZ(0);
+      -webkit-backface-visibility: hidden;
+      backface-visibility: hidden;
+    }
+    .lux-vc-beauty-panel {
+      background: linear-gradient(180deg, rgba(10,12,18,0.88), rgba(6,8,12,0.96));
+      border: 1px solid rgba(253,230,138,0.38);
+      border-radius: 20px;
+      backdrop-filter: blur(14px);
+      box-shadow: 0 12px 32px rgba(0,0,0,0.65);
+    }
+    .lux-vc-filter-pill {
+      transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .lux-vc-filter-pill.active {
+      background: linear-gradient(135deg, #fde68a, #f59e0b) !important;
+      color: #1a1002 !important;
+      border-color: #fef3c7 !important;
+      font-weight: 900 !important;
+    }
+    #lux-vc-beauty-glow-local,
+    #lux-vc-beauty-glow-remote {
+      pointer-events: none;
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      mix-blend-mode: soft-light;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+  </style>
+
 </head>
 <body>
   <div id="app" class="app-shell"></div>
@@ -19672,7 +19745,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
 
   
     // ==================== AUTO UPDATE DETECTOR & UPDATE BUTTON (ALL USERS) ====================
-    const LUX_APP_VERSION = 'v97';
+    const LUX_APP_VERSION = 'v98';
     window._luxWaitingSw = null;
     window._luxUpdateRemoteVer = null;
 
@@ -19878,6 +19951,29 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
     // - Female users: FREE to start a call (0 coins deducted).
     // - Male users: Deducted 1,000,000 Coins immediately on accept / connect, then every 60 seconds on call.
     const LUX_VIDEO_CALL_RATE = 1000000;
+
+    // v98: Beauty & Enhance filter presets (GPU-accelerated, zero frame drops)
+    const LUX_VC_FILTERS = [
+      { id: 'off',       label: 'Natural',   icon: '🚫', glow: 'transparent', glowAlpha: 0 },
+      { id: 'beauty',    label: 'Beauty',    icon: '✨', glow: 'radial-gradient(circle at 50% 35%, rgba(255,232,214,0.85), rgba(255,205,195,0.25) 60%, transparent)', glowAlpha: 0.42 },
+      { id: 'hd',        label: 'HD Enhance',icon: '💎', glow: 'radial-gradient(circle at 50% 50%, rgba(255,255,255,0.25), transparent 72%)', glowAlpha: 0.22 },
+      { id: 'glow',      label: 'Bright',    icon: '☀️', glow: 'radial-gradient(circle at 50% 35%, rgba(255,248,230,0.9), rgba(255,235,205,0.35) 62%, transparent)', glowAlpha: 0.50 },
+      { id: 'rose',      label: 'Warm Rose', icon: '🌸', glow: 'radial-gradient(circle at 50% 35%, rgba(255,190,205,0.85), rgba(255,145,165,0.25) 65%, transparent)', glowAlpha: 0.44 },
+      { id: 'porcelain', label: 'Porcelain', icon: '🤍', glow: 'radial-gradient(circle at 50% 35%, rgba(232,244,255,0.85), rgba(210,230,255,0.25) 65%, transparent)', glowAlpha: 0.40 },
+      { id: 'cinema',    label: 'Cinema',    icon: '🎬', glow: 'radial-gradient(circle at 50% 45%, rgba(255,214,153,0.45), rgba(0,0,0,0.25) 75%)', glowAlpha: 0.28 }
+    ];
+
+    function _luxVcLoadSavedFilter() {
+      try {
+        const p = localStorage.getItem('lux_vc_beauty_preset') || 'beauty';
+        const i = Number(localStorage.getItem('lux_vc_beauty_intensity'));
+        return { preset: p, intensity: Number.isFinite(i) ? Math.max(0, Math.min(100, i)) : 70 };
+      } catch (e) {
+        return { preset: 'beauty', intensity: 70 };
+      }
+    }
+    const _savedVcFilter = _luxVcLoadSavedFilter();
+
     const _luxVc = {
       activeCall: null,       // Firebase call object
       phase: 'idle',          // 'idle' | 'gender_pick' | 'outgoing' | 'incoming' | 'active'
@@ -19893,13 +19989,23 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
       timerInt: null,
       billingInt: null,
       pollInt: null,
+      sigInt: null,
       ringTimeout: null,
+      ringAudioInt: null,
+      ringCtx: null,
       sse: null,
+      isPolling: false,
+      isMinimizedIncoming: false,
       pendingTarget: null,
       pendingIncoming: null,
       appliedSignals: new Set(),
+      pendingIce: [],
       signalIdx: 0,
-      dismissedIds: new Set()
+      dismissedIds: new Set(),
+      beautyPreset: _savedVcFilter.preset,
+      beautyIntensity: _savedVcFilter.intensity,
+      beautyRemote: false,
+      showBeautyDrawer: false
     };
 
     function _luxVcEscape(s) {
@@ -19967,6 +20073,122 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
       } catch (e) {}
     }
 
+    // Real-time CSS filter string interpolated by intensity (0-100)
+    function _luxVcBuildFilterCss(preset, intensity) {
+      const k = Math.max(0, Math.min(1, Number(intensity || 0) / 100));
+      if (!preset || preset === 'off' || k <= 0.01) return 'none';
+      const lerp = (a, b) => (a + (b - a) * k).toFixed(3);
+      switch (preset) {
+        case 'beauty':
+          return `brightness(${lerp(1, 1.11)}) contrast(${lerp(1, 0.95)}) saturate(${lerp(1, 1.14)}) sepia(${lerp(0, 0.07)})`;
+        case 'hd':
+          return `brightness(${lerp(1, 1.06)}) contrast(${lerp(1, 1.20)}) saturate(${lerp(1, 1.22)})`;
+        case 'glow':
+          return `brightness(${lerp(1, 1.20)}) contrast(${lerp(1, 0.97)}) saturate(${lerp(1, 1.10)}) sepia(${lerp(0, 0.04)})`;
+        case 'rose':
+          return `brightness(${lerp(1, 1.09)}) contrast(${lerp(1, 0.98)}) saturate(${lerp(1, 1.20)}) sepia(${lerp(0, 0.16)}) hue-rotate(${lerp(0, -8)}deg)`;
+        case 'porcelain':
+          return `brightness(${lerp(1, 1.14)}) contrast(${lerp(1, 0.94)}) saturate(${lerp(1, 0.90)}) hue-rotate(${lerp(0, 6)}deg)`;
+        case 'cinema':
+          return `brightness(${lerp(1, 1.03)}) contrast(${lerp(1, 1.24)}) saturate(${lerp(1, 1.16)}) sepia(${lerp(0, 0.10)})`;
+        default:
+          return 'none';
+      }
+    }
+
+    function _luxVcApplyBeautyFilters() {
+      const fCss = _luxVcBuildFilterCss(_luxVc.beautyPreset, _luxVc.beautyIntensity);
+      const presetObj = LUX_VC_FILTERS.find(f => f.id === _luxVc.beautyPreset) || LUX_VC_FILTERS[0];
+      const glowOp = ((_luxVc.beautyIntensity || 0) / 100) * (presetObj.glowAlpha || 0);
+
+      const lv = document.getElementById('lux-vc-local-video');
+      const lg = document.getElementById('lux-vc-beauty-glow-local');
+      if (lv) {
+        lv.style.filter = fCss;
+        lv.style.transform = (_luxVc.facingMode === 'user' ? 'scaleX(-1) ' : '') + 'translateZ(0)';
+      }
+      if (lg) {
+        lg.style.background = presetObj.glow || 'transparent';
+        lg.style.opacity = fCss === 'none' ? '0' : String(glowOp.toFixed(2));
+      }
+
+      const rv = document.getElementById('lux-vc-remote-video');
+      const rg = document.getElementById('lux-vc-beauty-glow-remote');
+      if (rv) {
+        rv.style.filter = _luxVc.beautyRemote ? fCss : 'none';
+      }
+      if (rg) {
+        rg.style.background = presetObj.glow || 'transparent';
+        rg.style.opacity = (_luxVc.beautyRemote && fCss !== 'none') ? String(glowOp.toFixed(2)) : '0';
+      }
+
+      const bBtn = document.getElementById('lux-vc-beauty-btn');
+      if (bBtn) {
+        const active = _luxVc.beautyPreset !== 'off' && _luxVc.beautyIntensity > 0;
+        bBtn.style.background = active ? 'linear-gradient(135deg,#fde68a,#f59e0b)' : 'rgba(0,0,0,0.68)';
+        bBtn.style.color = active ? '#1a1002' : '#fff';
+      }
+
+      const intLbl = document.getElementById('lux-vc-beauty-val');
+      if (intLbl) intLbl.textContent = `${_luxVc.beautyIntensity}%`;
+      const remToggle = document.getElementById('lux-vc-beauty-remote-btn');
+      if (remToggle) {
+        remToggle.textContent = _luxVc.beautyRemote ? 'Enhance Both: ON' : 'Enhance Me Only';
+        remToggle.style.background = _luxVc.beautyRemote ? 'rgba(16,185,129,0.35)' : 'rgba(255,255,255,0.1)';
+      }
+      document.querySelectorAll('.lux-vc-filter-pill').forEach(p => {
+        p.classList.toggle('active', p.dataset.preset === _luxVc.beautyPreset);
+      });
+    }
+
+    function _luxVcSaveFilterPrefs() {
+      try {
+        localStorage.setItem('lux_vc_beauty_preset', _luxVc.beautyPreset);
+        localStorage.setItem('lux_vc_beauty_intensity', String(_luxVc.beautyIntensity));
+      } catch (e) {}
+    }
+
+    function _luxVcStartRingtone() {
+      _luxVcStopRingtone();
+      try {
+        if (navigator.vibrate) navigator.vibrate([320, 180, 320, 600]);
+      } catch (e) {}
+      const playChime = () => {
+        try {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          if (!_luxVc.ringCtx) _luxVc.ringCtx = new AC();
+          const ctx = _luxVc.ringCtx;
+          if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+          const now = ctx.currentTime;
+          [523.25, 659.25, 783.99].forEach((freq, i) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + i * 0.14);
+            gain.gain.setValueAtTime(0.001, now + i * 0.14);
+            gain.gain.exponentialRampToValueAtTime(0.09, now + i * 0.14 + 0.04);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.14 + 0.55);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + i * 0.14);
+            osc.stop(now + i * 0.14 + 0.58);
+          });
+          if (navigator.vibrate) navigator.vibrate([260, 140, 260]);
+        } catch (e) {}
+      };
+      playChime();
+      _luxVc.ringAudioInt = setInterval(playChime, 2600);
+    }
+
+    function _luxVcStopRingtone() {
+      if (_luxVc.ringAudioInt) {
+        clearInterval(_luxVc.ringAudioInt);
+        _luxVc.ringAudioInt = null;
+      }
+      try { if (navigator.vibrate) navigator.vibrate(0); } catch (e) {}
+    }
+
     function _luxVcDeductMinute(reasonLabel) {
       if (!_luxVcIsMale()) return true; // Female users are FREE
       const bal = Number(state.user?.coins || 0);
@@ -19995,7 +20217,20 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
       if (!el) {
         el = document.createElement('div');
         el.id = 'lux-video-call-overlay';
-        el.style.cssText = 'position:fixed;inset:0;z-index:10050;display:none;background:#050807;color:#fff;font-family:system-ui,-apple-system,sans-serif;';
+        document.body.appendChild(el);
+      } else if (el.parentNode !== document.body) {
+        document.body.appendChild(el);
+      }
+      return el;
+    }
+
+    function _luxVcEnsureIncomingBanner() {
+      let el = document.getElementById('lux-vc-incoming-banner');
+      if (!el) {
+        el = document.createElement('div');
+        el.id = 'lux-vc-incoming-banner';
+        document.body.appendChild(el);
+      } else if (el.parentNode !== document.body) {
         document.body.appendChild(el);
       }
       return el;
@@ -20007,6 +20242,51 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
         el.style.display = 'none';
         el.innerHTML = '';
       }
+      const bn = document.getElementById('lux-vc-incoming-banner');
+      if (bn) {
+        bn.style.display = 'none';
+        bn.innerHTML = '';
+      }
+    }
+
+    // Floating incoming call notification banner that works on ANY page (even if user minimizes fullscreen ring)
+    function _luxVcShowIncomingBanner(call) {
+      const bn = _luxVcEnsureIncomingBanner();
+      if (!call) {
+        bn.style.display = 'none';
+        bn.innerHTML = '';
+        return;
+      }
+      const avatar = call.callerAvatar || state.user?.avatar || '';
+      const name = call.callerName || 'User';
+      bn.style.display = 'block';
+      bn.innerHTML = `
+        <div style="display:flex;align-items:center;gap:12px;">
+          <img class="lux-vc-ring-avatar" src="${_luxVcEscape(avatar)}" style="width:48px;height:48px;border-radius:999px;object-fit:cover;border:2px solid #fde68a;flex-shrink:0;" />
+          <div style="min-width:0;flex:1;">
+            <p style="margin:0;font-size:10px;font-weight:900;letter-spacing:0.1em;text-transform:uppercase;color:#6ee7b7;">📹 Incoming Video Call</p>
+            <p style="margin:2px 0 0;font-size:14px;font-weight:900;color:#fde68a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${_luxVcEscape(name)}</p>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+            <button id="lux-vc-bn-decline" style="width:38px;height:38px;border-radius:999px;border:none;background:linear-gradient(135deg,#ef4444,#991b1b);color:#fff;font-size:16px;font-weight:900;cursor:pointer;">✕</button>
+            <button id="lux-vc-bn-accept" style="width:38px;height:38px;border-radius:999px;border:none;background:linear-gradient(135deg,#10b981,#047857);color:#fff;font-size:16px;font-weight:900;cursor:pointer;">📹</button>
+          </div>
+        </div>
+      `;
+      document.getElementById('lux-vc-bn-decline')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        declineLuxVideoCall();
+      });
+      document.getElementById('lux-vc-bn-accept')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        acceptLuxVideoCall();
+      });
+      bn.onclick = () => {
+        if (_luxVc.phase === 'incoming') {
+          _luxVc.isMinimizedIncoming = false;
+          _luxVcRenderOverlay();
+        }
+      };
     }
 
     function _luxVcUpdateHudText() {
@@ -20019,7 +20299,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
           bEl.style.background = 'rgba(16,185,129,0.28)';
           bEl.style.color = '#6ee7b7';
         } else {
-          bEl.textContent = `🪙 1M/min · Spent ${_luxVcFmtCoins(_luxVc.chargedCoins)}`;
+          bEl.textContent = `🪙 1M/min · ${_luxVcFmtCoins(_luxVc.chargedCoins)}`;
           bEl.style.background = 'rgba(245,158,11,0.26)';
           bEl.style.color = '#fde68a';
         }
@@ -20028,17 +20308,36 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
 
     function _luxVcRenderOverlay() {
       const el = _luxVcEnsureOverlay();
+      const bn = _luxVcEnsureIncomingBanner();
+
       if (_luxVc.phase === 'idle') {
+        _luxVcStopRingtone();
         _luxVcHideOverlay();
         return;
       }
+
+      // If incoming call was minimized, keep the floating banner visible across ALL pages
+      if (_luxVc.phase === 'incoming' && _luxVc.isMinimizedIncoming) {
+        el.style.display = 'none';
+        _luxVcShowIncomingBanner(_luxVc.activeCall);
+        return;
+      }
+
+      // Always show floating banner alongside fullscreen incoming call so it's impossible to miss on any page
+      if (_luxVc.phase === 'incoming') {
+        _luxVcShowIncomingBanner(_luxVc.activeCall);
+      } else {
+        bn.style.display = 'none';
+        bn.innerHTML = '';
+      }
+
       el.style.display = 'flex';
       el.style.flexDirection = 'column';
       el.style.alignItems = 'center';
       el.style.justifyContent = 'center';
 
       if (_luxVc.phase === 'gender_pick') {
-        el.style.background = 'rgba(3,7,6,0.92)';
+        el.style.background = 'rgba(3,7,6,0.94)';
         el.innerHTML = `
           <div style="width:90%;max-width:340px;background:linear-gradient(160deg,#0f1a15,#1a1406);border:2px solid #d4af37;border-radius:24px;padding:22px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,0.85);">
             <div style="font-size:38px;margin-bottom:6px;">📹</div>
@@ -20071,7 +20370,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
         el.style.background = 'radial-gradient(circle at top,#134e4a,#06110e 58%,#030605)';
         el.innerHTML = `
           <div style="text-align:center;padding:24px;max-width:340px;width:100%;">
-            <div style="width:124px;height:124px;margin:0 auto 18px;border-radius:999px;padding:4px;background:linear-gradient(135deg,#fde68a,#10b981,#d4af37);box-shadow:0 0 40px rgba(16,185,129,0.5);">
+            <div class="lux-vc-ring-avatar" style="width:124px;height:124px;margin:0 auto 18px;border-radius:999px;padding:4px;background:linear-gradient(135deg,#fde68a,#10b981,#d4af37);">
               <img src="${_luxVcEscape(fallbackAvatar)}" style="width:100%;height:100%;border-radius:999px;object-fit:cover;background:#0a0f0d;" />
             </div>
             <h2 style="margin:0;font-size:22px;font-weight:900;color:#fde68a;">${_luxVcEscape(peerName)}</h2>
@@ -20096,8 +20395,9 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
         el.style.background = 'radial-gradient(circle at top,#0f3f38,#06110e 58%,#020504)';
         el.innerHTML = `
           <div style="text-align:center;padding:24px;max-width:360px;width:100%;">
+            <button id="lux-vc-min-incoming" style="position:absolute;top:max(18px,env(safe-area-inset-top));right:16px;padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,0.25);background:rgba(0,0,0,0.5);color:#fde68a;font-size:11px;font-weight:800;cursor:pointer;">Hide Banner</button>
             <p style="margin:0 0 14px;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:#6ee7b7;font-weight:900;">Incoming 1v1 Video Call</p>
-            <div style="width:126px;height:126px;margin:0 auto 16px;border-radius:999px;padding:4px;background:linear-gradient(135deg,#34d399,#fde68a,#10b981);box-shadow:0 0 42px rgba(52,211,153,0.55);">
+            <div class="lux-vc-ring-avatar" style="width:126px;height:126px;margin:0 auto 16px;border-radius:999px;padding:4px;background:linear-gradient(135deg,#34d399,#fde68a,#10b981);">
               <img src="${_luxVcEscape(fallbackAvatar)}" style="width:100%;height:100%;border-radius:999px;object-fit:cover;background:#0a0f0d;" />
             </div>
             <h2 style="margin:0;font-size:22px;font-weight:900;color:#fde68a;">${_luxVcEscape(peerName)}</h2>
@@ -20116,45 +20416,114 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
         `;
         document.getElementById('lux-vc-decline-btn')?.addEventListener('click', () => declineLuxVideoCall());
         document.getElementById('lux-vc-accept-btn')?.addEventListener('click', () => acceptLuxVideoCall());
+        document.getElementById('lux-vc-min-incoming')?.addEventListener('click', () => {
+          _luxVc.isMinimizedIncoming = true;
+          _luxVcRenderOverlay();
+        });
         return;
       }
 
-      // Active 1v1 call UI
+      // Active 1v1 call UI with Smooth Video + Beauty & Enhance Filter Drawer
       el.style.background = '#050807';
       el.innerHTML = `
         <div style="position:relative;width:100%;height:100%;overflow:hidden;">
-          <video id="lux-vc-remote-video" autoplay playsinline style="width:100%;height:100%;object-fit:cover;background:#070d0b;"></video>
+          <video id="lux-vc-remote-video" class="lux-vc-smooth-video" autoplay playsinline webkit-playsinline style="width:100%;height:100%;object-fit:cover;background:#070d0b;"></video>
+          <div id="lux-vc-beauty-glow-remote"></div>
+
           <div id="lux-vc-remote-fallback" style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at center,#12352f,#050807 70%);">
             <img src="${_luxVcEscape(fallbackAvatar)}" style="width:118px;height:118px;border-radius:999px;object-fit:cover;border:3px solid #fde68a;box-shadow:0 0 32px rgba(212,175,55,0.4);" />
             <p style="margin:12px 0 0;font-size:16px;font-weight:800;color:#fde68a;">${_luxVcEscape(peerName)}</p>
-            <p id="lux-vc-conn-status" style="margin:4px 0 0;font-size:11px;color:#a7f3d0;">Connected · Waiting for video</p>
+            <p id="lux-vc-conn-status" style="margin:4px 0 0;font-size:11px;color:#a7f3d0;">Connecting HD Video…</p>
           </div>
-          <div style="position:absolute;top:16px;left:14px;right:14px;display:flex;align-items:center;justify-content:space-between;gap:8px;z-index:5;">
-            <div style="padding:7px 12px;border-radius:999px;background:rgba(0,0,0,0.62);border:1px solid rgba(253,230,138,0.45);display:flex;align-items:center;gap:8px;min-width:0;">
+
+          <!-- Top HUD -->
+          <div style="position:absolute;top:max(14px,env(safe-area-inset-top));left:14px;right:14px;display:flex;align-items:center;justify-content:space-between;gap:8px;z-index:8;">
+            <div style="padding:7px 12px;border-radius:999px;background:rgba(0,0,0,0.62);border:1px solid rgba(253,230,138,0.45);display:flex;align-items:center;gap:8px;min-width:0;backdrop-filter:blur(8px);">
               <span style="width:8px;height:8px;border-radius:999px;background:#10b981;flex-shrink:0;"></span>
-              <span style="font-size:12px;font-weight:800;color:#fde68a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:130px;">${_luxVcEscape(peerName)}</span>
+              <span style="font-size:12px;font-weight:800;color:#fde68a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:120px;">${_luxVcEscape(peerName)}</span>
               <span id="lux-vc-timer" style="font-size:12px;font-weight:800;color:#fff;font-variant-numeric:tabular-nums;">00:00</span>
             </div>
-            <div id="lux-vc-billing-pill" style="padding:6px 11px;border-radius:999px;border:1px solid rgba(255,255,255,0.2);font-size:10px;font-weight:900;white-space:nowrap;"></div>
+            <div id="lux-vc-billing-pill" style="padding:6px 11px;border-radius:999px;border:1px solid rgba(255,255,255,0.2);font-size:10px;font-weight:900;white-space:nowrap;backdrop-filter:blur(8px);"></div>
           </div>
-          <div style="position:absolute;top:72px;right:14px;width:104px;height:146px;border-radius:16px;overflow:hidden;border:2px solid #d4af37;background:#0a0f0d;box-shadow:0 8px 24px rgba(0,0,0,0.7);z-index:6;">
-            <video id="lux-vc-local-video" autoplay muted playsinline style="width:100%;height:100%;object-fit:cover;transform:scaleX(-1);"></video>
+
+          <!-- Local PiP Preview with Live Beauty Filter & Soft Glow -->
+          <div style="position:absolute;top:max(68px,calc(env(safe-area-inset-top) + 56px));right:14px;width:108px;height:152px;border-radius:16px;overflow:hidden;border:2px solid #d4af37;background:#0a0f0d;box-shadow:0 10px 26px rgba(0,0,0,0.75);z-index:9;">
+            <video id="lux-vc-local-video" class="lux-vc-smooth-video" autoplay muted playsinline webkit-playsinline style="width:100%;height:100%;object-fit:cover;transform:scaleX(-1) translateZ(0);"></video>
+            <div id="lux-vc-beauty-glow-local"></div>
             <div id="lux-vc-local-off" style="display:none;position:absolute;inset:0;align-items:center;justify-content:center;background:#0d1412;font-size:11px;color:#cbd5e1;font-weight:700;">Cam Off</div>
           </div>
-          <div style="position:absolute;left:0;right:0;bottom:28px;display:flex;align-items:center;justify-content:center;gap:18px;z-index:6;">
-            <button id="lux-vc-mute-btn" title="Mute Mic" style="width:54px;height:54px;border-radius:999px;border:1px solid rgba(255,255,255,0.25);background:rgba(0,0,0,0.68);color:#fff;font-size:20px;cursor:pointer;">🎤</button>
-            <button id="lux-vc-cam-btn" title="Toggle Camera" style="width:54px;height:54px;border-radius:999px;border:1px solid rgba(255,255,255,0.25);background:rgba(0,0,0,0.68);color:#fff;font-size:20px;cursor:pointer;">📷</button>
-            <button id="lux-vc-flip-btn" title="Switch Camera" style="width:54px;height:54px;border-radius:999px;border:1px solid rgba(255,255,255,0.25);background:rgba(0,0,0,0.68);color:#fff;font-size:20px;cursor:pointer;">🔄</button>
-            <button id="lux-vc-end-btn" title="End Call" style="width:62px;height:62px;border-radius:999px;border:none;background:linear-gradient(135deg,#ef4444,#b91c1c);color:#fff;font-size:22px;cursor:pointer;box-shadow:0 8px 24px rgba(220,38,38,0.55);">📞</button>
+
+          <!-- Beauty & Enhance Filter Panel -->
+          <div id="lux-vc-beauty-drawer" class="lux-vc-beauty-panel" style="display:${_luxVc.showBeautyDrawer ? 'block' : 'none'};position:absolute;left:12px;right:12px;bottom:104px;padding:12px;z-index:10;">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;gap:8px;">
+              <span style="font-size:11px;font-weight:900;color:#fde68a;letter-spacing:0.06em;">✨ BEAUTY & ENHANCE</span>
+              <div style="display:flex;align-items:center;gap:6px;">
+                <button id="lux-vc-beauty-remote-btn" style="padding:4px 9px;border-radius:999px;border:1px solid rgba(255,255,255,0.2);color:#fff;font-size:9px;font-weight:800;cursor:pointer;"></button>
+                <button id="lux-vc-beauty-close" style="width:22px;height:22px;border-radius:999px;border:none;background:rgba(255,255,255,0.14);color:#fff;font-size:11px;cursor:pointer;">✕</button>
+              </div>
+            </div>
+            <div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;">
+              ${LUX_VC_FILTERS.map(f => `
+                <button class="lux-vc-filter-pill ${_luxVc.beautyPreset === f.id ? 'active' : ''}" data-preset="${f.id}"
+                  style="padding:6px 10px;border-radius:999px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.08);color:#fff;font-size:10px;font-weight:800;">
+                  ${f.icon} ${f.label}
+                </button>
+              `).join('')}
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;margin-top:6px;">
+              <span style="font-size:10px;color:#cbd5e1;font-weight:700;">Strength</span>
+              <input id="lux-vc-beauty-slider" type="range" min="0" max="100" value="${_luxVc.beautyIntensity}" style="flex:1;accent-color:#fde68a;" />
+              <span id="lux-vc-beauty-val" style="font-size:10px;font-weight:900;color:#fde68a;width:32px;text-align:right;">${_luxVc.beautyIntensity}%</span>
+            </div>
+          </div>
+
+          <!-- Bottom Call Control Bar -->
+          <div style="position:absolute;left:0;right:0;bottom:max(22px,env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:center;gap:13px;z-index:10;">
+            <button id="lux-vc-mute-btn" title="Mute Mic" style="width:50px;height:50px;border-radius:999px;border:1px solid rgba(255,255,255,0.25);background:${_luxVc.micMuted ? 'rgba(220,38,38,0.85)' : 'rgba(0,0,0,0.68)'};color:#fff;font-size:19px;cursor:pointer;backdrop-filter:blur(8px);">${_luxVc.micMuted ? '🔇' : '🎤'}</button>
+            <button id="lux-vc-cam-btn" title="Toggle Camera" style="width:50px;height:50px;border-radius:999px;border:1px solid rgba(255,255,255,0.25);background:${_luxVc.camOff ? 'rgba(220,38,38,0.85)' : 'rgba(0,0,0,0.68)'};color:#fff;font-size:19px;cursor:pointer;backdrop-filter:blur(8px);">${_luxVc.camOff ? '🚫' : '📷'}</button>
+            <button id="lux-vc-beauty-btn" title="Beauty & Enhance Filter" style="width:50px;height:50px;border-radius:999px;border:1px solid rgba(253,230,138,0.65);background:rgba(0,0,0,0.68);color:#fff;font-size:19px;cursor:pointer;backdrop-filter:blur(8px);">✨</button>
+            <button id="lux-vc-flip-btn" title="Switch Camera" style="width:50px;height:50px;border-radius:999px;border:1px solid rgba(255,255,255,0.25);background:rgba(0,0,0,0.68);color:#fff;font-size:19px;cursor:pointer;backdrop-filter:blur(8px);">🔄</button>
+            <button id="lux-vc-end-btn" title="End Call" style="width:58px;height:58px;border-radius:999px;border:none;background:linear-gradient(135deg,#ef4444,#b91c1c);color:#fff;font-size:21px;cursor:pointer;box-shadow:0 8px 24px rgba(220,38,38,0.55);">📞</button>
           </div>
         </div>
       `;
       _luxVcUpdateHudText();
       _luxVcAttachStreams();
+      _luxVcApplyBeautyFilters();
+
       document.getElementById('lux-vc-mute-btn')?.addEventListener('click', toggleLuxVcMic);
       document.getElementById('lux-vc-cam-btn')?.addEventListener('click', toggleLuxVcCam);
       document.getElementById('lux-vc-flip-btn')?.addEventListener('click', switchLuxVcCamera);
       document.getElementById('lux-vc-end-btn')?.addEventListener('click', () => endLuxVideoCall('ended'));
+      document.getElementById('lux-vc-beauty-btn')?.addEventListener('click', () => {
+        _luxVc.showBeautyDrawer = !_luxVc.showBeautyDrawer;
+        const dr = document.getElementById('lux-vc-beauty-drawer');
+        if (dr) dr.style.display = _luxVc.showBeautyDrawer ? 'block' : 'none';
+      });
+      document.getElementById('lux-vc-beauty-close')?.addEventListener('click', () => {
+        _luxVc.showBeautyDrawer = false;
+        const dr = document.getElementById('lux-vc-beauty-drawer');
+        if (dr) dr.style.display = 'none';
+      });
+      document.getElementById('lux-vc-beauty-remote-btn')?.addEventListener('click', () => {
+        _luxVc.beautyRemote = !_luxVc.beautyRemote;
+        _luxVcApplyBeautyFilters();
+      });
+      document.getElementById('lux-vc-beauty-slider')?.addEventListener('input', (ev) => {
+        _luxVc.beautyIntensity = Number(ev.target.value || 0);
+        _luxVcSaveFilterPrefs();
+        _luxVcApplyBeautyFilters();
+      });
+      document.querySelectorAll('.lux-vc-filter-pill').forEach(pill => {
+        pill.addEventListener('click', () => {
+          _luxVc.beautyPreset = pill.dataset.preset || 'beauty';
+          if (_luxVc.beautyPreset !== 'off' && _luxVc.beautyIntensity < 15) _luxVc.beautyIntensity = 70;
+          const sl = document.getElementById('lux-vc-beauty-slider');
+          if (sl) sl.value = String(_luxVc.beautyIntensity);
+          _luxVcSaveFilterPrefs();
+          _luxVcApplyBeautyFilters();
+        });
+      });
     }
 
     function _luxVcAttachStreams() {
@@ -20162,14 +20531,18 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
       const rv = document.getElementById('lux-vc-remote-video');
       const rf = document.getElementById('lux-vc-remote-fallback');
       if (lv && _luxVc.localStream) {
-        lv.srcObject = _luxVc.localStream;
+        if (lv.srcObject !== _luxVc.localStream) lv.srcObject = _luxVc.localStream;
         lv.play?.().catch(() => {});
       }
       if (rv && _luxVc.remoteStream && _luxVc.remoteStream.getTracks().length > 0) {
-        rv.srcObject = _luxVc.remoteStream;
+        if (rv.srcObject !== _luxVc.remoteStream) rv.srcObject = _luxVc.remoteStream;
         rv.play?.().catch(() => {});
-        if (rf) rf.style.display = 'none';
+        const hasLiveVideo = _luxVc.remoteStream.getVideoTracks().some(t => t.readyState === 'live');
+        if (rf) rf.style.display = hasLiveVideo ? 'none' : 'flex';
+        const st = document.getElementById('lux-vc-conn-status');
+        if (st) st.textContent = hasLiveVideo ? 'HD Video Connected' : 'Audio Connected';
       }
+      _luxVcApplyBeautyFilters();
     }
 
     async function _luxVcOpenLocalMedia() {
@@ -20180,14 +20553,26 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
       }
       try {
         const s = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: _luxVc.facingMode, width: { ideal: 640 }, height: { ideal: 960 } },
-          audio: true
+          video: {
+            facingMode: _luxVc.facingMode,
+            width: { ideal: 720, max: 1280 },
+            height: { ideal: 1280, max: 1280 },
+            frameRate: { ideal: 30, min: 20, max: 30 }
+          },
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true
+          }
         });
         _luxVc.localStream = s;
         return s;
       } catch (e) {
         try {
-          const audioOnly = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+          const audioOnly = await navigator.mediaDevices.getUserMedia({
+            audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+            video: false
+          });
           _luxVc.localStream = audioOnly;
           _luxVcToast('Camera blocked — connected with mic only.');
           return audioOnly;
@@ -20198,17 +20583,40 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
       }
     }
 
+    function _luxVcTuneVideoSender(pc) {
+      try {
+        const sender = pc.getSenders().find(s => s.track && s.track.kind === 'video');
+        if (!sender || !sender.getParameters || !sender.setParameters) return;
+        const params = sender.getParameters();
+        if (!params.encodings || params.encodings.length === 0) params.encodings = [{}];
+        params.encodings[0].maxBitrate = 1200000;
+        params.encodings[0].maxFramerate = 30;
+        params.degradationPreference = 'maintain-framerate';
+        sender.setParameters(params).catch(() => {});
+      } catch (e) {}
+    }
+
     function _luxVcCleanupMedia() {
+      _luxVcStopRingtone();
       try { if (_luxVc.timerInt) clearInterval(_luxVc.timerInt); } catch (e) {}
       try { if (_luxVc.billingInt) clearInterval(_luxVc.billingInt); } catch (e) {}
+      try { if (_luxVc.sigInt) clearInterval(_luxVc.sigInt); } catch (e) {}
       try { if (_luxVc.ringTimeout) clearTimeout(_luxVc.ringTimeout); } catch (e) {}
       _luxVc.timerInt = null;
       _luxVc.billingInt = null;
+      _luxVc.sigInt = null;
       _luxVc.ringTimeout = null;
+      try {
+        const lv = document.getElementById('lux-vc-local-video');
+        const rv = document.getElementById('lux-vc-remote-video');
+        if (lv) lv.srcObject = null;
+        if (rv) rv.srcObject = null;
+      } catch (e) {}
       try {
         if (_luxVc.pc) {
           _luxVc.pc.onicecandidate = null;
           _luxVc.pc.ontrack = null;
+          _luxVc.pc.onconnectionstatechange = null;
           _luxVc.pc.close();
         }
       } catch (e) {}
@@ -20225,12 +20633,16 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
       _luxVc.signalIdx = 0;
       _luxVc.micMuted = false;
       _luxVc.camOff = false;
+      _luxVc.isMinimizedIncoming = false;
+      _luxVc.showBeautyDrawer = false;
     }
 
     async function _luxVcCreatePeerConnection(callId) {
       if (_luxVc.pc || typeof RTCPeerConnection === 'undefined') return _luxVc.pc;
       const pc = new RTCPeerConnection({
-        iceCandidatePoolSize: 4,
+        iceCandidatePoolSize: 6,
+        bundlePolicy: 'max-bundle',
+        rtcpMuxPolicy: 'require',
         iceServers: [
           { urls: 'stun:stun.l.google.com:19302' },
           { urls: 'stun:stun1.l.google.com:19302' },
@@ -20240,8 +20652,17 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
         ]
       });
       pc.onconnectionstatechange = () => {
-        if (pc.connectionState === 'connected') _luxVcAttachStreams();
-        else if (pc.connectionState === 'failed') _luxVcToast('Connection weak — retrying video link...');
+        const st = document.getElementById('lux-vc-conn-status');
+        if (pc.connectionState === 'connected') {
+          if (st) st.textContent = 'HD Video Connected';
+          _luxVcAttachStreams();
+          _luxVcTuneVideoSender(pc);
+        } else if (pc.connectionState === 'connecting') {
+          if (st) st.textContent = 'Connecting Smooth HD…';
+        } else if (pc.connectionState === 'failed') {
+          if (st) st.textContent = 'Weak network — reconnecting…';
+          try { pc.restartIce?.(); } catch (e) {}
+        }
       };
       _luxVc.pc = pc;
       _luxVc.remoteStream = new MediaStream();
@@ -20249,6 +20670,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
         _luxVc.localStream.getTracks().forEach(t => {
           try { pc.addTrack(t, _luxVc.localStream); } catch (e) {}
         });
+        _luxVcTuneVideoSender(pc);
       }
       pc.ontrack = (ev) => {
         if (ev.streams && ev.streams[0]) {
@@ -20285,7 +20707,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
       if (!sigs || typeof sigs !== 'object') return;
       _luxVc.pendingIce = Array.isArray(_luxVc.pendingIce) ? _luxVc.pendingIce : [];
       const entries = Object.entries(sigs);
-      // Pass 1: apply SDP offer/answer BEFORE ICE candidates to prevent InvalidStateError drops
+      // Pass 1: apply SDP offer/answer BEFORE ICE candidates
       for (const [k, s] of entries) {
         if (!s || s.from === state.user.id || _luxVc.appliedSignals.has(k)) continue;
         if (s.type === 'offer' && _luxVc.role === 'callee' && !_luxVc.pc.currentRemoteDescription) {
@@ -20321,8 +20743,10 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
       }
     }
 
-    function _luxVcBeginActiveSession() {
+    function _luxVcBeginActiveSession(callId) {
+      _luxVcStopRingtone();
       _luxVc.phase = 'active';
+      _luxVc.isMinimizedIncoming = false;
       _luxVc.seconds = 0;
       _luxVc.chargedCoins = 0;
       _luxVcRenderOverlay();
@@ -20337,6 +20761,13 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
         _luxVc.seconds++;
         _luxVcUpdateHudText();
       }, 1000);
+
+      // Fast signal handshake loop while connecting (every 900ms)
+      if (_luxVc.sigInt) clearInterval(_luxVc.sigInt);
+      _luxVc.sigInt = setInterval(() => {
+        if (_luxVc.phase !== 'active' || !callId) return;
+        _luxVcProcessSignals(callId);
+      }, 900);
 
       if (_luxVc.billingInt) clearInterval(_luxVc.billingInt);
       _luxVc.billingInt = setInterval(() => {
@@ -20365,6 +20796,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
         _luxVc.role = 'callee';
         _luxVc.phase = 'incoming';
         _luxVcRenderOverlay();
+        _luxVcStartRingtone();
       } else {
         _luxVcHideOverlay();
       }
@@ -20429,6 +20861,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
     async function acceptLuxVideoCall() {
       const call = _luxVc.activeCall;
       if (!call || _luxVc.phase !== 'incoming') return;
+      _luxVcStopRingtone();
       if (!_luxVcIsMale() && !_luxVcIsFemale()) {
         _luxVc.pendingIncoming = call;
         _luxVc.phase = 'gender_pick';
@@ -20442,10 +20875,13 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
       }
       await _luxVcOpenLocalMedia();
       await _luxVcCreatePeerConnection(call.id);
-      await _luxVcDbWrite(`lux_video_calls/${call.id}/status`, 'accepted');
-      await _luxVcDbWrite(`lux_video_calls/${call.id}/acceptedAt`, Date.now());
-      await _luxVcDbWrite(`lux_video_calls/${call.id}/updatedAt`, Date.now());
-      _luxVcBeginActiveSession();
+      // Single atomic PATCH so caller never sees accepted before timestamp
+      await _luxVcDbWrite(`lux_video_calls/${call.id}`, {
+        status: 'accepted',
+        acceptedAt: Date.now(),
+        updatedAt: Date.now()
+      }, 'PATCH');
+      _luxVcBeginActiveSession(call.id);
       _luxVcProcessSignals(call.id);
     }
 
@@ -20453,8 +20889,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
       const call = _luxVc.activeCall;
       if (call && call.id) {
         _luxVc.dismissedIds.add(call.id);
-        _luxVcDbWrite(`lux_video_calls/${call.id}/status`, 'declined');
-        _luxVcDbWrite(`lux_video_calls/${call.id}/updatedAt`, Date.now());
+        _luxVcDbWrite(`lux_video_calls/${call.id}`, { status: 'declined', updatedAt: Date.now() }, 'PATCH');
       }
       _luxVcCleanupMedia();
       _luxVc.activeCall = null;
@@ -20467,9 +20902,11 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
       const call = _luxVc.activeCall;
       if (call && call.id) {
         _luxVc.dismissedIds.add(call.id);
-        _luxVcDbWrite(`lux_video_calls/${call.id}/status`, reason || 'ended');
-        _luxVcDbWrite(`lux_video_calls/${call.id}/endedBy`, state.user?.id || '');
-        _luxVcDbWrite(`lux_video_calls/${call.id}/updatedAt`, Date.now());
+        _luxVcDbWrite(`lux_video_calls/${call.id}`, {
+          status: reason || 'ended',
+          endedBy: state.user?.id || '',
+          updatedAt: Date.now()
+        }, 'PATCH');
       }
       _luxVcCleanupMedia();
       _luxVc.activeCall = null;
@@ -20506,7 +20943,15 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
       if (!navigator.mediaDevices?.getUserMedia || !_luxVc.localStream) return;
       _luxVc.facingMode = _luxVc.facingMode === 'user' ? 'environment' : 'user';
       try {
-        const ns = await navigator.mediaDevices.getUserMedia({ video: { facingMode: _luxVc.facingMode }, audio: false });
+        const ns = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: _luxVc.facingMode,
+            width: { ideal: 720, max: 1280 },
+            height: { ideal: 1280, max: 1280 },
+            frameRate: { ideal: 30, min: 20, max: 30 }
+          },
+          audio: false
+        });
         const newTrack = ns.getVideoTracks()[0];
         if (!newTrack) return;
         const oldTracks = _luxVc.localStream.getVideoTracks();
@@ -20517,87 +20962,100 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
         _luxVc.localStream.addTrack(newTrack);
         if (_luxVc.pc) {
           const sender = _luxVc.pc.getSenders().find(s => s.track && s.track.kind === 'video');
-          if (sender) await sender.replaceTrack(newTrack);
+          if (sender) {
+            await sender.replaceTrack(newTrack);
+            _luxVcTuneVideoSender(_luxVc.pc);
+          }
         }
         const lv = document.getElementById('lux-vc-local-video');
         if (lv) {
           lv.srcObject = _luxVc.localStream;
-          lv.style.transform = _luxVc.facingMode === 'user' ? 'scaleX(-1)' : 'none';
+          lv.play?.().catch(() => {});
         }
+        _luxVcApplyBeautyFilters();
       } catch (e) {
         _luxVcToast('Could not switch camera.');
       }
     }
 
     async function _luxVcPollCalls() {
+      if (_luxVc.isPolling) return;
       if (!state.user?.id || !state.firebaseConfig?.enabled) return;
-      const calls = await _luxVcDbRead('lux_video_calls');
-      if (!calls || typeof calls !== 'object') return;
-      const now = Date.now();
+      _luxVc.isPolling = true;
+      try {
+        const calls = await _luxVcDbRead('lux_video_calls');
+        if (!calls || typeof calls !== 'object') return;
+        const now = Date.now();
 
-      // Update active or outgoing call state
-      if (_luxVc.activeCall && _luxVc.activeCall.id) {
-        const live = calls[_luxVc.activeCall.id];
-        if (!live) return;
-        if (_luxVc.phase === 'outgoing' && live.status === 'accepted') {
-          if (_luxVc.ringTimeout) { clearTimeout(_luxVc.ringTimeout); _luxVc.ringTimeout = null; }
-          await _luxVcCreatePeerConnection(live.id);
-          if (_luxVc.pc) {
-            try {
-              const offer = await _luxVc.pc.createOffer();
-              await _luxVc.pc.setLocalDescription(offer);
-              await _luxVcDbWrite(`lux_video_calls/${live.id}/signals/caller_offer`, {
-                from: state.user.id,
-                type: 'offer',
-                sdp: { type: offer.type, sdp: offer.sdp }
-              });
-            } catch (e) {}
+        // Update active or outgoing call state
+        if (_luxVc.activeCall && _luxVc.activeCall.id) {
+          const live = calls[_luxVc.activeCall.id];
+          if (!live) return;
+          if (_luxVc.phase === 'outgoing' && live.status === 'accepted') {
+            if (_luxVc.ringTimeout) { clearTimeout(_luxVc.ringTimeout); _luxVc.ringTimeout = null; }
+            await _luxVcCreatePeerConnection(live.id);
+            if (_luxVc.pc && !_luxVc.pc.localDescription) {
+              try {
+                const offer = await _luxVc.pc.createOffer({ offerToReceiveAudio: true, offerToReceiveVideo: true });
+                await _luxVc.pc.setLocalDescription(offer);
+                await _luxVcDbWrite(`lux_video_calls/${live.id}/signals/caller_offer`, {
+                  from: state.user.id,
+                  type: 'offer',
+                  sdp: { type: offer.type, sdp: offer.sdp }
+                });
+              } catch (e) {}
+            }
+            _luxVcBeginActiveSession(live.id);
+            _luxVcProcessSignals(live.id);
+          } else if (['declined', 'ended', 'cancelled', 'missed', 'insufficient_coins'].includes(live.status)) {
+            if (live.status === 'declined') _luxVcToast('Call declined.');
+            else if (live.status === 'ended') _luxVcToast('Call ended.');
+            _luxVcCleanupMedia();
+            _luxVc.activeCall = null;
+            _luxVc.phase = 'idle';
+            _luxVc.role = null;
+            _luxVcHideOverlay();
+          } else if (_luxVc.phase === 'active') {
+            _luxVcProcessSignals(live.id);
           }
-          _luxVcBeginActiveSession();
-          _luxVcProcessSignals(live.id);
-        } else if (['declined', 'ended', 'cancelled', 'missed', 'insufficient_coins'].includes(live.status)) {
-          if (live.status === 'declined') _luxVcToast('Call declined.');
-          else if (live.status === 'ended') _luxVcToast('Call ended.');
-          _luxVcCleanupMedia();
-          _luxVc.activeCall = null;
-          _luxVc.phase = 'idle';
-          _luxVc.role = null;
-          _luxVcHideOverlay();
-        } else if (_luxVc.phase === 'active') {
-          _luxVcProcessSignals(live.id);
+          return;
         }
-        return;
-      }
 
-      // Look for fresh incoming ringing calls addressed to current user
-      if (_luxVc.phase === 'idle') {
-        const incoming = Object.values(calls).find(c =>
-          c &&
-          c.id &&
-          c.calleeId === state.user.id &&
-          c.status === 'ringing' &&
-          !_luxVc.dismissedIds.has(c.id) &&
-          (now - Number(c.createdAt || 0)) < 60000
-        );
-        if (incoming) {
-          _luxVc.activeCall = incoming;
-          _luxVc.role = 'callee';
-          _luxVc.phase = 'incoming';
-          _luxVcRenderOverlay();
-          if (typeof sendAppNotification === 'function') {
-            sendAppNotification(
-              '📹 Incoming Video Call',
-              `${incoming.callerName || 'Someone'} is calling you on LUX VOICE CHAT ROOM!`,
-              { id: `vc_in_${incoming.id}`, tag: 'lux-video-call' }
-            );
+        // Look for fresh incoming ringing calls addressed to current user (ANY page!)
+        if (_luxVc.phase === 'idle') {
+          const myId = String(state.user.id || '');
+          const incoming = Object.values(calls).find(c =>
+            c &&
+            c.id &&
+            String(c.calleeId || '') === myId &&
+            c.status === 'ringing' &&
+            !_luxVc.dismissedIds.has(c.id) &&
+            (now - Number(c.createdAt || 0)) < 65000
+          );
+          if (incoming) {
+            _luxVc.activeCall = incoming;
+            _luxVc.role = 'callee';
+            _luxVc.phase = 'incoming';
+            _luxVc.isMinimizedIncoming = false;
+            _luxVcRenderOverlay();
+            _luxVcStartRingtone();
+            if (typeof sendAppNotification === 'function') {
+              sendAppNotification(
+                '📹 Incoming Video Call',
+                `${incoming.callerName || 'Someone'} is calling you on LUX VOICE CHAT ROOM!`,
+                { id: `vc_in_${incoming.id}`, tag: 'lux-video-call' }
+              );
+            }
           }
         }
+      } finally {
+        _luxVc.isPolling = false;
       }
     }
 
     function _luxVcStartRealtimeListener() {
       if (_luxVc.pollInt) clearInterval(_luxVc.pollInt);
-      _luxVc.pollInt = setInterval(_luxVcPollCalls, 2000);
+      _luxVc.pollInt = setInterval(_luxVcPollCalls, 1600);
       try {
         const base = _luxVcDbBase();
         if (base && typeof EventSource !== 'undefined' && !_luxVc.sse) {
@@ -20607,7 +21065,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
           es.onerror = () => {
             try { es.close(); } catch (e) {}
             _luxVc.sse = null;
-            setTimeout(() => { if (!_luxVc.sse) _luxVcStartRealtimeListener(); }, 6000);
+            setTimeout(() => { if (!_luxVc.sse) _luxVcStartRealtimeListener(); }, 5000);
           };
           _luxVc.sse = es;
         }
@@ -20621,11 +21079,18 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
         } else {
           _luxVcCleanupMedia();
         }
-        if (_luxVc.sse) { _luxVc.sse.close(); _luxVc.sse = null; }
       } catch (e) {}
     });
 
-    setTimeout(_luxVcStartRealtimeListener, 1500);
+    // Expose globals and auto-start listener on every page load
+    window.startLuxVideoCall = startLuxVideoCall;
+    window.acceptLuxVideoCall = acceptLuxVideoCall;
+    window.declineLuxVideoCall = declineLuxVideoCall;
+    window.endLuxVideoCall = endLuxVideoCall;
+    window._luxVcPollCalls = _luxVcPollCalls;
+    try {
+      setTimeout(() => { _luxVcStartRealtimeListener(); _luxVcPollCalls(); }, 900);
+    } catch (e) {}
   </script>
 
 
