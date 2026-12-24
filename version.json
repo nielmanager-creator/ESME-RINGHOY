@@ -1,5 +1,6 @@
 {
-  "version": "v95",
-  "cache": "esme-ringhoy-v95",
-  "updated": "2026-12-21T20:43:30+08:00"
+  "version": "v97",
+  "cache": "esme-ringhoy-v97",
+  "build": "2026-12-23",
+  "notes": "Upgraded all 6 Noble tiers (Knight to King) with distinct 3D animated avatar frames, background effects, nameplates, daily coins return, room effects, Noble Limited perks, and interactive custom background themes."
 }

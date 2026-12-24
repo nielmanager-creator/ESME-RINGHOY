@@ -1440,6 +1440,186 @@
       overflow-anchor: auto !important;
     }
   </style>
+
+  <style id="lux-noble-3d-styles">
+    /* v97: Rich 3D & Animated Noble Perks (Scoped strictly to Noble page & Noble badges so rest of app stays flat/jump-free) */
+    @keyframes nobleSpinCW {
+      0%   { transform: rotateZ(0deg) rotateX(18deg); }
+      100% { transform: rotateZ(360deg) rotateX(18deg); }
+    }
+    @keyframes nobleSpinCCW {
+      0%   { transform: rotateZ(360deg) rotateY(14deg); }
+      100% { transform: rotateZ(0deg) rotateY(14deg); }
+    }
+    @keyframes nobleFloat3D {
+      0%, 100% { transform: perspective(700px) rotateX(4deg) rotateY(-6deg) translateY(0px); }
+      50%      { transform: perspective(700px) rotateX(-4deg) rotateY(6deg) translateY(-5px); }
+    }
+    @keyframes nobleCardTilt {
+      0%, 100% { transform: perspective(800px) rotateX(2.5deg) rotateY(-2.5deg); }
+      50%      { transform: perspective(800px) rotateX(-2.5deg) rotateY(2.5deg); }
+    }
+    @keyframes nobleShimmer {
+      0%   { transform: translateX(-130%) skewX(-22deg); }
+      100% { transform: translateX(230%) skewX(-22deg); }
+    }
+    @keyframes nobleAurora {
+      0%   { background-position: 0% 50%; }
+      50%  { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    @keyframes noblePulseRing {
+      0%   { transform: scale(0.72); opacity: 0.9; }
+      100% { transform: scale(1.42); opacity: 0; }
+    }
+    @keyframes nobleSparkDrift {
+      0%   { transform: translateY(10px) scale(0.6); opacity: 0; }
+      45%  { opacity: 1; }
+      100% { transform: translateY(-22px) scale(1.1); opacity: 0; }
+    }
+    @keyframes nobleCrownBounce {
+      0%, 100% { transform: translateZ(26px) translateY(0px) rotate(-3deg); }
+      50%      { transform: translateZ(34px) translateY(-6px) rotate(3deg); }
+    }
+    @keyframes noblePlateGlow {
+      0%, 100% { box-shadow: 0 6px 18px rgba(0,0,0,0.45), 0 0 12px var(--noble-aura, rgba(253,230,138,0.45)); }
+      50%      { box-shadow: 0 10px 24px rgba(0,0,0,0.55), 0 0 24px var(--noble-aura, rgba(253,230,138,0.85)); }
+    }
+
+    /* Override global flat 2D rule strictly inside Noble 3D elements */
+    .noble-stage,
+    .noble-stage * {
+      backface-visibility: visible !important;
+    }
+    .noble-stage {
+      perspective: 950px !important;
+      transform-style: preserve-3d !important;
+    }
+    .noble-3d-crest {
+      transform-style: preserve-3d !important;
+      animation: nobleFloat3D 4.2s ease-in-out infinite !important;
+      position: relative;
+    }
+    .noble-3d-ring {
+      position: absolute;
+      inset: -6px;
+      border-radius: 9999px;
+      padding: 3px;
+      transform-style: preserve-3d !important;
+      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      animation: nobleSpinCW var(--noble-speed, 3.6s) linear infinite !important;
+      pointer-events: none;
+    }
+    .noble-3d-ring-inner {
+      position: absolute;
+      inset: 2px;
+      border-radius: 9999px;
+      padding: 2px;
+      transform-style: preserve-3d !important;
+      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      animation: nobleSpinCCW calc(var(--noble-speed, 3.6s) * 1.15) linear infinite !important;
+      pointer-events: none;
+    }
+    .noble-3d-crown {
+      display: inline-block;
+      animation: nobleCrownBounce 2.6s ease-in-out infinite !important;
+      filter: drop-shadow(0 6px 12px rgba(0,0,0,0.65));
+    }
+    .noble-3d-card {
+      transform-style: preserve-3d !important;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.25s ease, box-shadow 0.25s ease !important;
+      animation: nobleCardTilt 6.5s ease-in-out infinite !important;
+    }
+    .noble-3d-card:nth-child(2n) { animation-delay: -1.6s !important; }
+    .noble-3d-card:nth-child(3n) { animation-delay: -3.2s !important; }
+    .noble-3d-card::after {
+      content: '';
+      position: absolute;
+      top: 0; left: 0;
+      width: 48%; height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.16), transparent);
+      animation: nobleShimmer 3.8s ease-in-out infinite !important;
+      pointer-events: none;
+    }
+    .noble-3d-card:nth-child(2n)::after { animation-delay: 1.1s !important; }
+    .noble-3d-plate {
+      position: relative;
+      overflow: hidden;
+      transform: perspective(500px) rotateX(8deg) !important;
+      animation: noblePlateGlow 2.8s ease-in-out infinite !important;
+    }
+    .noble-3d-plate::after {
+      content: '';
+      position: absolute;
+      top: 0; left: 0;
+      width: 55%; height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.45), transparent);
+      animation: nobleShimmer 2.6s linear infinite !important;
+      pointer-events: none;
+    }
+    .noble-3d-bgfx {
+      background-size: 260% 260% !important;
+      animation: nobleAurora 5.5s ease infinite !important;
+      position: relative;
+      overflow: hidden;
+    }
+    .noble-3d-roomfx {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .noble-3d-roomfx::before,
+    .noble-3d-roomfx::after {
+      content: '';
+      position: absolute;
+      width: 44px; height: 44px;
+      border-radius: 9999px;
+      border: 2px solid var(--noble-accent, #fde68a);
+      animation: noblePulseRing 2.1s ease-out infinite !important;
+      pointer-events: none;
+    }
+    .noble-3d-roomfx::after {
+      animation-delay: 1.05s !important;
+    }
+    .noble-spark {
+      position: absolute;
+      font-size: 10px;
+      color: var(--noble-accent, #fde68a);
+      animation: nobleSparkDrift 2.6s ease-in-out infinite !important;
+      pointer-events: none;
+    }
+    .noble-power-bar {
+      background-size: 200% 100% !important;
+      animation: nobleAurora 3s linear infinite !important;
+    }
+    .noble-custom-swatch {
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.2s ease, box-shadow 0.2s ease !important;
+    }
+    .noble-custom-swatch:active {
+      transform: scale(0.95) !important;
+    }
+    /* Fix duplicate line-height/shadow on Noble hero */
+    .noble-tier-tab-active {
+      background: linear-gradient(135deg, rgba(253,230,138,0.25), rgba(255,255,255,0.08));
+      border: 1px solid var(--noble-accent, #fde68a);
+      color: #fff !important;
+      box-shadow: 0 0 14px var(--noble-aura, rgba(253,230,138,0.45));
+    }
+    .noble-hero-aurora {
+      background-size: 220% 220% !important;
+      animation: nobleAurora 8s ease infinite !important;
+    }
+  </style>
+
 </head>
 <body>
   <div id="app" class="app-shell"></div>
@@ -2386,40 +2566,145 @@
 
     const NOBLES_TIERS = [
       {
-        lvl: 1, name: 'Knight', priceLabel: '1.05M', cost: 1050000, dailyReturn: 10500, xp: '*1.1 times',
-        rightsCount: 8, badge: '🛡️', rideIcon: '🐎', rideName: 'Exclusive to Knight',
-        accent: '#34d399', aura: 'rgba(16,185,129,0.45)', bgGrad: 'from-[#0d2420] via-[#0b161d] to-[#080d12]',
-        pillBg: 'from-[#0d5c46] to-[#06382b]', hasBubble: false, hasCs: false, frameIdx: 0
+        lvl: 1, name: 'Knight', priceLabel: '1.05M', cost: 1050000, dailyReturn: 10500, xp: '×1.1',
+        powerScore: 18, rightsCount: 7, badge: '🛡️', rideIcon: '🐎', rideName: 'Emerald Warhorse',
+        accent: '#34d399', aura: 'rgba(16,185,129,0.50)', ringSpeed: '4.8s',
+        ringGrad: 'conic-gradient(#10b981, #a7f3d0, #059669, #34d399, #10b981)',
+        bgGrad: 'from-[#07261f] via-[#09171d] to-[#060b0f]',
+        heroBg: 'linear-gradient(135deg, #062b22, #0c1f24, #07382b, #081216)',
+        pillBg: 'from-[#059669] via-[#10b981] to-[#065f46]',
+        frameName: 'Emerald Steel Shield 3D',
+        bgEffectName: 'Verdant Mist Aurora',
+        bgEffectCss: 'linear-gradient(135deg, #042f2e, #065f46, #0f172a, #10b981)',
+        nameplateLabel: 'EMERALD KNIGHT',
+        nameplateStyle: 'Brushed Emerald Steel 3D',
+        roomEffectName: 'Lantern Pulse Aura',
+        roomEffectDesc: 'Soft emerald mic ring & warhorse entry',
+        limitedItems: ['Emerald Warhorse Ride', '×1.1 XP Boost', 'Shield Entry Tag'],
+        customBgs: [
+          { id: 'knight_courtyard', name: 'Emerald Courtyard', css: 'linear-gradient(135deg, #064e3b 0%, #022c22 60%, #0f172a 100%)' }
+        ],
+        discountPct: 0, hasBubble: false, hasCs: false, frameIdx: 0
       },
       {
-        lvl: 2, name: 'Baron', priceLabel: '5.25M', cost: 5250000, dailyReturn: 54250, xp: '*1.2 times',
-        rightsCount: 8, badge: '💠', rideIcon: '🐘', rideName: 'Exclusive to Baron',
-        accent: '#60a5fa', aura: 'rgba(59,130,246,0.48)', bgGrad: 'from-[#0e2247] via-[#0c162c] to-[#080d18]',
-        pillBg: 'from-[#1d4ed8] to-[#1e3a8a]', hasBubble: false, hasCs: false, frameIdx: 1
+        lvl: 2, name: 'Baron', priceLabel: '5.25M', cost: 5250000, dailyReturn: 54250, xp: '×1.2',
+        powerScore: 34, rightsCount: 7, badge: '💠', rideIcon: '🐘', rideName: 'Sapphire Elephant',
+        accent: '#60a5fa', aura: 'rgba(59,130,246,0.55)', ringSpeed: '4.0s',
+        ringGrad: 'conic-gradient(#3b82f6, #bae6fd, #1d4ed8, #38bdf8, #3b82f6)',
+        bgGrad: 'from-[#091e42] via-[#0a1326] to-[#060a14]',
+        heroBg: 'linear-gradient(135deg, #0b2452, #0d1a38, #1d4ed8, #081226)',
+        pillBg: 'from-[#2563eb] via-[#38bdf8] to-[#1e3a8a]',
+        frameName: 'Sapphire Crest Bevel 3D',
+        bgEffectName: 'Arctic Sapphire Sheen',
+        bgEffectCss: 'linear-gradient(135deg, #0f172a, #1d4ed8, #0ea5e9, #1e3a8a)',
+        nameplateLabel: 'SAPPHIRE BARON',
+        nameplateStyle: 'Cobalt Bevel Ribbon 3D',
+        roomEffectName: 'Sapphire Tide Wave',
+        roomEffectDesc: 'Expanding blue mic waves & elephant entry',
+        limitedItems: ['Sapphire Elephant Ride', '×1.2 XP Boost', 'Profile Glow Badge', 'Blue Entry Banner'],
+        customBgs: [
+          { id: 'baron_hall', name: 'Sapphire Hall', css: 'linear-gradient(135deg, #1e3a8a 0%, #0c1938 60%, #020617 100%)' },
+          { id: 'baron_lagoon', name: 'Midnight Lagoon', css: 'linear-gradient(135deg, #0369a1 0%, #0f172a 65%, #172554 100%)' }
+        ],
+        discountPct: 0, hasBubble: false, hasCs: false, frameIdx: 1
       },
       {
-        lvl: 3, name: 'Viscount', priceLabel: '22.50M', cost: 22500000, dailyReturn: 240000, xp: '*1.3 times',
-        rightsCount: 8, badge: '🔮', rideIcon: '🐅', rideName: 'Exclusive to Viscount',
-        accent: '#c084fc', aura: 'rgba(168,85,247,0.52)', bgGrad: 'from-[#29114a] via-[#190c2e] to-[#0e0819]',
-        pillBg: 'from-[#7e22ce] to-[#4c1d95]', hasBubble: false, hasCs: false, frameIdx: 2
+        lvl: 3, name: 'Viscount', priceLabel: '22.50M', cost: 22500000, dailyReturn: 240000, xp: '×1.3',
+        powerScore: 52, rightsCount: 7, badge: '🔮', rideIcon: '🐅', rideName: 'Crystal Tiger',
+        accent: '#c084fc', aura: 'rgba(168,85,247,0.58)', ringSpeed: '3.2s',
+        ringGrad: 'conic-gradient(#a855f7, #f5d0fe, #6d28d9, #e879f9, #a855f7)',
+        bgGrad: 'from-[#220d3d] via-[#140a26] to-[#0a0612]',
+        heroBg: 'linear-gradient(135deg, #2e1065, #1e0a3c, #7e22ce, #120624)',
+        pillBg: 'from-[#9333ea] via-[#c084fc] to-[#581c87]',
+        frameName: 'Amethyst Prism Halo 3D',
+        bgEffectName: 'Nebula Stardust Cloud',
+        bgEffectCss: 'linear-gradient(135deg, #2e1065, #7e22ce, #db2777, #1e1b4b)',
+        nameplateLabel: 'AMETHYST VISCOUNT',
+        nameplateStyle: 'Imperial Crystal Plate 3D',
+        roomEffectName: 'Prism Shockwave Halo',
+        roomEffectDesc: 'Rotating violet ring & tiger entry blast',
+        limitedItems: ['Crystal Tiger Ride', '×1.3 XP Boost', 'Spotlight Toast', 'Prism Gift Halo'],
+        customBgs: [
+          { id: 'viscount_throne', name: 'Amethyst Throne', css: 'linear-gradient(135deg, #581c87 0%, #1e0b36 60%, #090314 100%)' },
+          { id: 'viscount_nebula', name: 'Violet Nebula', css: 'linear-gradient(135deg, #701a75 0%, #3b0764 50%, #0f172a 100%)' },
+          { id: 'viscount_orchid', name: 'Twilight Orchid', css: 'linear-gradient(135deg, #86198f 0%, #1e1b4b 65%, #020617 100%)' }
+        ],
+        discountPct: 2, hasBubble: false, hasCs: false, frameIdx: 2
       },
       {
-        lvl: 4, name: 'Earl', priceLabel: '45M', cost: 45000000, dailyReturn: 495000, xp: '*1.5 times',
-        rightsCount: 9, badge: '🦅', rideIcon: '🦅', rideName: 'Exclusive to Earl',
-        accent: '#fb7185', aura: 'rgba(225,29,72,0.5)', bgGrad: 'from-[#331311] via-[#1f0d0c] to-[#120808]',
-        pillBg: 'from-[#9f1239] to-[#4c0519]', hasBubble: true, hasCs: false, frameIdx: 3
+        lvl: 4, name: 'Earl', priceLabel: '45M', cost: 45000000, dailyReturn: 495000, xp: '×1.5',
+        powerScore: 70, rightsCount: 7, badge: '🦅', rideIcon: '🦅', rideName: 'Scarlet Eagle',
+        accent: '#fb7185', aura: 'rgba(225,29,72,0.62)', ringSpeed: '2.6s',
+        ringGrad: 'conic-gradient(#f43f5e, #fde68a, #9f1239, #fb7185, #f43f5e)',
+        bgGrad: 'from-[#330d18] via-[#1c0910] to-[#0d0508]',
+        heroBg: 'linear-gradient(135deg, #4c0519, #240814, #be123c, #1a060b)',
+        pillBg: 'from-[#e11d48] via-[#fb7185] to-[#881337]',
+        frameName: 'Crimson Phoenix Wings 3D',
+        bgEffectName: 'Crimson Ember Storm',
+        bgEffectCss: 'linear-gradient(135deg, #450a0a, #be123c, #f97316, #1c0510)',
+        nameplateLabel: 'SCARLET EARL',
+        nameplateStyle: 'Ruby-Gold Signet 3D',
+        roomEffectName: 'Phoenix Flare Pulse',
+        roomEffectDesc: 'Fiery ruby seat aura & eagle fly-in',
+        limitedItems: ['Scarlet Eagle Ride', 'Exclusive Chat Bubble', '×1.5 XP Boost', 'Top Room Priority', '2% Gift Discount'],
+        customBgs: [
+          { id: 'earl_citadel', name: 'Crimson Citadel', css: 'linear-gradient(135deg, #881337 0%, #310a19 60%, #090205 100%)' },
+          { id: 'earl_rose', name: 'Rose Obsidian', css: 'linear-gradient(135deg, #9f1239 0%, #1c1917 65%, #0a0a0a 100%)' },
+          { id: 'earl_ember', name: 'Ember Velvet', css: 'linear-gradient(135deg, #b91c1c 0%, #431407 55%, #0c0a09 100%)' },
+          { id: 'earl_dusk', name: 'Ruby Dusk', css: 'linear-gradient(135deg, #be185d 0%, #3b0764 60%, #09020b 100%)' }
+        ],
+        discountPct: 2, hasBubble: true, hasCs: false, frameIdx: 3
       },
       {
-        lvl: 5, name: 'Marquis', priceLabel: '105M', cost: 105000000, dailyReturn: 1190000, xp: '*1.7 times',
-        rightsCount: 9, badge: '🦁', rideIcon: '🦁', rideName: 'Exclusive to Marquis',
-        accent: '#fbbf24', aura: 'rgba(245,158,11,0.55)', bgGrad: 'from-[#422509] via-[#261607] to-[#140d06]',
-        pillBg: 'from-[#b45309] to-[#78350f]', hasBubble: true, hasCs: false, frameIdx: 4
+        lvl: 5, name: 'Marquis', priceLabel: '105M', cost: 105000000, dailyReturn: 1190000, xp: '×1.7',
+        powerScore: 86, rightsCount: 7, badge: '🦁', rideIcon: '🦁', rideName: 'Golden Lion',
+        accent: '#fbbf24', aura: 'rgba(245,158,11,0.68)', ringSpeed: '2.0s',
+        ringGrad: 'conic-gradient(#fbbf24, #fef3c7, #b45309, #f59e0b, #fbbf24)',
+        bgGrad: 'from-[#362006] via-[#1f1205] to-[#0f0904]',
+        heroBg: 'linear-gradient(135deg, #451a03, #241304, #b45309, #140b02)',
+        pillBg: 'from-[#f59e0b] via-[#fde68a] to-[#92400e]',
+        frameName: 'Solar Gold Lion 3D',
+        bgEffectName: 'Molten Gold Cascade',
+        bgEffectCss: 'linear-gradient(135deg, #451a03, #b45309, #facc15, #1c1204)',
+        nameplateLabel: 'ROYAL MARQUIS',
+        nameplateStyle: 'Sculpted Gold Plaque 3D',
+        roomEffectName: 'Sovereign Gold Wave',
+        roomEffectDesc: 'Double golden shockwave & lion roar entry',
+        limitedItems: ['Golden Lion Ride', 'Gold Chat Bubble', '×1.7 XP Boost', 'Room Pin Power', '5% Gift Discount', 'Priority Entrance'],
+        customBgs: [
+          { id: 'marquis_palace', name: 'Gilded Palace', css: 'linear-gradient(135deg, #92400e 0%, #291605 58%, #0a0602 100%)' },
+          { id: 'marquis_solar', name: 'Solar Dynasty', css: 'linear-gradient(135deg, #ca8a04 0%, #422006 55%, #0c0a09 100%)' },
+          { id: 'marquis_obsidian', name: 'Obsidian Gold', css: 'linear-gradient(135deg, #78350f 0%, #1c1917 60%, #000000 100%)' },
+          { id: 'marquis_amber', name: 'Amber Vault', css: 'linear-gradient(135deg, #b45309 0%, #451a03 58%, #18181b 100%)' },
+          { id: 'marquis_sunburst', name: 'Sunburst Hall', css: 'linear-gradient(135deg, #d97706 0%, #7c2d12 52%, #0c0a09 100%)' }
+        ],
+        discountPct: 5, hasBubble: true, hasCs: false, frameIdx: 4
       },
       {
-        lvl: 6, name: 'King', priceLabel: '375M', cost: 375000000, dailyReturn: 4375000, xp: '*2.0 times',
-        rightsCount: 10, badge: '👑', rideIcon: '🐉', rideName: 'Exclusive to King',
-        accent: '#fde68a', aura: 'rgba(253,230,138,0.65)', bgGrad: 'from-[#3d1f0b] via-[#241208] to-[#120a05]',
-        pillBg: 'from-[#ec4899] via-[#a855f7] to-[#f59e0b]', hasBubble: true, hasCs: true, frameIdx: 5
+        lvl: 6, name: 'King', priceLabel: '375M', cost: 375000000, dailyReturn: 4375000, xp: '×2.0',
+        powerScore: 100, rightsCount: 7, badge: '👑', rideIcon: '🐉', rideName: 'Imperial Dragon',
+        accent: '#fde68a', aura: 'rgba(253,230,138,0.82)', ringSpeed: '1.45s',
+        ringGrad: 'conic-gradient(#fde68a, #ec4899, #a855f7, #38bdf8, #f59e0b, #fde68a)',
+        bgGrad: 'from-[#331426] via-[#1c0d1f] to-[#0a050d]',
+        heroBg: 'linear-gradient(135deg, #4a044e, #3b0764, #b45309, #831843, #17081a)',
+        pillBg: 'from-[#ec4899] via-[#a855f7] to-[#f59e0b]',
+        frameName: 'Supreme Imperial Crown 3D',
+        bgEffectName: 'Dragon Celestial Aurora',
+        bgEffectCss: 'linear-gradient(135deg, #581c87, #be185d, #f59e0b, #0ea5e9, #311042)',
+        nameplateLabel: 'SUPREME KING',
+        nameplateStyle: 'Holographic Monarch Crest 3D',
+        roomEffectName: 'Monarch Dominion Wave',
+        roomEffectDesc: 'Full-room gold-violet aura & dragon flight',
+        limitedItems: ['Imperial Dragon Ride', 'Monarch Chat Bubble', '×2.0 XP Boost', 'Dedicated 24/7 CS', 'Global Entry Broadcast', '10% Gift Discount', 'VIP Seat Lock'],
+        customBgs: [
+          { id: 'king_throne', name: 'Imperial Throne', css: 'linear-gradient(135deg, #701a75 0%, #3b0764 48%, #78350f 100%)' },
+          { id: 'king_dragon', name: 'Dragon Celestial', css: 'linear-gradient(135deg, #9d174d 0%, #4c1d95 50%, #0f172a 100%)' },
+          { id: 'king_diamond', name: 'Diamond Vault', css: 'linear-gradient(135deg, #0369a1 0%, #581c87 50%, #b45309 100%)' },
+          { id: 'king_velvet', name: 'Royal Velvet', css: 'linear-gradient(135deg, #881337 0%, #450a0a 48%, #451a03 100%)' },
+          { id: 'king_eclipse', name: 'Eclipse Sovereign', css: 'linear-gradient(135deg, #ca8a04 0%, #1e1b4b 55%, #000000 100%)' },
+          { id: 'king_galaxy', name: 'Crown Galaxy', css: 'linear-gradient(135deg, #db2777 0%, #6d28d9 48%, #0284c7 100%)' }
+        ],
+        discountPct: 10, hasBubble: true, hasCs: true, frameIdx: 5
       }
     ];
     function getNobleTier(lvl) {
@@ -7327,18 +7612,18 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="px
         const currentRateLabel = agTierInfo.cur.label;
 
         return `
-          <div class="min-h-screen bg-[#f5f6f8] pb-20 text-slate-900">
+          <div class="min-h-screen bg-gradient-to-b from-[#070810] via-[#0c0e18] to-[#08090f] pb-24 text-white">
             <!-- Top Navigation Bar -->
-            <header class="sticky top-0 z-30 px-4 py-3 bg-[#f5f6f8]/95 backdrop-blur flex items-center justify-between">
-              <button data-action="close-subpage" class="w-9 h-9 rounded-full flex items-center justify-center text-slate-800 hover:bg-black/5">
+            <header class="sticky top-0 z-30 px-4 py-3 bg-[#0a0b13]/95 backdrop-blur border-b border-[#d4af37]/30 flex items-center justify-between">
+              <button data-action="close-subpage" class="w-9 h-9 rounded-full flex items-center justify-center text-[#fde68a] bg-white/5 border border-[#d4af37]/25 hover:bg-white/10">
                 <i data-lucide="chevron-left" class="w-6 h-6"></i>
               </button>
-              <h1 class="text-base font-extrabold text-slate-900">Agency Center</h1>
+              <h1 class="font-royal text-base font-extrabold gold-text tracking-wide">Agency Center</h1>
               <div class="flex items-center gap-1.5">
-                <button data-action="open-subpage" data-page="badges" title="Agency Rankings & Badges" class="w-9 h-9 rounded-full flex items-center justify-center text-slate-800 hover:bg-black/5">
+                <button data-action="open-subpage" data-page="badges" title="Agency Rankings & Badges" class="w-9 h-9 rounded-full flex items-center justify-center text-[#fde68a] bg-white/5 border border-[#d4af37]/25 hover:bg-white/10">
                   <i data-lucide="trophy" class="w-5 h-5"></i>
                 </button>
-                <button data-action="open-edit-profile" title="Edit Agency Profile" class="w-9 h-9 rounded-full flex items-center justify-center text-slate-800 hover:bg-black/5">
+                <button data-action="open-edit-profile" title="Edit Agency Profile" class="w-9 h-9 rounded-full flex items-center justify-center text-[#fde68a] bg-white/5 border border-[#d4af37]/25 hover:bg-white/10">
                   <i data-lucide="pencil" class="w-5 h-5"></i>
                 </button>
               </div>
@@ -7348,148 +7633,148 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="px
               <!-- Agency Profile Row -->
               <section class="flex items-center justify-between gap-3 pt-1">
                 <div class="flex items-center gap-3 min-w-0">
-                  <img decoding="async" src="${agAvatar}" class="w-14 h-14 rounded-full object-cover border-2 border-[#facc15] bg-white shadow-sm shrink-0" loading="lazy" />
+                  <img decoding="async" src="${agAvatar}" class="w-14 h-14 rounded-full object-cover border-2 border-[#fde047] bg-[#141624] shadow-[0_0_18px_rgba(212,175,55,0.45)] shrink-0" loading="lazy" />
                   <div class="min-w-0">
                     <div class="flex items-center gap-2 flex-wrap">
-                      <h2 class="text-base font-black text-slate-900 truncate max-w-[160px]">${agName}</h2>
+                      <h2 class="font-royal text-base font-black text-[#fde68a] truncate max-w-[160px]">${agName}</h2>
                       <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-gradient-to-r from-[#0ea5e9] to-[#2563eb] text-white text-[10px] font-extrabold shadow-sm">
-                        <span class="w-4 h-4 rounded-full bg-[#fde047] text-slate-900 flex items-center justify-center text-[9px] font-black">${agTierInfo.cur.level}</span>
+                        <span class="w-4 h-4 rounded-full bg-[#fde047] text-white flex items-center justify-center text-[9px] font-black">${agTierInfo.cur.level}</span>
                         Agency Boss
                       </span>
                     </div>
                     <div class="flex items-center gap-2 mt-1.5">
-                      <span class="px-2.5 py-0.5 rounded-full bg-[#fff1e6] text-[#ea580c] text-[11px] font-extrabold">ID: ${state.user.id}</span>
-                      <span class="px-2.5 py-0.5 rounded-full bg-[#fff1e6] text-[#ea580c] text-[11px] font-extrabold flex items-center gap-1">👥 ${totalMembers}</span>
+                      <span class="px-2.5 py-0.5 rounded-full bg-[#1e180c] border border-[#d4af37]/55 text-[#fde68a] text-[11px] font-extrabold">ID: ${state.user.id}</span>
+                      <span class="px-2.5 py-0.5 rounded-full bg-[#1e180c] border border-[#d4af37]/55 text-[#fde68a] text-[11px] font-extrabold flex items-center gap-1">👥 ${totalMembers}</span>
                     </div>
                   </div>
                 </div>
-                <button data-action="open-subpage" data-page="position" class="w-8 h-8 rounded-full bg-slate-200/80 flex items-center justify-center text-slate-600 shrink-0 font-bold">›</button>
+                <button data-action="open-subpage" data-page="position" class="w-8 h-8 rounded-full bg-slate-200/80 flex items-center justify-center text-slate-300 shrink-0 font-bold">›</button>
               </section>
 
               <!-- Hosts & Sub Agents Dual Gradient Cards -->
               <section class="grid grid-cols-2 gap-3">
                 <div class="rounded-2xl bg-gradient-to-br from-[#a3e635] to-[#84cc16] p-3.5 shadow-sm flex flex-col justify-between min-h-[118px]">
                   <div class="flex items-center justify-between">
-                    <span class="text-xs font-extrabold text-slate-900">Hosts</span>
-                    <button data-action="open-subpage" data-page="hiring" class="w-6 h-6 rounded-full bg-black/10 flex items-center justify-center text-slate-900 font-bold text-xs">›</button>
+                    <span class="text-xs font-extrabold text-white">Hosts</span>
+                    <button data-action="open-subpage" data-page="hiring" class="w-6 h-6 rounded-full bg-black/10 flex items-center justify-center text-white font-bold text-xs">›</button>
                   </div>
                   <div class="flex items-end justify-between gap-1 mt-3">
                     <div class="leading-none">
-                      <span class="text-2xl font-black text-slate-900">${hostCount}</span>
-                      <span class="text-[11px] font-bold text-slate-800 ml-0.5">people</span>
+                      <span class="text-2xl font-black text-white">${hostCount}</span>
+                      <span class="text-[11px] font-bold text-amber-50 ml-0.5">people</span>
                     </div>
-                    <button data-action="open-agency-invite-modal" data-kind="host" data-link="${hostLink}" class="px-3.5 py-1.5 rounded-full bg-gradient-to-r from-[#ff7a18] to-[#f97316] text-white text-xs font-extrabold shadow active:scale-95 transition">Invite</button>
+                    <button data-action="open-agency-invite-modal" data-kind="host" data-link="${hostLink}" class="px-3.5 py-1.5 rounded-full gold-btn text-[#1f1302] text-xs font-extrabold shadow active:scale-95 transition">Invite</button>
                   </div>
                 </div>
 
-                <div class="rounded-2xl bg-gradient-to-br from-[#fde047] to-[#facc15] p-3.5 shadow-sm flex flex-col justify-between min-h-[118px]">
+                <div class="rounded-2xl bg-gradient-to-br from-[#2a1f0b] via-[#34260e] to-[#120d06] border border-[#fde047]/60 shadow-lg p-3.5 shadow-sm flex flex-col justify-between min-h-[118px]">
                   <div class="flex items-center justify-between">
-                    <span class="text-xs font-extrabold text-slate-900">Sub Agents</span>
-                    <button data-action="open-subpage" data-page="position" class="w-6 h-6 rounded-full bg-black/10 flex items-center justify-center text-slate-900 font-bold text-xs">›</button>
+                    <span class="text-xs font-extrabold text-white">Sub Agents</span>
+                    <button data-action="open-subpage" data-page="position" class="w-6 h-6 rounded-full bg-black/10 flex items-center justify-center text-white font-bold text-xs">›</button>
                   </div>
                   <div class="flex items-end justify-between gap-1 mt-3">
                     <div class="leading-none">
-                      <span class="text-2xl font-black text-slate-900">${agentCount}</span>
-                      <span class="text-[11px] font-bold text-slate-800 ml-0.5">Agents</span>
+                      <span class="text-2xl font-black text-white">${agentCount}</span>
+                      <span class="text-[11px] font-bold text-amber-50 ml-0.5">Agents</span>
                     </div>
-                    <button data-action="open-agency-invite-modal" data-kind="sub_agent" data-link="${agentLink}" class="px-3.5 py-1.5 rounded-full bg-gradient-to-r from-[#ff7a18] to-[#f97316] text-white text-xs font-extrabold shadow active:scale-95 transition">Invite</button>
+                    <button data-action="open-agency-invite-modal" data-kind="sub_agent" data-link="${agentLink}" class="px-3.5 py-1.5 rounded-full gold-btn text-[#1f1302] text-xs font-extrabold shadow active:scale-95 transition">Invite</button>
                   </div>
                 </div>
               </section>
 
               <!-- Performance / Event Tabs -->
               <section class="grid grid-cols-2 text-center pt-1">
-                <button data-action="set-agency-tab" data-tab="performance" class="pb-2 text-sm font-extrabold relative ${agTab === 'performance' ? 'text-slate-900' : 'text-slate-400'}">
+                <button data-action="set-agency-tab" data-tab="performance" class="pb-2 text-sm font-extrabold relative ${agTab === 'performance' ? 'text-white' : 'text-slate-400'}">
                   Performance
-                  ${agTab === 'performance' ? `<span class="block w-4 h-1 rounded-full bg-[#f97316] mx-auto mt-1.5"></span>` : ''}
+                  ${agTab === 'performance' ? `<span class="block w-4 h-1 rounded-full bg-[#fde047] mx-auto mt-1.5"></span>` : ''}
                 </button>
-                <button data-action="set-agency-tab" data-tab="event" class="pb-2 text-sm font-extrabold relative ${agTab === 'event' ? 'text-slate-900' : 'text-slate-400'}">
+                <button data-action="set-agency-tab" data-tab="event" class="pb-2 text-sm font-extrabold relative ${agTab === 'event' ? 'text-white' : 'text-slate-400'}">
                   Event
-                  ${agTab === 'event' ? `<span class="block w-4 h-1 rounded-full bg-[#f97316] mx-auto mt-1.5"></span>` : ''}
+                  ${agTab === 'event' ? `<span class="block w-4 h-1 rounded-full bg-[#fde047] mx-auto mt-1.5"></span>` : ''}
                 </button>
               </section>
 
               ${agTab === 'performance' ? `
                 <!-- White Commission & Performance Card -->
-                <section class="rounded-3xl bg-white p-4 shadow-sm space-y-4">
+                <section class="rounded-3xl bg-gradient-to-b from-[#121422] to-[#0c0e18] border border-[#d4af37]/40 p-4 shadow-xl space-y-4">
                   <div class="flex items-center justify-between">
                     <div class="flex items-center gap-1.5">
-                      <h3 class="text-sm font-extrabold text-slate-900">Commission &amp; Performance</h3>
-                      <button data-action="open-subpage" data-page="agency_policy" title="Agency Income Policy" class="w-5 h-5 rounded-full bg-slate-100 text-[#f97316] text-[11px] font-black flex items-center justify-center">?</button>
+                      <h3 class="text-sm font-extrabold text-white">Commission &amp; Performance</h3>
+                      <button data-action="open-subpage" data-page="agency_policy" title="Agency Income Policy" class="w-5 h-5 rounded-full bg-white/10 border border-[#d4af37]/30 text-[#fde047] text-[11px] font-black flex items-center justify-center">?</button>
                     </div>
-                    <button data-action="set-agency-period" data-period="${nextPeriod}" class="flex items-center gap-1 text-xs font-extrabold text-[#f97316] px-2 py-1 rounded-full bg-orange-50 active:scale-95 transition">
-                      ${agPeriod} <span class="w-4 h-4 rounded-full bg-white text-slate-500 flex items-center justify-center text-[9px] shadow-sm">⌄</span>
+                    <button data-action="set-agency-period" data-period="${nextPeriod}" class="flex items-center gap-1 text-xs font-extrabold text-[#fde047] px-2 py-1 rounded-full bg-orange-50 active:scale-95 transition">
+                      ${agPeriod} <span class="w-4 h-4 rounded-full bg-white text-slate-400 flex items-center justify-center text-[9px] shadow-sm">⌄</span>
                     </button>
                   </div>
 
                   <div class="text-center">
-                    <span class="inline-block px-5 py-1.5 rounded-full bg-slate-100 text-xs font-bold text-slate-600">
-                      Commission Rate: <strong class="text-[#f97316]">${currentRateLabel}</strong>
+                    <span class="inline-block px-5 py-1.5 rounded-full bg-white/10 border border-[#d4af37]/30 text-xs font-bold text-slate-300">
+                      Commission Rate: <strong class="text-[#fde047]">${currentRateLabel}</strong>
                     </span>
                   </div>
 
                   <!-- Tier Progress Bar -->
                   <div class="space-y-1.5">
                     <div class="flex items-center justify-between text-xs font-extrabold">
-                      <span class="text-[#ea580c]">${curTierLabel}</span>
-                      <span class="text-emerald-600">${nextTierLabel}</span>
+                      <span class="text-[#fde047]">${curTierLabel}</span>
+                      <span class="text-emerald-300">${nextTierLabel}</span>
                     </div>
-                    <div class="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden">
+                    <div class="w-full h-2.5 rounded-full bg-white/10 border border-[#d4af37]/30 overflow-hidden">
                       <div class="h-full rounded-full bg-gradient-to-r from-[#ff7a18] to-[#f97316] transition-all duration-500" style="width:${progressPct}%"></div>
                     </div>
-                    <p class="text-[11px] font-bold text-slate-700 text-center pt-1">
-                      ${agTierInfo.next ? `Only <strong class="text-slate-900">${pointsLeft.toLocaleString()}</strong> points left to <span class="text-emerald-600 font-black">${agTierInfo.next.level}</span>` : `<span class="text-emerald-600 font-black">Maximum SSS Tier Reached (26%)!</span>`}
+                    <p class="text-[11px] font-bold text-slate-200 text-center pt-1">
+                      ${agTierInfo.next ? `Only <strong class="text-white">${pointsLeft.toLocaleString()}</strong> points left to <span class="text-emerald-300 font-black">${agTierInfo.next.level}</span>` : `<span class="text-emerald-300 font-black">Maximum SSS Tier Reached (26%)!</span>`}
                     </p>
                     <p class="text-[10px] text-slate-400 text-center">Daily commission is issued at 12:00 noon the next day</p>
                   </div>
 
                   <!-- Total Performance -->
-                  <div class="grid grid-cols-2 divide-x divide-slate-100 text-center pt-2 border-t border-slate-100">
+                  <div class="grid grid-cols-2 divide-x divide-[#d4af37]/20 text-center pt-2 border-t border-[#d4af37]/20">
                     <div class="pr-2">
-                      <p class="text-base font-black text-[#f97316]">${totalPerf.toLocaleString()}</p>
-                      <p class="text-[11px] text-slate-500 mt-0.5">Total Performance</p>
+                      <p class="text-base font-black text-[#fde047]">${totalPerf.toLocaleString()}</p>
+                      <p class="text-[11px] text-slate-400 mt-0.5">Total Performance</p>
                     </div>
                     <div class="pl-2">
-                      <p class="text-base font-black text-[#f97316] flex items-center justify-center gap-1">
-                        <span class="w-4 h-4 rounded-full bg-[#84cc16] text-white text-[9px] flex items-center justify-center">★</span>
+                      <p class="text-base font-black text-[#fde047] flex items-center justify-center gap-1">
+                        <span class="w-4 h-4 rounded-full bg-emerald-950/80 border border-emerald-400/45 text-emerald-200 text-white text-[9px] flex items-center justify-center">★</span>
                         ${totalComm.toLocaleString()}
                       </p>
-                      <p class="text-[11px] text-slate-500 mt-0.5">Total Commission</p>
+                      <p class="text-[11px] text-slate-400 mt-0.5">Total Commission</p>
                     </div>
                   </div>
 
                   <!-- Host Performance -->
-                  <div class="pt-3 border-t border-slate-100 space-y-2.5">
-                    <h4 class="text-sm font-extrabold text-slate-900 text-center">Host Performance</h4>
-                    <div class="grid grid-cols-2 divide-x divide-slate-100 text-center">
+                  <div class="pt-3 border-t border-[#d4af37]/20 space-y-2.5">
+                    <h4 class="text-sm font-extrabold text-white text-center">Host Performance</h4>
+                    <div class="grid grid-cols-2 divide-x divide-[#d4af37]/20 text-center">
                       <div class="pr-2">
-                        <p class="text-base font-black text-[#f97316]">${hostPerf.toLocaleString()}</p>
-                        <p class="text-[11px] text-slate-500 mt-0.5">Host Performance</p>
+                        <p class="text-base font-black text-[#fde047]">${hostPerf.toLocaleString()}</p>
+                        <p class="text-[11px] text-slate-400 mt-0.5">Host Performance</p>
                       </div>
                       <div class="pl-2">
-                        <p class="text-base font-black text-[#f97316] flex items-center justify-center gap-1">
-                          <span class="w-4 h-4 rounded-full bg-[#84cc16] text-white text-[9px] flex items-center justify-center">★</span>
+                        <p class="text-base font-black text-[#fde047] flex items-center justify-center gap-1">
+                          <span class="w-4 h-4 rounded-full bg-emerald-950/80 border border-emerald-400/45 text-emerald-200 text-white text-[9px] flex items-center justify-center">★</span>
                           ${hostComm.toLocaleString()}
                         </p>
-                        <p class="text-[11px] text-slate-500 mt-0.5">My Commission</p>
+                        <p class="text-[11px] text-slate-400 mt-0.5">My Commission</p>
                       </div>
                     </div>
                   </div>
 
                   <!-- Agent Performance -->
-                  <div class="pt-3 border-t border-slate-100 space-y-2.5">
-                    <h4 class="text-sm font-extrabold text-slate-900 text-center">Agent Performance</h4>
-                    <div class="grid grid-cols-2 divide-x divide-slate-100 text-center">
+                  <div class="pt-3 border-t border-[#d4af37]/20 space-y-2.5">
+                    <h4 class="text-sm font-extrabold text-white text-center">Agent Performance</h4>
+                    <div class="grid grid-cols-2 divide-x divide-[#d4af37]/20 text-center">
                       <div class="pr-2">
-                        <p class="text-base font-black text-[#f97316]">${agentPerf.toLocaleString()}</p>
-                        <p class="text-[11px] text-slate-500 mt-0.5">Agent Performance</p>
+                        <p class="text-base font-black text-[#fde047]">${agentPerf.toLocaleString()}</p>
+                        <p class="text-[11px] text-slate-400 mt-0.5">Agent Performance</p>
                       </div>
                       <div class="pl-2">
-                        <p class="text-base font-black text-[#f97316] flex items-center justify-center gap-1">
-                          <span class="w-4 h-4 rounded-full bg-[#84cc16] text-white text-[9px] flex items-center justify-center">★</span>
+                        <p class="text-base font-black text-[#fde047] flex items-center justify-center gap-1">
+                          <span class="w-4 h-4 rounded-full bg-emerald-950/80 border border-emerald-400/45 text-emerald-200 text-white text-[9px] flex items-center justify-center">★</span>
                           ${agentComm.toLocaleString()}
                         </p>
-                        <p class="text-[11px] text-slate-500 mt-0.5">My Commission</p>
+                        <p class="text-[11px] text-slate-400 mt-0.5">My Commission</p>
                       </div>
                     </div>
                   </div>
@@ -7501,28 +7786,28 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="px
 
                 <!-- Add Host Directly to Agency -->
                 <section class="rounded-2xl bg-white p-4 shadow-sm space-y-2.5">
-                  <h3 class="text-xs font-extrabold text-slate-900">Add Host Directly to Agency</h3>
+                  <h3 class="text-xs font-extrabold text-white">Add Host Directly to Agency</h3>
                   <form id="agency-add-host-form" class="space-y-2">
                     <div class="grid grid-cols-2 gap-2">
-                      <input type="text" id="ag-host-id" placeholder="Host User ID" class="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900" required />
-                      <input type="text" id="ag-host-name" placeholder="Host Name" class="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900" required />
+                      <input type="text" id="ag-host-id" placeholder="Host User ID" class="px-3 py-2 rounded-xl bg-white/5 border border-[#d4af37]/25 border border-[#d4af37]/25 text-xs text-white" required />
+                      <input type="text" id="ag-host-name" placeholder="Host Name" class="px-3 py-2 rounded-xl bg-white/5 border border-[#d4af37]/25 border border-[#d4af37]/25 text-xs text-white" required />
                     </div>
-                    <button type="submit" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#ff7a18] to-[#f97316] text-white text-xs font-extrabold">+ Add Host Under My Agency</button>
+                    <button type="submit" class="w-full py-2.5 rounded-xl gold-btn text-[#1f1302] text-xs font-extrabold">+ Add Host Under My Agency</button>
                   </form>
                 </section>
               ` : `
                 <!-- Agency Events Tab -->
-                <section class="rounded-3xl bg-white p-4 shadow-sm space-y-3">
-                  <h3 class="text-sm font-extrabold text-slate-900">Active Agency Events</h3>
+                <section class="rounded-3xl bg-gradient-to-b from-[#121422] to-[#0c0e18] border border-[#d4af37]/40 p-4 shadow-xl space-y-3">
+                  <h3 class="text-sm font-extrabold text-white">Active Agency Events</h3>
                   <div class="p-3.5 rounded-2xl bg-gradient-to-r from-[#fff7ed] to-[#fef9c3] border border-amber-200 space-y-1">
                     <p class="text-xs font-black text-[#c2410c]">Fixed 18% Lifetime Agency Cut</p>
-                    <p class="text-[11px] text-slate-600">Every Host who joins using your Invite link automatically generates 18% commission in Diamonds.</p>
+                    <p class="text-[11px] text-slate-300">Every Host who joins using your Invite link automatically generates 18% commission in Diamonds.</p>
                   </div>
-                  <div class="p-3.5 rounded-2xl bg-gradient-to-r from-[#f0fdf4] to-[#ecfeff] border border-emerald-200 space-y-1">
-                    <p class="text-xs font-black text-emerald-700">Weekly Monday Diamond Settlement</p>
-                    <p class="text-[11px] text-slate-600">Pending Monday payout: <strong>💎 ${Number(state.user.pendingMondayAgencyDiamonds || 0).toLocaleString()}</strong></p>
+                  <div class="p-3.5 rounded-2xl bg-gradient-to-r from-[#0d241c] to-[#0b161b] border border-emerald-400/45 space-y-1">
+                    <p class="text-xs font-black text-emerald-300">Weekly Monday Diamond Settlement</p>
+                    <p class="text-[11px] text-slate-300">Pending Monday payout: <strong>💎 ${Number(state.user.pendingMondayAgencyDiamonds || 0).toLocaleString()}</strong></p>
                   </div>
-                  <button data-action="copy-agency-link" data-link="${hostLink}" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#a3e635] to-[#84cc16] text-slate-900 text-xs font-extrabold">Copy Host Invite Link</button>
+                  <button data-action="copy-agency-link" data-link="${hostLink}" class="w-full py-2.5 rounded-xl bg-gradient-to-r gold-btn text-[#1f1302] text-xs font-extrabold">Copy Host Invite Link</button>
                 </section>
               `}
             </main>
@@ -8695,159 +8980,242 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="px
         const tier = NOBLES_TIERS.find(t => t.lvl === selLvl) || NOBLES_TIERS[0];
         const frameObj = VIP_FRAMES[tier.frameIdx] || VIP_FRAMES[0];
         const isActivated = curLvl >= selLvl;
-
-        const rights = [
-          {
-            tag: 'Avatar Frame',
-            label: `${tier.name} Exclusive`,
-            visual: `
-              <div class="relative w-14 h-14 mx-auto flex items-center justify-center">
-                ${renderFramedAvatar(state.user.avatar, frameObj.id, 'w-12 h-12', 'p-1.5')}
-              </div>`
-          },
-          {
-            tag: 'Nameplate',
-            label: tier.name,
-            visual: `
-              <div class="h-14 flex items-center justify-center">
-                <span class="px-3 py-1 rounded-full bg-gradient-to-r ${tier.pillBg} border border-[#fde68a]/80 text-[10px] font-black tracking-wider text-white shadow-lg flex items-center gap-1">
-                  <span>${tier.badge}</span> ${tier.name.toUpperCase()}
-                </span>
-              </div>`
-          },
-          {
-            tag: 'Coins Return',
-            label: `+${tier.dailyReturn.toLocaleString()} coins/day`,
-            visual: `<div class="h-14 flex items-center justify-center text-3xl drop-shadow">🪙</div>`
-          },
-          {
-            tag: 'Background effect',
-            label: `${tier.name} Exclusive`,
-            visual: `
-              <div class="h-14 flex items-center justify-center">
-                <div class="w-20 h-11 rounded-lg bg-gradient-to-r ${tier.bgGrad} border border-[#fde68a]/70 p-1 flex flex-col justify-center items-center shadow-lg">
-                  <span class="text-[9px] font-bold text-[#fde68a] truncate max-w-full">${state.user.name}</span>
-                  <span class="text-[7px] text-slate-300">${tier.name} Aura</span>
-                </div>
-              </div>`
-          },
-          {
-            tag: 'Experience bonus',
-            label: tier.xp,
-            visual: `
-              <div class="h-14 flex items-center justify-center">
-                <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-purple-600 to-indigo-900 border-2 border-[#fde68a] flex items-center justify-center text-xs font-black text-white shadow-lg">
-                  ${tier.xp.replace(' times', '')}
-                </div>
-              </div>`
-          },
-          {
-            tag: 'Room Effect',
-            label: tier.rideName,
-            visual: `
-              <div class="h-14 flex items-center justify-center">
-                <div class="px-3 py-1.5 rounded-full bg-black/45 border border-white/25 text-2xl shadow-inner">${tier.rideIcon}</div>
-              </div>`
-          }
-        ];
-        if (tier.hasCs) {
-          rights.push({
-            tag: 'Dedicated Customer Service',
-            label: 'Customer service',
-            visual: `
-              <div class="h-14 flex items-center justify-center">
-                <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-800 border-2 border-[#fde68a] flex items-center justify-center text-xs font-black text-white shadow-lg">CS</div>
-              </div>`
-          });
-        }
-        if (tier.hasBubble) {
-          rights.push({
-            tag: 'Chat bubbles',
-            label: `${tier.name} Exclusive`,
-            visual: `
-              <div class="h-14 flex items-center justify-center">
-                <div class="px-2.5 py-1.5 rounded-xl bg-gradient-to-r ${tier.pillBg} border border-[#fde68a]/80 text-[8px] font-bold text-white shadow">
-                  ${tier.badge} Live Room
-                </div>
-              </div>`
-          });
-        }
-        rights.push(
-          {
-            tag: 'Exclusive Gifts',
-            label: 'Noble Limited',
-            visual: `<div class="h-14 flex items-center justify-center text-3xl drop-shadow-[0_0_10px_rgba(236,72,153,0.65)]">🪄</div>`
-          },
-          {
-            tag: 'Room Background',
-            label: 'Customise your room background',
-            visual: `<div class="h-14 flex items-center justify-center text-3xl drop-shadow">🖼️</div>`
-          }
-        );
+        const equippedCustomBg = state.user.nobleCustomBg || '';
+        const monthlyReturn = tier.dailyReturn * 30;
+        const todayStr = new Date().toISOString().slice(0, 10);
+        const claimedToday = state.lastNobleClaimDate === todayStr;
 
         return `
-          <div class="min-h-screen flex flex-col justify-between bg-gradient-to-b ${tier.bgGrad} text-white pb-24">
+          <div class="noble-stage min-h-screen flex flex-col justify-between bg-gradient-to-b ${tier.bgGrad} text-white pb-28" style="--noble-accent:${tier.accent}; --noble-aura:${tier.aura}; --noble-speed:${tier.ringSpeed};">
             <div>
-              <!-- Top Nobles Bar + Tier Tabs -->
-              <header class="sticky top-0 z-30 bg-black/55 backdrop-blur-md border-b border-white/10">
+              <!-- Sticky Luxury Header & Tier Selector -->
+              <header class="sticky top-0 z-30 bg-[#07070c]/85 backdrop-blur-md border-b border-white/10">
                 <div class="px-4 py-3 flex items-center justify-between">
-                  <button data-action="close-subpage" class="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center text-white"><i data-lucide="chevron-left" class="w-5 h-5"></i></button>
-                  <h1 class="text-base font-extrabold tracking-wide text-white">Nobles</h1>
-                  <button data-action="open-noble-record" class="text-xs font-semibold text-slate-200 hover:text-[#fde68a]">Record</button>
+                  <button data-action="close-subpage" class="w-8 h-8 rounded-full bg-white/10 border border-white/10 flex items-center justify-center text-white active:scale-95">
+                    <i data-lucide="chevron-left" class="w-5 h-5"></i>
+                  </button>
+                  <div class="text-center">
+                    <h1 class="text-sm font-black tracking-[0.14em] uppercase text-[#fde68a]">Noble Sanctuary</h1>
+                    <p class="text-[9px] text-slate-300 tracking-wider">3D Animated Perks • Knight → King</p>
+                  </div>
+                  <button data-action="open-noble-record" class="px-2.5 py-1 rounded-full bg-white/10 border border-white/15 text-[10px] font-bold text-[#fde68a]">Record</button>
                 </div>
-                <div class="flex items-center justify-between gap-3 px-4 pb-2.5 overflow-x-auto no-scrollbar">
+                <div class="flex items-center gap-2 px-3 pb-2.5 overflow-x-auto no-scrollbar">
                   ${NOBLES_TIERS.map(t => `
-                    <button data-action="preview-noble-lvl" data-lvl="${t.lvl}" class="relative pb-1.5 text-xs shrink-0 transition ${selLvl === t.lvl ? 'font-extrabold text-white' : 'text-slate-400 font-medium'}">
-                      ${t.name}
-                      ${selLvl === t.lvl ? '<span class="absolute bottom-0 left-1/2 -translate-x-1/2 w-5 h-0.5 rounded-full bg-[#fde68a]"></span>' : ''}
+                    <button data-action="preview-noble-lvl" data-lvl="${t.lvl}"
+                      class="shrink-0 px-3 py-1.5 rounded-full text-[11px] font-extrabold transition flex items-center gap-1 border ${selLvl === t.lvl ? 'noble-tier-tab-active' : 'bg-white/5 border-white/10 text-slate-300'}">
+                      <span>${t.badge}</span>
+                      <span>${t.name}</span>
+                      <span class="text-[9px] opacity-75">L${t.lvl}</span>
                     </button>
                   `).join('')}
                 </div>
               </header>
 
-              <!-- Noble Crest Hero -->
-              <section class="relative px-4 pt-5 pb-5 text-center overflow-hidden border-b border-white/10" style="background: radial-gradient(ellipse at top, ${tier.aura}, transparent 72%);">
-                <div class="relative w-28 h-28 mx-auto flex items-center justify-center">
-                  <img decoding="async" src="${frameObj.img}" class="w-28 h-28 object-contain drop-shadow-[0_0_24px_${tier.aura}]"  loading="lazy" />
-                  <span class="absolute text-4xl drop-shadow-lg">${tier.badge}</span>
+              <!-- 3D Animated Hero Stage -->
+              <section class="noble-hero-aurora relative px-4 pt-6 pb-5 text-center overflow-hidden border-b border-white/10" style="background:${tier.heroBg};">
+                <span class="noble-spark" style="left:12%; top:24%; animation-delay:0s;">✦</span>
+                <span class="noble-spark" style="right:14%; top:18%; animation-delay:0.8s;">✧</span>
+                <span class="noble-spark" style="left:22%; bottom:22%; animation-delay:1.5s;">★</span>
+                <span class="noble-spark" style="right:20%; bottom:18%; animation-delay:2.0s;">✦</span>
+
+                <div class="noble-3d-crest relative w-32 h-32 mx-auto flex items-center justify-center">
+                  <div class="noble-3d-ring" style="background:${tier.ringGrad};"></div>
+                  ${tier.lvl >= 3 ? `<div class="noble-3d-ring-inner" style="background:${tier.ringGrad};"></div>` : ''}
+                  <img decoding="async" src="${frameObj.img}" class="w-28 h-28 object-contain relative z-10" style="filter:drop-shadow(0 0 22px ${tier.aura});" loading="lazy" />
+                  <span class="noble-3d-crown absolute -top-2 right-1 text-3xl z-20">${tier.badge}</span>
                 </div>
-                <div class="mt-2 inline-block px-4 py-1 rounded-full ${isActivated ? 'bg-emerald-900/80 border border-emerald-400/60 text-emerald-200' : 'bg-white/10 text-slate-200'} text-[11px] font-bold">
-                  ${isActivated ? `${tier.name} Active • 30d` : 'Not opened'}
+
+                <div class="mt-2.5 flex flex-col items-center gap-1.5">
+                  <div class="noble-3d-plate inline-flex items-center gap-1.5 px-4 py-1 rounded-full bg-gradient-to-r ${tier.pillBg} border border-[#fde68a]/85 text-[11px] font-black tracking-[0.14em] text-white">
+                    <span>${tier.badge}</span>
+                    <span>${tier.nameplateLabel}</span>
+                  </div>
+                  <div class="flex items-center gap-2 text-[10px] font-bold">
+                    <span class="px-2.5 py-0.5 rounded-full ${isActivated ? 'bg-emerald-900/80 border border-emerald-400/60 text-emerald-200' : 'bg-black/40 border border-white/15 text-slate-300'}">
+                      ${isActivated ? `Active • Lv.${tier.lvl}` : `Locked • Lv.${tier.lvl}`}
+                    </span>
+                    <span class="px-2.5 py-0.5 rounded-full bg-black/45 border border-[#fde68a]/40 text-[#fde68a]">
+                      Power ${tier.powerScore}/100
+                    </span>
+                    <span class="px-2.5 py-0.5 rounded-full bg-black/45 border border-white/20 text-white">
+                      XP ${tier.xp}
+                    </span>
+                  </div>
+                  <div class="w-full max-w-[260px] h-2 rounded-full bg-black/50 border border-white/15 overflow-hidden mt-1">
+                    <div class="noble-power-bar h-full rounded-full" style="width:${tier.powerScore}%; background:linear-gradient(90deg, ${tier.accent}, #fde68a, ${tier.accent});"></div>
+                  </div>
                 </div>
+
                 ${isActivated ? `
-                  <div class="mt-2.5">
-                    <button data-action="claim-noble-daily" data-lvl="${selLvl}" class="px-4 py-1.5 rounded-full gold-btn text-[11px] font-extrabold shadow">Claim Daily +🪙 ${tier.dailyReturn.toLocaleString()}</button>
+                  <div class="mt-3">
+                    <button data-action="claim-noble-daily" data-lvl="${selLvl}"
+                      class="px-5 py-1.5 rounded-full text-[11px] font-black shadow-lg active:scale-95 ${claimedToday ? 'bg-white/15 border border-white/20 text-slate-300' : 'bg-gradient-to-r from-[#fde68a] via-[#fbbf24] to-[#d97706] text-[#1a1002]'}">
+                      ${claimedToday ? 'Daily Return Claimed ✓' : `Claim Daily +🪙 ${tier.dailyReturn.toLocaleString()}`}
+                    </button>
                   </div>
                 ` : ''}
               </section>
 
-              <!-- Noble Rights Header -->
-              <div class="pt-5 pb-3 flex items-center justify-center gap-2.5">
-                <span class="text-[#fde68a] text-sm">🪽</span>
-                <h2 class="text-sm font-extrabold text-white tracking-wide">Noble Rights ${tier.rightsCount}</h2>
-                <span class="text-[#fde68a] text-sm">🪽</span>
+              <!-- 7 3D Animated Perk Cards -->
+              <div class="px-4 pt-4 pb-2 flex items-center justify-between">
+                <h2 class="text-xs font-black tracking-[0.12em] uppercase text-[#fde68a] flex items-center gap-1.5">
+                  <span>✨</span> ${tier.name} 3D Perks (7 Categories)
+                </h2>
+                <span class="text-[10px] font-semibold text-slate-300">Higher = Stronger</span>
               </div>
 
-              <!-- 3-Column Noble Rights Cards -->
-              <section class="px-3.5 pb-6 grid grid-cols-3 gap-2.5">
-                ${rights.map(r => `
-                  <div class="rounded-2xl bg-white/[0.06] border border-white/10 p-2 flex flex-col justify-between text-center min-h-[118px] relative overflow-hidden">
-                    <span class="self-start px-1.5 py-0.5 rounded bg-black/45 text-[8px] font-semibold text-slate-200 truncate max-w-full">${r.tag}</span>
-                    ${r.visual}
-                    <p class="text-[10px] font-semibold text-amber-100/90 leading-tight line-clamp-2">${r.label}</p>
+              <section class="px-3.5 pb-4 grid grid-cols-2 gap-2.5">
+                <!-- 1. Noble Avatar Frame 3D -->
+                <div class="noble-3d-card rounded-2xl bg-white/[0.06] border border-white/15 p-3 flex flex-col justify-between min-h-[146px]" style="box-shadow:0 8px 20px rgba(0,0,0,0.4), inset 0 0 18px ${tier.aura.replace(/[\d.]+\)$/,'0.16)')};">
+                  <div class="flex items-center justify-between gap-1">
+                    <span class="px-1.5 py-0.5 rounded bg-black/50 text-[8px] font-black uppercase text-[#fde68a]">1. Avatar Frame</span>
+                    <span class="text-[8px] font-bold text-slate-300">3D</span>
                   </div>
-                `).join('')}
+                  <div class="relative w-16 h-16 mx-auto my-1.5 flex items-center justify-center">
+                    <div class="noble-3d-ring" style="background:${tier.ringGrad}; inset:-3px;"></div>
+                    <img decoding="async" src="${frameObj.img}" class="w-14 h-14 object-contain relative z-10" loading="lazy" />
+                  </div>
+                  <p class="text-[10px] font-bold text-white leading-tight text-center">${tier.frameName}</p>
+                </div>
+
+                <!-- 2. Background Effects 3D -->
+                <div class="noble-3d-card rounded-2xl bg-white/[0.06] border border-white/15 p-3 flex flex-col justify-between min-h-[146px]" style="box-shadow:0 8px 20px rgba(0,0,0,0.4), inset 0 0 18px ${tier.aura.replace(/[\d.]+\)$/,'0.16)')};">
+                  <div class="flex items-center justify-between gap-1">
+                    <span class="px-1.5 py-0.5 rounded bg-black/50 text-[8px] font-black uppercase text-[#fde68a]">2. BG Effects</span>
+                    <span class="text-[8px] font-bold text-slate-300">Live</span>
+                  </div>
+                  <div class="noble-3d-bgfx w-full h-14 my-1.5 rounded-xl border border-[#fde68a]/60 flex flex-col items-center justify-center shadow-inner" style="background:${tier.bgEffectCss};">
+                    <span class="text-[10px] font-black text-white drop-shadow truncate max-w-[90%]">${state.user.name || 'LUX VIP'}</span>
+                    <span class="text-[8px] font-bold text-[#fde68a]">${tier.name} Aurora</span>
+                  </div>
+                  <p class="text-[10px] font-bold text-white leading-tight text-center">${tier.bgEffectName}</p>
+                </div>
+
+                <!-- 3. Nameplate 3D -->
+                <div class="noble-3d-card rounded-2xl bg-white/[0.06] border border-white/15 p-3 flex flex-col justify-between min-h-[146px]" style="box-shadow:0 8px 20px rgba(0,0,0,0.4), inset 0 0 18px ${tier.aura.replace(/[\d.]+\)$/,'0.16)')};">
+                  <div class="flex items-center justify-between gap-1">
+                    <span class="px-1.5 py-0.5 rounded bg-black/50 text-[8px] font-black uppercase text-[#fde68a]">3. Nameplate</span>
+                    <span class="text-[8px] font-bold text-slate-300">3D</span>
+                  </div>
+                  <div class="h-14 my-1.5 flex items-center justify-center">
+                    <span class="noble-3d-plate px-2.5 py-1.5 rounded-full bg-gradient-to-r ${tier.pillBg} border border-[#fde68a] text-[9px] font-black tracking-wider text-white flex items-center gap-1 whitespace-nowrap">
+                      <span>${tier.badge}</span>
+                      <span>${tier.name.toUpperCase()}</span>
+                    </span>
+                  </div>
+                  <p class="text-[10px] font-bold text-white leading-tight text-center">${tier.nameplateStyle}</p>
+                </div>
+
+                <!-- 4. Coins Return -->
+                <div class="noble-3d-card rounded-2xl bg-white/[0.06] border border-white/15 p-3 flex flex-col justify-between min-h-[146px]" style="box-shadow:0 8px 20px rgba(0,0,0,0.4), inset 0 0 18px ${tier.aura.replace(/[\d.]+\)$/,'0.16)')};">
+                  <div class="flex items-center justify-between gap-1">
+                    <span class="px-1.5 py-0.5 rounded bg-black/50 text-[8px] font-black uppercase text-[#fde68a]">4. Coins Return</span>
+                    <span class="text-[8px] font-bold text-emerald-300">Daily</span>
+                  </div>
+                  <div class="my-1 text-center">
+                    <div class="text-2xl mb-0.5" style="filter:drop-shadow(0 0 12px ${tier.aura});">🪙</div>
+                    <p class="text-xs font-black text-[#fde68a]">+${tier.dailyReturn.toLocaleString()}/day</p>
+                    <p class="text-[9px] text-emerald-300 font-semibold">${(monthlyReturn / 1000000).toFixed(2)}M / 30 days</p>
+                  </div>
+                  <p class="text-[10px] font-bold text-white leading-tight text-center">Claimable Daily</p>
+                </div>
+
+                <!-- 5. Room Effects 3D -->
+                <div class="noble-3d-card rounded-2xl bg-white/[0.06] border border-white/15 p-3 flex flex-col justify-between min-h-[146px]" style="box-shadow:0 8px 20px rgba(0,0,0,0.4), inset 0 0 18px ${tier.aura.replace(/[\d.]+\)$/,'0.16)')};">
+                  <div class="flex items-center justify-between gap-1">
+                    <span class="px-1.5 py-0.5 rounded bg-black/50 text-[8px] font-black uppercase text-[#fde68a]">5. Room Effects</span>
+                    <span class="text-[8px] font-bold text-slate-300">Aura</span>
+                  </div>
+                  <div class="noble-3d-roomfx h-14 my-1.5">
+                    <div class="w-11 h-11 rounded-full bg-black/55 border border-[#fde68a]/60 flex items-center justify-center text-2xl relative z-10">${tier.rideIcon}</div>
+                  </div>
+                  <div class="text-center">
+                    <p class="text-[10px] font-bold text-white leading-tight">${tier.roomEffectName}</p>
+                    <p class="text-[8px] text-slate-300 leading-tight mt-0.5">${tier.roomEffectDesc}</p>
+                  </div>
+                </div>
+
+                <!-- 6. Noble Limited -->
+                <div class="noble-3d-card rounded-2xl bg-white/[0.06] border border-white/15 p-3 flex flex-col justify-between min-h-[146px]" style="box-shadow:0 8px 20px rgba(0,0,0,0.4), inset 0 0 18px ${tier.aura.replace(/[\d.]+\)$/,'0.16)')};">
+                  <div class="flex items-center justify-between gap-1">
+                    <span class="px-1.5 py-0.5 rounded bg-black/50 text-[8px] font-black uppercase text-[#fde68a]">6. Noble Limited</span>
+                    <span class="text-[8px] font-bold text-amber-200">${tier.limitedItems.length}x</span>
+                  </div>
+                  <ul class="my-1.5 space-y-1 text-left">
+                    ${tier.limitedItems.slice(0, 5).map(item => `
+                      <li class="text-[9px] font-semibold text-amber-100 flex items-start gap-1 leading-tight">
+                        <span style="color:${tier.accent};">▸</span>
+                        <span>${item}</span>
+                      </li>
+                    `).join('')}
+                    ${tier.limitedItems.length > 5 ? `<li class="text-[8px] font-black text-[#fde68a]">+${tier.limitedItems.length - 5} more royal perks</li>` : ''}
+                  </ul>
+                  <p class="text-[9px] font-bold text-slate-200 leading-tight text-center">${tier.rideName}</p>
+                </div>
+              </section>
+
+              <!-- 7. Background Customize (Full-Width Interactive 3D Theme Selector) -->
+              <section class="px-3.5 pb-5">
+                <div class="noble-3d-card rounded-2xl bg-white/[0.06] border border-[#fde68a]/35 p-3.5" style="box-shadow:0 10px 26px rgba(0,0,0,0.45), inset 0 0 22px ${tier.aura.replace(/[\d.]+\)$/,'0.14)')};">
+                  <div class="flex items-center justify-between mb-2.5">
+                    <div>
+                      <span class="px-1.5 py-0.5 rounded bg-black/50 text-[8px] font-black uppercase text-[#fde68a]">7. Background Customize</span>
+                      <p class="text-[11px] font-extrabold text-white mt-1">${tier.customBgs.length} Exclusive ${tier.name} Theme${tier.customBgs.length > 1 ? 's' : ''}</p>
+                    </div>
+                    <span class="text-xl">🖼️</span>
+                  </div>
+                  <div class="grid grid-cols-2 gap-2">
+                    ${tier.customBgs.map(bg => {
+                      const isEquipped = equippedCustomBg === bg.id;
+                      return `
+                        <button data-action="equip-noble-bg" data-lvl="${tier.lvl}" data-bg-id="${bg.id}" data-bg-name="${bg.name}"
+                          class="noble-custom-swatch rounded-xl p-2 text-left border ${isEquipped ? 'border-[#fde68a] ring-1 ring-[#fde68a]' : 'border-white/15'}"
+                          style="background:${bg.css}; min-height:60px;">
+                          <div class="flex items-center justify-between">
+                            <span class="text-[9px] font-black text-white drop-shadow">${bg.name}</span>
+                            ${isEquipped ? '<span class="text-[9px] font-black text-[#fde68a]">✓</span>' : ''}
+                          </div>
+                          <span class="inline-block mt-2 px-2 py-0.5 rounded-full bg-black/45 text-[8px] font-bold text-[#fde68a]">
+                            ${isEquipped ? 'Applied' : (isActivated ? 'Apply Theme' : `Unlock L${tier.lvl}`)}
+                          </span>
+                        </button>
+                      `;
+                    }).join('')}
+                  </div>
+                </div>
+              </section>
+
+              <!-- Tier Escalation Comparison Mini-Strip -->
+              <section class="px-3.5 pb-6">
+                <div class="rounded-2xl bg-black/40 border border-white/10 p-3">
+                  <p class="text-[10px] font-black uppercase tracking-wider text-[#fde68a] mb-2">Power Ladder: Knight → King</p>
+                  <div class="space-y-1.5">
+                    ${NOBLES_TIERS.map(t => `
+                      <button data-action="preview-noble-lvl" data-lvl="${t.lvl}"
+                        class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl text-[10px] border transition ${selLvl === t.lvl ? 'bg-white/12 border-[#fde68a]/70 text-white' : 'bg-white/[0.03] border-white/5 text-slate-300'}">
+                        <span class="font-bold flex items-center gap-1.5"><span>${t.badge}</span> ${t.name}</span>
+                        <span class="font-semibold text-[#fde68a]">+${t.dailyReturn.toLocaleString()}/d</span>
+                        <span class="text-[9px] text-emerald-300 font-bold">${t.xp} • ${t.customBgs.length} BG</span>
+                      </button>
+                    `).join('')}
+                  </div>
+                </div>
               </section>
             </div>
 
             <!-- Sticky Bottom Activation Bar -->
-            <footer class="fixed bottom-0 left-0 right-0 mx-auto w-full max-w-[430px] z-40 px-4 py-3 bg-[#10121c]/95 backdrop-blur-md border-t border-white/10 flex items-center justify-between gap-3">
-              <div class="flex items-center gap-2">
-                <span class="text-xl">🪙</span>
-                <span class="text-base font-extrabold text-white">${tier.priceLabel}<span class="text-xs font-medium text-slate-300">/30 days</span></span>
+            <footer class="fixed bottom-0 left-0 right-0 mx-auto w-full max-w-[430px] z-40 px-4 py-3 bg-[#0a0b12]/95 backdrop-blur-md border-t border-[#fde68a]/25 flex items-center justify-between gap-3">
+              <div>
+                <div class="flex items-center gap-1.5">
+                  <span class="text-lg">🪙</span>
+                  <span class="text-base font-black text-white">${tier.priceLabel}<span class="text-[10px] font-medium text-slate-300">/30d</span></span>
+                </div>
+                <p class="text-[9px] text-[#fde68a] font-semibold">Power ${tier.powerScore}/100 • ${tier.customBgs.length} BG • ${tier.limitedItems.length} Perks</p>
               </div>
-              <button data-action="activate-noble-lvl" data-lvl="${selLvl}" data-cost="${tier.cost}" class="px-8 py-2.5 rounded-full text-xs font-extrabold shadow-lg transition active:scale-95 ${isActivated ? 'bg-emerald-900/80 border border-emerald-400/60 text-emerald-200' : 'bg-[#fde6cf] text-[#1a1002]'}">
-                ${isActivated ? `${tier.name} Active ✓` : 'Activation'}
+              <button data-action="activate-noble-lvl" data-lvl="${selLvl}" data-cost="${tier.cost}"
+                class="px-6 py-2.5 rounded-full text-xs font-black shadow-lg active:scale-95 ${isActivated ? 'bg-emerald-900/90 border border-emerald-400/70 text-emerald-200' : 'bg-gradient-to-r from-[#fde68a] via-[#fbbf24] to-[#d97706] text-[#1a1002]'}">
+                ${isActivated ? `Equip ${tier.name} ✓` : `Activate ${tier.name}`}
               </button>
             </footer>
           </div>
@@ -15133,6 +15501,21 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
             showToast(state.user.equippedFrame ? 'VIP Frame equipped!' : 'Frame unequipped');
           }
           else if (action === 'preview-noble-lvl') { state.noblePreviewLevel = Number(el.dataset.lvl); render(); }
+          else if (action === 'equip-noble-bg') {
+            const lvl = Number(el.dataset.lvl || 1);
+            const bgId = el.dataset.bgId || '';
+            const bgName = el.dataset.bgName || 'Noble Theme';
+            const tier = getNobleTier(lvl);
+            if (!tier || (state.user.vipLevel || 0) < lvl) {
+              showToast(`Activate ${tier ? tier.name : 'this Noble'} first to apply ${bgName}!`, 'error');
+              return;
+            }
+            state.user.nobleCustomBg = bgId;
+            state.user.nobleCustomBgName = bgName;
+            saveState();
+            render();
+            showToast(`Applied ${bgName} custom background!`);
+          }
           else if (action === 'open-noble-record') {
             const cur = getNobleTier(state.user.vipLevel);
             showToast(cur ? `Active Noble: ${cur.name} (30 days) • +🪙 ${cur.dailyReturn.toLocaleString()}/day` : 'No Noble activated yet.');
@@ -19289,7 +19672,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
 
   
     // ==================== AUTO UPDATE DETECTOR & UPDATE BUTTON (ALL USERS) ====================
-    const LUX_APP_VERSION = 'v95';
+    const LUX_APP_VERSION = 'v97';
     window._luxWaitingSw = null;
     window._luxUpdateRemoteVer = null;
 
