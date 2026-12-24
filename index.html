@@ -1385,12 +1385,18 @@
     }
 
     .animate-bounce,
-    .rp-banner-anim,
     .lux-logo-wrap,
     .seat-3d-throne,
     .pulse-gold {
       animation: none !important;
       transform: none !important;
+    }
+    /* v95: Keep Red Pocket banner ALWAYS centered (never stuck half off-screen) with crisp pulse */
+    .rp-banner-anim {
+      left: 50% !important;
+      transform: translateX(-50%) !important;
+      animation: none !important;
+      box-shadow: 0 12px 30px rgba(220, 38, 38, 0.7), 0 0 18px rgba(253, 230, 138, 0.55) !important;
     }
 
     /* Guarantee toast notifications NEVER push page content down (strict fixed overlay, zero jump) */
@@ -4919,11 +4925,11 @@
     function renderGlobalBanners() {
       let html = '';
       // Global Red Pocket Floating Banner (center-upper of room, animated, visible to ALL users across ALL rooms)
-      const activeRp = (state.globalRedPockets || []).find(rp => rp.remainingCount > 0 && !(rp.claimedBy || []).includes(state.user.id));
+      const activeRp = (state.globalRedPockets || []).find(rp => rp.remainingCount > 0 && !(rp.claimedBy || []).includes(state.user.id) && !(state.dismissedRedPockets || []).includes(rp.id));
       if (activeRp) {
         const rpTopClass = state.activeRoomId ? 'top-24' : 'top-3';
         html += `
-          <div class="fixed ${rpTopClass} left-1/2 z-[60] w-[90%] max-w-[395px] rounded-2xl bg-gradient-to-r from-[#6d0606]/95 via-[#b91c1c]/95 to-[#6d0606]/95 border-2 border-[#fde68a] p-2.5 flex items-center justify-between gap-2.5 backdrop-blur-md rp-banner-anim shimmer-sweep">
+          <div style="transform:translateX(-50%);left:50%;" class="fixed ${rpTopClass} left-1/2 z-[60] w-[94%] max-w-[400px] rounded-2xl bg-gradient-to-r from-[#6d0606]/95 via-[#b91c1c]/95 to-[#6d0606]/95 border-2 border-[#fde68a] p-2.5 flex items-center justify-between gap-2.5 backdrop-blur-md rp-banner-anim shimmer-sweep">
             <div class="flex items-center gap-2.5 min-w-0">
               <div class="w-11 h-11 rounded-xl bg-black/35 border border-[#fde68a]/80 flex items-center justify-center p-1 shrink-0 shadow-inner">
                 <img decoding="async" src="${ASSETS.iconRedPocket}" alt="Red Pocket" class="w-full h-full object-contain drop-shadow"  loading="lazy" />
@@ -4933,10 +4939,13 @@
                 <p class="text-[9px] text-amber-100 truncate">Room: ${activeRp.roomTitle} • ${activeRp.remainingCount}/${activeRp.count} left • 🪙 ${formatCoins(activeRp.remainingCoins)}</p>
               </div>
             </div>
-            <button data-action="claim-global-rp" data-id="${activeRp.id}" class="px-3 py-1.5 rounded-xl gold-btn text-[10px] font-extrabold shrink-0 shadow-lg flex items-center gap-1">
-              <span>Claim</span>
-              <img decoding="async" src="${ASSETS.iconRedPocket}" class="w-3.5 h-3.5 object-contain"  loading="lazy" />
-            </button>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button data-action="claim-global-rp" data-id="${activeRp.id}" class="px-3 py-1.5 rounded-xl gold-btn text-[10px] font-extrabold shrink-0 shadow-lg flex items-center gap-1">
+                <span>Claim</span>
+                <img decoding="async" src="${ASSETS.iconRedPocket}" class="w-3.5 h-3.5 object-contain"  loading="lazy" />
+              </button>
+              <button data-action="dismiss-global-rp" data-id="${activeRp.id}" aria-label="Close" class="w-7 h-7 rounded-full bg-black/45 border border-white/25 text-white text-xs font-bold flex items-center justify-center shrink-0">✕</button>
+            </div>
           </div>
         `;
       }
@@ -13424,6 +13433,12 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
             showToast(`🧧 Claimed +🪙 ${Number(msg.redPocketCoins).toLocaleString()} Coins from Inbox!`);
             luxConfetti({ particleCount: 50, spread: 70 });
           }
+          else if (action === 'dismiss-global-rp') {
+            const id = el.dataset.id;
+            state.dismissedRedPockets = state.dismissedRedPockets || [];
+            if (id && !state.dismissedRedPockets.includes(id)) state.dismissedRedPockets.push(id);
+            render();
+          }
           else if (action === 'claim-global-rp') {
             const rp = (state.globalRedPockets || []).find(r => r.id === el.dataset.id);
             if (!rp || rp.remainingCount <= 0 || (rp.claimedBy || []).includes(state.user.id)) return;
@@ -19274,7 +19289,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
 
   
     // ==================== AUTO UPDATE DETECTOR & UPDATE BUTTON (ALL USERS) ====================
-    const LUX_APP_VERSION = 'v94';
+    const LUX_APP_VERSION = 'v95';
     window._luxWaitingSw = null;
     window._luxUpdateRemoteVer = null;
 
