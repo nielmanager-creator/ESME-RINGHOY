@@ -1,6 +1,6 @@
 {
-  "version": "v113",
-  "cache": "esme-ringhoy-v113",
+  "version": "v114",
+  "cache": "esme-ringhoy-v114",
   "build": "2026-12-24",
-  "notes": "Embedded all 15 real Jackpot Cleopatra's Gold Deluxe artwork assets (symbols, logo, splash, and desert background) offline inside cleopatra.html and updated the Games cards with the real Cleopatra Wild portrait."
+  "notes": "Added Bounty Showdown (bounty.html) wired to Game Center, Room Games Drawer, and Games Carousel with two-way LUX wallet sync, win voices, and global banners."
 }
