@@ -1724,6 +1724,7 @@
     try { if (window.parent && window.parent !== window) window.parent.postMessage(msg, '*'); } catch (e) {}
   }
   window.addEventListener('message', (ev) => {
+    if (window.self !== window.top && ev.source !== window.parent) return;
     const d = ev.data;
     if (!d || typeof d !== 'object') return;
     if (d.type === 'lux:init_balance' && Number.isFinite(Number(d.coins))) {

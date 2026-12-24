@@ -1,8 +1,8 @@
 {
-  "version": "v116",
+  "version": "v117",
   "cache": "esme-ringhoy-v114",
   "build": "2026-12-24",
-  "notes": "Set Jackpot & Scatter trigger probability to 2% ONLY on low bets across Pi\u00f1ata Wins, Jackpot Hero, Cleopatra's Gold Deluxe, and Bounty Showdown; kept 50% RTP across all games and Lucky/Lucky Pro gifts.",
-  "cacheName": "esme-ringhoy-v116",
-  "updatedAt": "2026-12-24T23:14:00+08:00"
+  "notes": "Added v117 Anti-Cheat Shield: verified postMessage iframe sources, payout sanity caps, round rate-limiting, salted localStorage wallet integrity checksum, CEO role lock, console tamper watchdog, security audit log, and DevTools shortcut deterrence.",
+  "cacheName": "esme-ringhoy-v117",
+  "updatedAt": "2026-12-25T00:07:00+08:00"
 }

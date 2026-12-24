@@ -1505,6 +1505,7 @@
     if (el) el.textContent = LUX_PLAYER_NAME;
   }
   window.addEventListener('message', (ev) => {
+    if (window.self !== window.top && ev.source !== window.parent) return;
     const d = ev && ev.data;
     if (!d || typeof d !== 'object') return;
     if (d.type === 'lux77:init' || d.type === 'lux77:balance') {

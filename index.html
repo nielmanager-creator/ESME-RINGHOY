@@ -1858,7 +1858,13 @@
           ifr.contentWindow.postMessage({ type: 'LUX_SYNC_COINS', coins: state.user.coins }, '*');
         }
       } else if (e.data.type === 'JACKPOT_HERO_COINS_UPDATE') {
-        state.user.coins = Math.max(0, Math.round(Number(e.data.balance) || 0));
+        const _jhIfr = document.getElementById('jackpot-hero-iframe');
+        if (!_jhIfr || e.source !== _jhIfr.contentWindow) { window.__luxLogCheat && window.__luxLogCheat('spoof_jkh_msg', e.data); return; }
+        const _nb = Number(e.data.balance);
+        if (!Number.isFinite(_nb) || _nb < 0) return;
+        const _cur = Math.max(0, Number(state.user.coins) || 0);
+        if (_nb > _cur + 100000000) { window.__luxLogCheat && window.__luxLogCheat('jkh_spike', { cur: _cur, nb: _nb }); return; }
+        state.user.coins = Math.round(_nb);
         saveState();
       } else if (e.data.type === 'JACKPOT_HERO_OPEN_RECHARGE') {
         state.showJackpotHeroModal = false;
@@ -20057,7 +20063,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
 
   
     // ==================== AUTO UPDATE DETECTOR & UPDATE BUTTON (ALL USERS) ====================
-    const LUX_APP_VERSION = 'v116';
+    const LUX_APP_VERSION = 'v117';
     window._luxWaitingSw = null;
     window._luxUpdateRemoteVer = null;
 
@@ -22511,6 +22517,14 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
   window.addEventListener('message', (ev) => {
     const d = ev && ev.data;
     if (!d || typeof d !== 'object' || typeof d.type !== 'string' || !d.type.startsWith('lux77:')) return;
+    const _l77Ifr = document.getElementById('lux-luck77-frame');
+    if (!_l77Ifr || ev.source !== _l77Ifr.contentWindow) { window.__luxLogCheat && window.__luxLogCheat('spoof_luck77_msg', d.type); return; }
+    if (d.type === 'lux77:round' && window.__luxRateCheck && !window.__luxRateCheck('luck77', 1200)) return;
+    if (d.type === 'lux77:round') {
+      const _tb = Math.max(0, Number(d.totalBet) || 0);
+      const _po = Math.max(0, Number(d.payout) || 0);
+      if (!Number.isFinite(_tb) || !Number.isFinite(_po) || (_tb > 0 && _po > _tb * 10)) { window.__luxLogCheat && window.__luxLogCheat('luck77_bad_payout', { _tb, _po }); return; }
+    }
 
     if (d.type === 'lux77:ready') {
       sendToLuck77({
@@ -23813,6 +23827,14 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
   window.addEventListener('message', (ev) => {
     const d = ev && ev.data;
     if (!d || typeof d !== 'object' || typeof d.type !== 'string' || !d.type.startsWith('cleo:')) return;
+    const _clIfr = document.getElementById('lux-cleo-frame');
+    if (!_clIfr || ev.source !== _clIfr.contentWindow) { window.__luxLogCheat && window.__luxLogCheat('spoof_cleo_msg', d.type); return; }
+    if (d.type === 'cleo:round' && window.__luxRateCheck && !window.__luxRateCheck('cleo', 250)) return;
+    if (d.type === 'cleo:round') {
+      const _cb = Math.max(0, Number(d.bet) || 0);
+      const _cw = Math.max(0, Number(d.win) || 0);
+      if (!Number.isFinite(_cb) || !Number.isFinite(_cw) || (_cb > 0 && _cw > _cb * 1500)) { window.__luxLogCheat && window.__luxLogCheat('cleo_bad_payout', { _cb, _cw }); return; }
+    }
 
     if (d.type === 'cleo:ready') {
       sendToCleo({
@@ -23875,7 +23897,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
 </script>
 
 
-<!-- LUX BOUNTY SHOWDOWN BRIDGE (v116) -->
+<!-- LUX BOUNTY SHOWDOWN BRIDGE (v117) -->
 <script id="lux-bounty-launcher">
 (function() {
   let _bountyOverlay = null;
@@ -23942,6 +23964,14 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
   window.addEventListener('message', (ev) => {
     const d = ev && ev.data;
     if (!d || typeof d !== 'object' || typeof d.type !== 'string' || !d.type.startsWith('bounty:')) return;
+    const _btIfr = document.getElementById('lux-bounty-frame');
+    if (!_btIfr || ev.source !== _btIfr.contentWindow) { window.__luxLogCheat && window.__luxLogCheat('spoof_bounty_msg', d.type); return; }
+    if (d.type === 'bounty:round' && window.__luxRateCheck && !window.__luxRateCheck('bounty', 250)) return;
+    if (d.type === 'bounty:round') {
+      const _bb = Math.max(0, Number(d.bet) || 0);
+      const _bw = Math.max(0, Number(d.win) || 0);
+      if (!Number.isFinite(_bb) || !Number.isFinite(_bw) || (_bb > 0 && _bw > _bb * 5000)) { window.__luxLogCheat && window.__luxLogCheat('bounty_bad_payout', { _bb, _bw }); return; }
+    }
 
     if (d.type === 'bounty:ready') {
       sendToBounty({
@@ -24000,6 +24030,181 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
       }
     }
   });
+})();
+</script>
+
+
+<script id="lux-anti-cheat-engine">
+(function() {
+  if (window.__LUX_ANTI_CHEAT_LOADED__) return;
+  window.__LUX_ANTI_CHEAT_LOADED__ = true;
+
+  const STATE_KEY = 'aurelia_voice_state_v2';
+  const SIG_KEY = 'lux_state_sig_v1';
+  const AUDIT_KEY = 'lux_security_audit';
+  const CEO_EMAIL = 'nielmanager@gmail.com';
+  const SALT = 'LUX-ESME-RINGHOY-V117-SHIELD-98K';
+
+  function hashStr(str) {
+    let h1 = 0xdeadbeef ^ str.length, h2 = 0x41c6ce57 ^ str.length;
+    for (let i = 0, ch; i < str.length; i++) {
+      ch = str.charCodeAt(i);
+      h1 = Math.imul(h1 ^ ch, 2654435761);
+      h2 = Math.imul(h2 ^ ch, 1597334677);
+    }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
+  }
+
+  function makeSig(u) {
+    const coins = Math.max(0, Math.floor(Number(u && u.coins) || 0));
+    const diamonds = Math.max(0, Math.floor(Number(u && u.diamonds) || 0));
+    const vip = Math.max(0, Math.floor(Number(u && u.vipLevel) || 0));
+    const role = String((u && u.role) || 'member').toLowerCase();
+    const email = String((u && u.email) || '').toLowerCase().trim();
+    const uid = String((u && u.uid) || (u && u.id) || '');
+    return hashStr([SALT, coins, diamonds, vip, role, email, uid].join('|'));
+  }
+
+  function logCheat(event, detail) {
+    try {
+      const list = JSON.parse(localStorage.getItem(AUDIT_KEY) || '[]');
+      list.unshift({ event, detail: detail || null, ts: new Date().toISOString() });
+      localStorage.setItem(AUDIT_KEY, JSON.stringify(list.slice(0, 50)));
+    } catch (e) {}
+  }
+  window.__luxLogCheat = logCheat;
+
+  const _rateBuckets = {};
+  window.__luxRateCheck = function(key, minMs) {
+    const now = Date.now();
+    const prev = _rateBuckets[key] || 0;
+    if (now - prev < minMs) {
+      logCheat('rate_limit', { key, delta: now - prev, minMs });
+      return false;
+    }
+    _rateBuckets[key] = now;
+    return true;
+  };
+
+  function enforceRoleIntegrity(u) {
+    if (!u || typeof u !== 'object') return;
+    const email = String(u.email || '').toLowerCase().trim();
+    const isRealCeo = (email === CEO_EMAIL);
+    if (!isRealCeo && (String(u.role || '').toUpperCase() === 'CEO' || u.isCEO === true)) {
+      logCheat('ceo_role_spoof_blocked', { email, attemptedRole: u.role });
+      u.role = 'Member';
+      u.isCEO = false;
+    }
+    if (!Number.isFinite(Number(u.coins)) || Number(u.coins) < 0) {
+      logCheat('invalid_coins_sanitized', { coins: u.coins });
+      u.coins = 0;
+    }
+    if (!Number.isFinite(Number(u.diamonds)) || Number(u.diamonds) < 0) {
+      logCheat('invalid_diamonds_sanitized', { diamonds: u.diamonds });
+      u.diamonds = 0;
+    }
+    u.coins = Math.floor(Number(u.coins) || 0);
+    u.diamonds = Math.floor(Number(u.diamonds) || 0);
+  }
+
+  // Wrap saveState to sign every legitimate save
+  if (typeof window.saveState === 'function' && !window.saveState.__luxSigned) {
+    const _origSave = window.saveState;
+    const _wrappedSave = function(immediate) {
+      try {
+        if (window.state && window.state.user) {
+          enforceRoleIntegrity(window.state.user);
+          localStorage.setItem(SIG_KEY, makeSig(window.state.user));
+        }
+      } catch (e) {}
+      return _origSave.call(this, immediate);
+    };
+    _wrappedSave.__luxSigned = true;
+    window.saveState = _wrappedSave;
+  }
+
+  // Sign baseline on boot if missing, or verify existing signature
+  try {
+    const raw = localStorage.getItem(STATE_KEY);
+    if (raw && window.state && window.state.user) {
+      const savedSig = localStorage.getItem(SIG_KEY);
+      const parsed = JSON.parse(raw);
+      const u = parsed && parsed.user;
+      if (u && savedSig && savedSig !== makeSig(u)) {
+        logCheat('localStorage_tamper_detected', { coins: u.coins, diamonds: u.diamonds, role: u.role });
+        enforceRoleIntegrity(window.state.user);
+        // Zero out tampered localStorage wallet fields & notify
+        u.coins = 0;
+        u.diamonds = 0;
+        if (String(u.email || '').toLowerCase().trim() !== CEO_EMAIL) { u.role = 'Member'; u.isCEO = false; }
+        window.state.user.coins = 0;
+        window.state.user.diamonds = 0;
+        localStorage.setItem(STATE_KEY, JSON.stringify(parsed));
+        localStorage.setItem(SIG_KEY, makeSig(window.state.user));
+        setTimeout(() => {
+          if (typeof showToast === 'function') showToast('Security check: local wallet tampering detected & reset.', 'error');
+        }, 1200);
+      } else {
+        enforceRoleIntegrity(window.state.user);
+        localStorage.setItem(SIG_KEY, makeSig(window.state.user));
+      }
+    }
+  } catch (e) {}
+
+  // Periodic integrity watchdog (every 3s)
+  setInterval(() => {
+    try {
+      if (!window.state || !window.state.user) return;
+      const u = window.state.user;
+      enforceRoleIntegrity(u);
+      const curSig = localStorage.getItem(SIG_KEY);
+      const nowSig = makeSig(u);
+      if (curSig && curSig !== nowSig) {
+        // Check whether in-memory state was directly edited via console
+        const raw = localStorage.getItem(STATE_KEY);
+        const disk = raw ? JSON.parse(raw) : null;
+        if (disk && disk.user && makeSig(disk.user) === curSig) {
+          // Restore authorized disk values
+          logCheat('console_memory_tamper_reverted', { memCoins: u.coins, diskCoins: disk.user.coins });
+          u.coins = Math.max(0, Math.floor(Number(disk.user.coins) || 0));
+          u.diamonds = Math.max(0, Math.floor(Number(disk.user.diamonds) || 0));
+          if (typeof showToast === 'function') showToast('Security shield reverted unauthorized balance change.', 'error');
+        } else {
+          // Legitimate disk update already written by non-wrapped code path -> refresh sig
+          localStorage.setItem(SIG_KEY, nowSig);
+        }
+      }
+    } catch (e) {}
+  }, 3000);
+
+  // Light DevTools / inspect deterrence (does not interfere with typing, scrolling, or taps)
+  document.addEventListener('keydown', (e) => {
+    const k = String(e.key || '').toUpperCase();
+    if (k === 'F12' || (e.ctrlKey && e.shiftKey && (k === 'I' || k === 'J' || k === 'C')) || (e.ctrlKey && k === 'U')) {
+      e.preventDefault();
+      e.stopPropagation();
+      logCheat('devtools_shortcut_blocked', k);
+      return false;
+    }
+  }, true);
+
+  document.addEventListener('contextmenu', (e) => {
+    const tag = (e.target && e.target.tagName) || '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+    e.preventDefault();
+  }, false);
+
+  // Public helper for double-tap / autoclicker guards
+  window.luxAntiCheat = {
+    guardAction: window.__luxRateCheck,
+    logEvent: logCheat,
+    getAuditLog: function() {
+      try { return JSON.parse(localStorage.getItem(AUDIT_KEY) || '[]'); } catch (e) { return []; }
+    },
+    version: 'v117'
+  };
 })();
 </script>
 
