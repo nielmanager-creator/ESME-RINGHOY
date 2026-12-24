@@ -11860,7 +11860,60 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
               </div>
             </section>
 
-            <!-- Royal Concierge Menu List -->
+            <!-- Royal Family Hub & Group Chat Card -->
+          <div class="px-4 mt-3">
+            ${(() => {
+              const _myFamName = (state.user.familyName || '').trim();
+              const _myFam = (state.families || []).find(f => f.id === state.user.familyId || f.name === _myFamName);
+              const _famPhoto = _myFam?.photo || state.user.familyPhoto || '';
+              const _famCrest = _myFam?.crest || state.user.familyCrest || '🏰';
+              const _famMembers = (_myFam?.members || [state.user.id]).length;
+              if (_myFamName) {
+                return `
+                  <div class="rounded-2xl p-3 bg-gradient-to-r from-[#1a1409] via-[#10131e] to-[#0a1d19] border border-[#d4af37]/45 shadow-lg space-y-2.5">
+                    <div class="flex items-center justify-between gap-2.5">
+                      <button data-action="open-subpage" data-page="family" class="flex items-center gap-2.5 min-w-0 flex-1 text-left">
+                        ${_famPhoto
+                          ? `<img src="${_famPhoto}" class="w-11 h-11 rounded-xl object-cover border border-[#fde68a] shrink-0" loading="lazy" decoding="async" />`
+                          : `<div class="w-11 h-11 rounded-xl bg-black/50 border border-[#fde68a]/70 flex items-center justify-center text-2xl shrink-0">${_famCrest}</div>`
+                        }
+                        <div class="min-w-0">
+                          <div class="flex items-center gap-1.5">
+                            <span class="font-royal text-xs font-extrabold text-[#fde68a] truncate">${_myFamName}</span>
+                            <span class="px-1.5 py-0.5 rounded-full bg-emerald-900/80 border border-emerald-400/40 text-[8px] font-bold text-emerald-200 shrink-0">${state.user.familyRole || 'Member'}</span>
+                          </div>
+                          <p class="text-[10px] text-slate-300 mt-0.5">Royal Family • ${_famMembers} Member${_famMembers > 1 ? 's' : ''}</p>
+                        </div>
+                      </button>
+                      <button data-action="open-subpage" data-page="family" class="text-[10px] font-bold text-[#fde68a] px-2 py-1 rounded-full bg-white/5 border border-white/10 shrink-0">Hub ›</button>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                      <button data-action="open-subpage" data-page="family" class="py-2 px-2 rounded-xl bg-white/10 border border-[#d4af37]/35 text-[11px] font-bold text-[#fde68a] flex items-center justify-center gap-1.5 active:scale-95">
+                        <span>🏰</span><span>Family Hub</span>
+                      </button>
+                      <button data-action="open-family-chat" class="py-2 px-2 rounded-xl bg-gradient-to-r from-[#fde68a] via-[#f59e0b] to-[#d97706] text-[#1a1002] text-[11px] font-black flex items-center justify-center gap-1.5 shadow active:scale-95">
+                        <span>💬</span><span>Group Chat</span>
+                      </button>
+                    </div>
+                  </div>
+                `;
+              }
+              return `
+                <button data-action="open-subpage" data-page="family" class="w-full rounded-2xl p-3 bg-gradient-to-r from-[#1a1409] via-[#10131e] to-[#0a1d19] border border-[#d4af37]/40 shadow-lg flex items-center justify-between gap-3 text-left active:scale-[0.99]">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-11 h-11 rounded-xl bg-black/50 border border-[#fde68a]/60 flex items-center justify-center text-2xl shrink-0">🏰</div>
+                    <div class="min-w-0">
+                      <p class="font-royal text-xs font-extrabold text-[#fde68a]">Royal Family</p>
+                      <p class="text-[10px] text-slate-300 truncate">Create or join a family • Group Chat & Red Pockets</p>
+                    </div>
+                  </div>
+                  <span class="px-3 py-1.5 rounded-full bg-gradient-to-r from-[#fde68a] to-[#d97706] text-[#1a1002] text-[10px] font-black shrink-0">Join ›</span>
+                </button>
+              `;
+            })()}
+          </div>
+
+          <!-- Royal Concierge Menu List -->
             <section class="rounded-2xl bg-[#10121c] border border-[#d4af37]/25 shadow-md overflow-hidden divide-y divide-[#d4af37]/12">
               ${isCeo ? `
                 <button data-action="open-subpage" data-page="ceo" class="w-full px-4 py-3.5 flex items-center justify-between text-left bg-gradient-to-r from-[#2c2008] via-[#1c160b] to-[#0d2219] border-b border-[#d4af37]/40 active:scale-[0.99] transition">
@@ -19933,7 +19986,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
 
   
     // ==================== AUTO UPDATE DETECTOR & UPDATE BUTTON (ALL USERS) ====================
-    const LUX_APP_VERSION = 'v101';
+    const LUX_APP_VERSION = 'v102';
     window._luxWaitingSw = null;
     window._luxUpdateRemoteVer = null;
 

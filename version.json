@@ -1,6 +1,6 @@
 {
-  "version": "v101",
-  "cache": "esme-ringhoy-v101",
+  "version": "v102",
+  "cache": "esme-ringhoy-v102",
   "build": "2026-12-24",
-  "notes": "Added Red Pocket sending and lucky random-split claiming directly inside the Royal Family Group Chat, synced live via Firebase RTDB."
+  "notes": "Added the Royal Family Hub & Group Chat card directly inside the ME page."
 }
