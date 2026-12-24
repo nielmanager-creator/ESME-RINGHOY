@@ -1,6 +1,6 @@
 {
-  "version": "v111",
-  "cache": "esme-ringhoy-v111",
+  "version": "v113",
+  "cache": "esme-ringhoy-v113",
   "build": "2026-12-24",
-  "notes": "Upgraded HALLELUYAH, BIG WIN, MEGA WIN, SUPER WIN, and MAX WIN announcer voices with natural broadcast voice selection, multi-beat hype phrasing, layered orchestral/brass casino fanfares, bass drop hits, and coin-rain sparkles."
+  "notes": "Embedded all 15 real Jackpot Cleopatra's Gold Deluxe artwork assets (symbols, logo, splash, and desert background) offline inside cleopatra.html and updated the Games cards with the real Cleopatra Wild portrait."
 }
