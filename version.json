@@ -1,6 +1,6 @@
 {
-  "version": "v106",
-  "cache": "esme-ringhoy-v106",
+  "version": "v108",
+  "cache": "esme-ringhoy-v108",
   "build": "2026-12-24",
-  "notes": "Set all games (Hunt Ocean, Jungle Hunt, Pi\u00f1ata Wins, LUCK 77) and Lucky / Lucky Pro Gifts to 90% RTP (10% house edge) and updated all UI RTP badges."
+  "notes": "Replaced tiered agency policy with Fixed 20% Agency Commission across calculations and UI, removed the Crown Seat task, and updated the official task policy card (Newbie 100k dias/hr x 2 hrs/day for 7 days; Normal 10k dias/hr x 2 hrs/day daily)."
 }

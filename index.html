@@ -1693,6 +1693,22 @@
     }
   </style>
 
+
+  <style id="lux-room-luxury-v107-styles">
+    /* v107: Royal Obsidian & Brushed 24K Gold Voice Room Theme (jump-free) */
+    .lux-room-gold-pill {
+      background: linear-gradient(145deg, rgba(22,19,12,0.88), rgba(9,10,16,0.92)) !important;
+      border: 1px solid rgba(212,175,55,0.48) !important;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.45), inset 0 1px 0 rgba(253,230,138,0.22) !important;
+      backdrop-filter: blur(10px) !important;
+    }
+    .lux-seat-obsidian {
+      background: radial-gradient(circle at 30% 25%, rgba(46,36,16,0.88), rgba(12,13,20,0.92) 65%, rgba(6,7,11,0.96)) !important;
+      border: 1.5px solid rgba(212,175,55,0.62) !important;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.58), inset 0 1px 8px rgba(253,230,138,0.20) !important;
+    }
+  </style>
+
 </head>
 <body>
   <div id="app" class="app-shell"></div>
@@ -2267,11 +2283,8 @@
         [2,  50000000,   500000],   [1,  30000000,   300000]
       ],
       getAgencyTier(validRev60d) {
-        const v = Number(validRev60d || 0);
-        const idx = this.AGENCY_TIERS.findIndex(t => v >= t.min);
-        const cur = idx >= 0 ? this.AGENCY_TIERS[idx] : this.AGENCY_TIERS[this.AGENCY_TIERS.length - 1];
-        const next = idx > 0 ? this.AGENCY_TIERS[idx - 1] : null;
-        return { cur, next, pointsLeft: next ? Math.max(0, next.min - v) : 0 };
+        const cur = { level: 'FIXED', label: '20%', rate: 0.20, min: 0 };
+        return { cur, next: null, pointsLeft: 0 };
       },
       getBdTier(monthlySubAgencyUsd) {
         const u = Number(monthlySubAgencyUsd || 0);
@@ -3224,7 +3237,7 @@
       jhShowHistory: false,
       jhHistory: [],
       aiSupportMessages: saved?.aiSupportMessages || [
-        { sender: 'ai', text: 'Hello! I am LUX AI Customer Service 🤖. Ask me about QR Top-Up, 18% Agency Host Invites, Diamond Withdrawals ($10 Min), Red Pockets, Rocket Lv.1–5, or 21+ Account Safety!', time: 'Now' }
+        { sender: 'ai', text: 'Hello! I am LUX AI Customer Service 🤖. Ask me about QR Top-Up, 20% Agency Host Invites, Diamond Withdrawals ($10 Min), Red Pockets, Rocket Lv.1–5, or 21+ Account Safety!', time: 'Now' }
       ],
       firebaseConfig: (saved?.firebaseConfig && saved.firebaseConfig.databaseURL && !String(saved.firebaseConfig.databaseURL).includes('luxvoice-77903')) ? { ...saved.firebaseConfig, enabled: true } : {
         apiKey: 'AIzaSyDulL1eDLwgsbIGDHtxUwmi6HsBzyTGwow',
@@ -5518,7 +5531,7 @@
 
       // 4. App Topics
       if (q.includes('agency') || q.includes('host') || q.includes('18%') || q.includes('invite') || q.includes('bd') || q.includes('manager') || q.includes('ceo') || q.includes('admin')) {
-        return '🏛️ Hierarchy & 18% Agency System: CEO → Country Manager → Admin → BD → Agency → Host. Share your Host Invite Link from Me → Agency 18% Fixed Commission; anyone who joins via your link becomes a Host under your Agency, and 18% of their gift Target is automatically credited to the Agency Owner Diamonds!';
+        return '🏛️ Hierarchy & 20% Agency System: CEO → Country Manager → Admin → BD → Agency → Host. Share your Host Invite Link from Me → Agency 18% Fixed Commission; anyone who joins via your link becomes a Host under your Agency, and 18% of their gift Target is automatically credited to the Agency Owner Diamonds!';
       }
       if (q.includes('qr') || q.includes('top up') || q.includes('topup') || q.includes('recharge') || q.includes('coin') || q.includes('buy') || q.includes('seller') || q.includes('instapay')) {
         return '💳 QR Top-Up ($1.00 = 2,000,000 Coins): Open Me → Recharge, scan the InstaPay QR, and submit your receipt & reference number for Admin/CEO approval. Official Coin Seller applications require a $300.00 minimum QR top-up.';
@@ -5592,7 +5605,7 @@
         }
       } catch (e) {}
       if (!answer) {
-        answer = `I heard your question: "${q}". You can ask me about QR Top-Up ($1 = 2M Coins), 18% Agency Host Invite Links, Withdrawals ($10 Min), Red Pockets, Room Rocket, VIP/Rides, or Games (90% Fair RTP).`;
+        answer = `I heard your question: "${q}". You can ask me about QR Top-Up ($1 = 2M Coins), 20% Agency Host Invite Links, Withdrawals ($10 Min), Red Pockets, Room Rocket, VIP/Rides, or Games (90% Fair RTP).`;
       }
       pushRoomMessage(room, { type: 'notice', sender: '🤖 CS AI (On Duty)', flag: '🎧', text: answer });
       saveState();
@@ -5643,7 +5656,7 @@
       }
 
       if (!answer) {
-        answer = `🤖 I received your question: "${q}". While offline or in preview mode, I can answer anything about your account, math/conversions, Voice Rooms, 18% Agency, QR Top-Ups, Withdrawals, Games (Hunt Ocean / Jungle Hunt), and VIP Perks — and when opened online on your live site, I also answer any general question!`;
+        answer = `🤖 I received your question: "${q}". While offline or in preview mode, I can answer anything about your account, math/conversions, Voice Rooms, 20% Agency, QR Top-Ups, Withdrawals, Games (Hunt Ocean / Jungle Hunt), and VIP Perks — and when opened online on your live site, I also answer any general question!`;
       }
 
       state.aiSupportMessages[pendingIdx] = { sender: 'ai', text: answer, time: 'Now' };
@@ -6192,7 +6205,7 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="px
               <i data-lucide="briefcase" class="w-3.5 h-3.5"></i> Hiring Country Executive
             </button>
             <button data-action="open-subpage" data-page="agency_commission" class="shrink-0 px-3 py-1.5 rounded-full bg-gradient-to-r from-emerald-900/70 to-[#141622] border border-[#d4af37]/60 text-[11px] font-bold text-[#fde68a] flex items-center gap-1.5 shimmer-sweep">
-              💎 18% Agency Commission
+              💎 20% Agency Commission
             </button>
             <button data-action="open-subpage" data-page="pk" class="shrink-0 px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-[11px] font-medium text-slate-200 flex items-center gap-1">
               ⚔️ Agent PK
@@ -6542,14 +6555,14 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="px
             state.user.diamonds = ag.diamonds;
             state.user.pendingMondayAgencyDiamonds = 0;
           }
-          recordTransaction('agency_monday_payout', pending, 'Diamonds', `Monday 18% Agency Commission Payout in 💎 Diamonds`, { userId: ag.id, userName: ag.name, balanceAfter: ag.diamonds });
+          recordTransaction('agency_monday_payout', pending, 'Diamonds', `Monday 20% Agency Commission Payout in 💎 Diamonds`, { userId: ag.id, userName: ag.name, balanceAfter: ag.diamonds });
           notifyNewMessage({
             fromId: 'SYSTEM-PAYROLL',
             fromName: 'Agency Monday Payroll',
             fromFlag: '💎',
             toUserId: ag.id,
             toName: ag.name,
-            text: `💎 Monday 18% Agency Commission: +${pending.toLocaleString()} Diamonds automatically sent from your hosts' income/target!`
+            text: `💎 Monday 20% Agency Commission: +${pending.toLocaleString()} Diamonds automatically sent from your hosts' income/target!`
           });
           pushFirebaseNode(`lux_agency_payouts/${Date.now()}_${ag.id}`, { agencyId: ag.id, amountDiamonds: pending, day: 'Monday', ts: Date.now() });
           paidCount++;
@@ -6847,7 +6860,7 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="px
                 </div>
                 <div class="luxury-card rounded-2xl p-3.5 shrink-0 w-40">
                   <div class="text-lg mb-1">📈</div>
-                  <p class="text-xs font-bold text-[#fde68a]">18% Agency Share</p>
+                  <p class="text-xs font-bold text-[#fde68a]">20% Agency Share</p>
                   <p class="text-[10px] text-slate-400 mt-0.5">Automated host gift target cut</p>
                 </div>
                 <div class="luxury-card rounded-2xl p-3.5 shrink-0 w-40">
@@ -7442,15 +7455,14 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="px
                   <li>Users do not need consecutive on-mic days; only the total accumulated days need to meet the requirement to claim this reward.</li>
                 </ul>
               </section>
-
-              <!-- Crown Seat Rule -->
-              <section class="space-y-2">
-                <h3 class="text-lg font-black text-slate-900">Crown Seat Rule</h3>
-                <ul class="list-disc pl-5 text-xs text-slate-600 italic space-y-1.5">
-                  <li>All rooms have Crown seats for FREE.</li>
-                  <li>Buying VIPs can let your room have more Crown seats.</li>
-                  <li>All VIPs you brought, you can <strong>earn free coins</strong> daily from it.</li>
-                  <li>For each natural day, after accumulating 1 hour of Crown Mic time (any time of day), the host will receive a <strong>1,000 Coins / hour</strong> reward. Each day you can claim <strong>TWICE</strong>.</li>
+              <!-- Official Daily Mic Task Policy (v108) -->
+              <section class="rounded-2xl bg-[#10131e] border border-[#d4af37]/40 p-4 space-y-2 text-white">
+                <h3 class="text-sm font-black text-[#fde68a]">Daily Mic Task & Fixed 20% Agency Policy</h3>
+                <ul class="list-disc pl-5 text-xs text-slate-200 space-y-1.5">
+                  <li><strong>Newbie Task (Days 1–7):</strong> <span class="text-[#fde68a] font-bold">100,000 Diamonds / hour</span> • 2 hours/day (120 mins/day) for 7 days.</li>
+                  <li><strong>Normal Task (After 7 Days):</strong> <span class="text-emerald-300 font-bold">10,000 Diamonds / hour</span> • 2 hours/day (120 mins/day) daily for all users.</li>
+                  <li><strong>Agency Commission:</strong> Flat <span class="text-[#fde68a] font-bold">20% Fixed Commission</span> (all previous tiered rates removed).</li>
+                  <li><strong>Anti-Fraud:</strong> 1 device can claim per IP address per day.</li>
                 </ul>
               </section>
 
@@ -7671,18 +7683,15 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="px
         const hostPerf = _agValidPerf || myHosts.reduce((s, m) => s + Number(m.totalTarget || 0), 0);
         const agentPerf = myAgents.reduce((s, a) => s + Number(a.target || 0), 0);
         const totalPerf = hostPerf + agentPerf;
-        const agTierInfo = LUX_RULES.getAgencyTier(totalPerf);
-        const agRate = agTierInfo.cur.rate;
+        const agRate = 0.20;
         const hostComm = Math.round(hostPerf * agRate);
-        const agentComm = Math.round(agentPerf * Math.min(0.04, agRate));
+        const agentComm = Math.round(agentPerf * agRate);
         const totalComm = hostComm + agentComm;
-        const curTierLabel = `${agTierInfo.cur.level}.${agTierInfo.cur.label}`;
-        const nextTierLabel = agTierInfo.next ? `${agTierInfo.next.level}.${agTierInfo.next.label}` : 'MAX (SSS)';
-        const progressPct = agTierInfo.next
-          ? Math.min(100, Math.max(totalPerf > 0 ? 6 : 2, Math.round(((totalPerf - agTierInfo.cur.min) / Math.max(1, agTierInfo.next.min - agTierInfo.cur.min)) * 100)))
-          : 100;
-        const pointsLeft = agTierInfo.pointsLeft;
-        const currentRateLabel = agTierInfo.cur.label;
+        const curTierLabel = 'FIXED • 20%';
+        const nextTierLabel = '20% FLAT RATE';
+        const progressPct = 100;
+        const pointsLeft = 0;
+        const currentRateLabel = '20%';
 
         return `
           <div class="min-h-screen bg-gradient-to-b from-[#070810] via-[#0c0e18] to-[#08090f] pb-24 text-white">
@@ -11626,7 +11635,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
                   </div>
                   <span class="text-[11px] text-slate-400 shrink-0">Online</span>
                 </div>
-                <p class="text-xs text-slate-500 truncate mt-0.5">Instant help for QR Top-Up, 18% Agency & Withdrawals</p>
+                <p class="text-xs text-slate-500 truncate mt-0.5">Instant help for QR Top-Up, 20% Agency & Withdrawals</p>
               </div>
             </button>
 
@@ -12004,20 +12013,28 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
       const frameId = s.occupiedBy ? (s.occupiedBy.equippedFrame || (s.occupiedBy.id === state.user.id ? state.user.equippedFrame : null)) : null;
 
       const themeClasses = {
-        frosted: 'bg-white/15 backdrop-blur-md border border-white/30 shadow-[inset_0_1px_6px_rgba(255,255,255,0.28)]',
-        gold: 'bg-[#2b2009]/55 backdrop-blur-md border border-[#fde68a]/65 shadow-[0_0_10px_rgba(212,175,55,0.3)]',
-        emerald: 'bg-emerald-950/55 backdrop-blur-md border border-emerald-400/55 shadow-[0_0_10px_rgba(16,185,129,0.25)]',
-        purple: 'bg-purple-950/55 backdrop-blur-md border border-purple-400/55 shadow-[0_0_10px_rgba(168,85,247,0.25)]'
-      }[micTheme || 'frosted'] || 'bg-white/15 backdrop-blur-md border border-white/30';
+        frosted: 'lux-seat-obsidian',
+        gold: 'lux-seat-obsidian border-[#fde68a]/80 shadow-[0_0_16px_rgba(212,175,55,0.36)]',
+        emerald: 'lux-seat-obsidian border-[#d4af37]/65',
+        purple: 'lux-seat-obsidian border-purple-300/60 shadow-[0_0_14px_rgba(168,85,247,0.28)]'
+      }[micTheme || 'frosted'] || 'lux-seat-obsidian';
 
       const vacantSofaSvg = `
-        <svg viewBox="0 0 64 64" class="w-[58%] h-[58%] pointer-events-none drop-shadow">
-          <path d="M16 20 C16 14, 48 14, 48 20 L48 31 L16 31 Z" fill="#ffffff" opacity="0.88"/>
-          <rect x="10" y="26" width="8" height="17" rx="4" fill="#ffffff" opacity="0.95"/>
-          <rect x="46" y="26" width="8" height="17" rx="4" fill="#ffffff" opacity="0.95"/>
-          <rect x="16" y="32" width="32" height="11" rx="3" fill="#ffffff" opacity="0.95"/>
-          <rect x="17" y="43" width="4" height="5" rx="1.5" fill="#ffffff" opacity="0.85"/>
-          <rect x="43" y="43" width="4" height="5" rx="1.5" fill="#ffffff" opacity="0.85"/>
+        <svg viewBox="0 0 64 64" class="w-[62%] h-[62%] pointer-events-none" style="filter:drop-shadow(0 2px 5px rgba(0,0,0,0.6));">
+          <defs>
+            <linearGradient id="luxGoldSeatGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#fef3c7"/>
+              <stop offset="48%" stop-color="#d4af37"/>
+              <stop offset="100%" stop-color="#92400e"/>
+            </linearGradient>
+          </defs>
+          <path d="M18 19 C18 13, 46 13, 46 19 L46 31 L18 31 Z" fill="url(#luxGoldSeatGrad)" opacity="0.92"/>
+          <circle cx="32" cy="17" r="2.2" fill="#fffbeb" opacity="0.9"/>
+          <rect x="11" y="26" width="7.5" height="17" rx="3.75" fill="url(#luxGoldSeatGrad)"/>
+          <rect x="45.5" y="26" width="7.5" height="17" rx="3.75" fill="url(#luxGoldSeatGrad)"/>
+          <rect x="18" y="32.5" width="28" height="10.5" rx="3" fill="url(#luxGoldSeatGrad)"/>
+          <rect x="18.5" y="43" width="3.8" height="5" rx="1.5" fill="#fde68a" opacity="0.9"/>
+          <rect x="41.7" y="43" width="3.8" height="5" rx="1.5" fill="#fde68a" opacity="0.9"/>
         </svg>
       `;
 
@@ -12090,16 +12107,16 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
                 </div>
               </button>
               <div class="flex items-center gap-1.5">
-                <button data-action="open-room-rewards" class="w-8 h-8 rounded-full bg-gradient-to-b from-[#2b220d] to-[#120e05] border border-[#fde68a]/80 flex items-center justify-center text-sm shadow" title="Room 10% Weekly Reward">🏆</button>
-                <button data-action="unlock-live-voice" class="px-2 h-8 rounded-full bg-emerald-950/85 border border-emerald-400/60 text-[10px] font-extrabold text-emerald-200 flex items-center gap-1 shadow" title="Live Voice Audio">🎙️ ${Object.keys(luxRtc.peers || {}).length + 1}</button>
-                <button data-action="open-room-yt" class="px-2.5 h-8 rounded-full bg-red-600/90 border border-[#fde68a]/60 text-[10px] font-extrabold text-white flex items-center gap-1 shadow">▶ YT</button>
-                <div class="flex items-center gap-1 bg-black/50 backdrop-blur-md rounded-full pl-1 pr-2 py-0.5 border border-white/15">
-                  <img decoding="async" src="${state.user.avatar}" class="w-6 h-6 rounded-full object-cover"  loading="lazy" />
-                  <span class="text-[11px] font-bold text-white">${onlineCount}</span>
+                <button data-action="open-room-rewards" class="lux-room-gold-pill w-8 h-8 rounded-full flex items-center justify-center text-sm text-[#fde68a]" title="Room Weekly Reward">👑</button>
+                <button data-action="unlock-live-voice" class="lux-room-gold-pill px-2.5 h-8 rounded-full text-[10px] font-extrabold text-[#fde68a] flex items-center gap-1" title="Live Voice Audio"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>🎙️ ${Object.keys(luxRtc.peers || {}).length + 1}</button>
+                <button data-action="open-room-yt" class="px-2.5 h-8 rounded-full bg-gradient-to-br from-[#3b0a14]/95 to-[#16060a]/95 border border-[#d4af37]/65 text-[10px] font-extrabold text-[#fde68a] flex items-center gap-1 shadow-lg">▶ YT</button>
+                <div class="lux-room-gold-pill flex items-center gap-1 rounded-full pl-1 pr-2 py-0.5">
+                  <img decoding="async" src="${state.user.avatar || ASSETS.defaultAvatar}" onerror="this.onerror=null;this.src=ASSETS.defaultAvatar;" class="w-6 h-6 rounded-full object-cover border border-[#fde68a]/60" loading="lazy" />
+                  <span class="text-[11px] font-extrabold text-[#fde68a]">${onlineCount}</span>
                 </div>
-                ${state.floatingWindowEnabled ? `<button data-action="minimize-room" title="Floating Window" class="w-8 h-8 rounded-full bg-black/50 border border-white/20 flex items-center justify-center text-white"><i data-lucide="picture-in-picture-2" class="w-4 h-4"></i></button>` : ''}
-                <button data-action="share-room" class="w-8 h-8 rounded-full bg-black/50 border border-white/20 flex items-center justify-center text-white"><i data-lucide="share-2" class="w-4 h-4"></i></button>
-                <button data-action="open-exit-dialog" class="w-8 h-8 rounded-full bg-black/50 border border-white/20 flex items-center justify-center text-white"><i data-lucide="power" class="w-4 h-4"></i></button>
+                ${state.floatingWindowEnabled ? `<button data-action="minimize-room" title="Floating Window" class="lux-room-gold-pill w-8 h-8 rounded-full flex items-center justify-center text-[#fde68a]"><i data-lucide="picture-in-picture-2" class="w-4 h-4"></i></button>` : ''}
+                <button data-action="share-room" class="lux-room-gold-pill w-8 h-8 rounded-full flex items-center justify-center text-[#fde68a]"><i data-lucide="share-2" class="w-4 h-4"></i></button>
+                <button data-action="open-exit-dialog" class="lux-room-gold-pill w-8 h-8 rounded-full flex items-center justify-center text-[#fde68a]"><i data-lucide="power" class="w-4 h-4"></i></button>
               </div>
             </div>
             <!-- Contribution, Real-Time Charm Counter, Calculator & Translate -->
@@ -12241,7 +12258,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
               </button>
               ${[
                 { label: '💳 QR Top-Up', cmd: 'QR Top-Up' },
-                { label: '🏛️ 18% Agency', cmd: '18% Agency Host Link' },
+                { label: '🏛️ 20% Agency', cmd: '20% Agency Host Link' },
                 { label: '💎 Withdraw ($10)', cmd: 'Withdraw ($10 Min)' },
                 { label: '🧧 Red Pocket & Rocket', cmd: 'Red Pocket & Rocket' },
                 { label: '🎮 Fair Play Games', cmd: 'Games & Fair RTP' },
@@ -13182,7 +13199,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
                 <button data-action="close-modals" class="w-7 h-7 rounded-full bg-white/10 text-white text-xs">✕</button>
               </div>
               <div class="flex gap-1.5 flex-wrap py-2.5 border-b border-white/10">
-                ${['QR Top-Up', '18% Agency Host Link', 'Withdraw ($10 Min)', 'Red Pocket & Rocket', '21+ Safety'].map(q => `
+                ${['QR Top-Up', '20% Agency Host Link', 'Withdraw ($10 Min)', 'Red Pocket & Rocket', '21+ Safety'].map(q => `
                   <button data-action="ai-quick-q" data-q="${q}" class="px-2.5 py-1 rounded-full bg-white/10 border border-[#d4af37]/30 text-[10px] text-[#fde68a] font-semibold">${q}</button>
                 `).join('')}
               </div>
@@ -14129,7 +14146,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
           else if (action === 'run-monday-agency-payout') {
             const cnt = runMondayAgencyPayout(true);
             render();
-            showToast(cnt > 0 ? `💎 Settled Monday 18% Agency Diamond payout for ${cnt} agency!` : 'No pending Monday agency diamonds.');
+            showToast(cnt > 0 ? `💎 Settled Monday 20% Agency Diamond payout for ${cnt} agency!` : 'No pending Monday agency diamonds.');
           }
           else if (action === 'close-chat-thread') {
             state.activeChatPeer = null;
@@ -19987,7 +20004,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
 
   
     // ==================== AUTO UPDATE DETECTOR & UPDATE BUTTON (ALL USERS) ====================
-    const LUX_APP_VERSION = 'v106';
+    const LUX_APP_VERSION = 'v108';
     window._luxWaitingSw = null;
     window._luxUpdateRemoteVer = null;
 
@@ -21533,7 +21550,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
       const isHost = kind !== 'sub_agent';
       const title = isHost ? 'Invite Host to Your Agency' : 'Invite Sub Agent to Your Agency';
       const subtitle = isHost
-        ? 'Share this link or add a User ID directly. Hosts earn hourly rewards & generate 18% Agency commission.'
+        ? 'Share this link or add a User ID directly. Hosts earn hourly rewards & generate 20% Agency commission.'
         : 'Share this link or add a User ID directly. Sub Agents grow your team & boost your Agency performance.';
       const agName = state.user?.agencyName || ((state.user?.name || 'LUX VOICE') + ' Agency');
       const base = (window.location.href || '').split('?')[0].split('#')[0];
@@ -23477,6 +23494,18 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
       }
     }, 2500);
   })();
+</script>
+
+
+<script id="lux-room-avatar-guard">
+  document.addEventListener('error', function(e) {
+    const img = e.target;
+    if (!img || img.tagName !== 'IMG' || img.dataset.luxFixed === '1') return;
+    if (typeof ASSETS !== 'undefined' && ASSETS.defaultAvatar) {
+      img.dataset.luxFixed = '1';
+      img.src = ASSETS.defaultAvatar;
+    }
+  }, true);
 </script>
 
 </body>
