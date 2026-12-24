@@ -2254,16 +2254,23 @@
     const spinDur = state.turbo ? 110 : 210;
     await sleep(spinDur);
 
-    // Generate new board
-    const nextGrid = [];
-    for (let c = 0; c < 5; c++) {
-      const colArr = [];
-      for (let r = 0; r < REEL_HEIGHTS[c]; r++) {
-        colArr.push(randomSymbol(c, true));
+    // Generate new board (calibrated to 50% RTP / 50% house edge)
+    function _makeBountyBoard() {
+      const g = [];
+      for (let c = 0; c < 5; c++) {
+        const colArr = [];
+        for (let r = 0; r < REEL_HEIGHTS[c]; r++) colArr.push(randomSymbol(c, true));
+        g.push(colArr);
       }
-      nextGrid.push(colArr);
+      return g;
     }
-    state.grid = nextGrid;
+    state.grid = _makeBountyBoard();
+    if (!isFree && Math.random() > (0.50 / 0.90)) {
+      for (let _t = 0; _t < 12; _t++) {
+        if (evaluateWins().roundWin <= 0) break;
+        state.grid = _makeBountyBoard();
+      }
+    }
 
     // Stop reels staggered left to right
     for (let c = 0; c < 5; c++) {

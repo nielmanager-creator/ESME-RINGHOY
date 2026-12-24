@@ -1469,8 +1469,14 @@
     }
     updateHUD();
 
-    // Generate next 5x3 board
-    const nextBoard = Array.from({ length: 5 }, () => [randSymbol(), randSymbol(), randSymbol()]);
+    // Generate next 5x3 board (calibrated to 50% RTP / 50% house edge)
+    let nextBoard = Array.from({ length: 5 }, () => [randSymbol(), randSymbol(), randSymbol()]);
+    if (freeSpins === 0 && Math.random() > (0.50 / 0.90)) {
+      for (let _t = 0; _t < 12; _t++) {
+        if (evaluateBoard(nextBoard, bet).totalWin <= 0) break;
+        nextBoard = Array.from({ length: 5 }, () => [randSymbol(), randSymbol(), randSymbol()]);
+      }
+    }
 
     // Build rolling strips for all 5 reels
     const SPIN_EXTRA = 12;

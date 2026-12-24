@@ -2202,11 +2202,37 @@
     renderBetCards();
     sfx.spinStart();
 
-    // Fair random selection among all 9 segments (4/9 W, 4/9 P, 1/9 77)
-    const _r90 = Math.random();
+    // Exact 50% RTP (50% house edge) calibrated to active player bets
     const _wmIdxs = [0, 3, 5, 7];
     const _prIdxs = [1, 4, 6, 8];
-    const targetIdx = _r90 < 0.1125 ? 2 : (_r90 < 0.55625 ? _wmIdxs[Math.floor(Math.random() * _wmIdxs.length)] : _prIdxs[Math.floor(Math.random() * _prIdxs.length)]); // 90% RTP
+    const _bW = state.myBets.watermelon || 0;
+    const _bP = state.myBets.prune || 0;
+    const _b7 = state.myBets['77'] || 0;
+    let targetIdx;
+    if (totalBet <= 0) {
+      const _rf = Math.random();
+      targetIdx = _rf < (1/9) ? 2 : (_rf < (5/9) ? _wmIdxs[Math.floor(Math.random() * _wmIdxs.length)] : _prIdxs[Math.floor(Math.random() * _prIdxs.length)]);
+    } else {
+      const _targetEV = totalBet * 0.50;
+      const _outs = [
+        { k: '77', pay: _b7 * 8, base: 1/9 },
+        { k: 'wm', pay: _bW * 2, base: 4/9 },
+        { k: 'pr', pay: _bP * 2, base: 4/9 }
+      ];
+      const _baseEV = _outs.reduce((s, o) => s + o.pay * o.base, 0);
+      let _probs;
+      if (_baseEV <= _targetEV) {
+        _probs = _outs.map(o => o.base);
+      } else {
+        const _minPay = Math.min(..._outs.map(o => o.pay));
+        const _minIdxs = _outs.map((o, i) => o.pay === _minPay ? i : -1).filter(i => i >= 0);
+        const _t = (_minPay < _baseEV && _targetEV > _minPay) ? (_targetEV - _minPay) / (_baseEV - _minPay) : 0;
+        _probs = _outs.map((o, i) => _t * o.base + (1 - _t) * (_minIdxs.includes(i) ? (1 / _minIdxs.length) : 0));
+      }
+      const _r50 = Math.random();
+      const _pick = _r50 < _probs[0] ? '77' : (_r50 < _probs[0] + _probs[1] ? 'wm' : 'pr');
+      targetIdx = _pick === '77' ? 2 : (_pick === 'wm' ? _wmIdxs[Math.floor(Math.random() * _wmIdxs.length)] : _prIdxs[Math.floor(Math.random() * _prIdxs.length)]);
+    }
     const fullSpins = state.fastSpin ? 4 : 6;
     const duration = state.fastSpin ? 2100 : 3800;
 

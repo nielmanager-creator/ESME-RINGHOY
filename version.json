@@ -1,6 +1,8 @@
 {
-  "version": "v114",
+  "version": "v115",
   "cache": "esme-ringhoy-v114",
   "build": "2026-12-24",
-  "notes": "Added Bounty Showdown (bounty.html) wired to Game Center, Room Games Drawer, and Games Carousel with two-way LUX wallet sync, win voices, and global banners."
+  "notes": "Set all games (Lucky/Lucky Pro Gifts, Luck 77, Hunt Ocean, Jungle Hunt, Pi\u00f1ata Wins, Cleopatra's Gold Deluxe, Bounty Showdown) to 50% RTP (50% house edge).",
+  "cacheName": "esme-ringhoy-v115",
+  "updatedAt": "2026-12-24T22:50:00+08:00"
 }
