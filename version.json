@@ -1,6 +1,6 @@
 {
-  "version": "v98",
-  "cache": "esme-ringhoy-v98",
+  "version": "v99",
+  "cache": "esme-ringhoy-v99",
   "build": "2026-12-24",
-  "notes": "Fixed 1v1 Video Call race conditions and WebRTC handshake, added global incoming call notification banner + ringtone/vibration visible on any page, tuned smooth 30fps HD video & audio clarity, and added 7 real-time Beauty & Enhance filters with intensity slider."
+  "notes": "Fixed black remote video screen on Android/mobile networks by adding public TURN relay servers (ports 80/443), checking real decoded frames (videoWidth > 0) before hiding fallback, handling autoplay unmute gracefully, adding track.onunmute handling, and adding an automatic live frame relay fallback for strict carrier CGNAT."
 }

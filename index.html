@@ -19745,7 +19745,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
 
   
     // ==================== AUTO UPDATE DETECTOR & UPDATE BUTTON (ALL USERS) ====================
-    const LUX_APP_VERSION = 'v98';
+    const LUX_APP_VERSION = 'v99';
     window._luxWaitingSw = null;
     window._luxUpdateRemoteVer = null;
 
@@ -20113,9 +20113,13 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
       }
 
       const rv = document.getElementById('lux-vc-remote-video');
+      const rImg = document.getElementById('lux-vc-remote-frame-img');
       const rg = document.getElementById('lux-vc-beauty-glow-remote');
       if (rv) {
         rv.style.filter = _luxVc.beautyRemote ? fCss : 'none';
+      }
+      if (rImg) {
+        rImg.style.filter = _luxVc.beautyRemote ? fCss : 'none';
       }
       if (rg) {
         rg.style.background = presetObj.glow || 'transparent';
@@ -20428,7 +20432,9 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
       el.innerHTML = `
         <div style="position:relative;width:100%;height:100%;overflow:hidden;">
           <video id="lux-vc-remote-video" class="lux-vc-smooth-video" autoplay playsinline webkit-playsinline style="width:100%;height:100%;object-fit:cover;background:#070d0b;"></video>
+          <img id="lux-vc-remote-frame-img" class="lux-vc-smooth-video" alt="" style="display:none;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#070d0b;" />
           <div id="lux-vc-beauty-glow-remote"></div>
+          <button id="lux-vc-unmute-remote" style="display:none;position:absolute;top:max(68px,calc(env(safe-area-inset-top) + 56px));left:14px;z-index:9;padding:6px 12px;border-radius:999px;border:1px solid #fde68a;background:rgba(0,0,0,0.72);color:#fde68a;font-size:11px;font-weight:800;cursor:pointer;">🔇 Tap to Unmute</button>
 
           <div id="lux-vc-remote-fallback" style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at center,#12352f,#050807 70%);">
             <img src="${_luxVcEscape(fallbackAvatar)}" style="width:118px;height:118px;border-radius:999px;object-fit:cover;border:3px solid #fde68a;box-shadow:0 0 32px rgba(212,175,55,0.4);" />
@@ -20526,23 +20532,82 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
       });
     }
 
+    function _luxVcHasDecodedRemoteVideo() {
+      const rv = document.getElementById('lux-vc-remote-video');
+      return !!(rv && rv.readyState >= 2 && rv.videoWidth > 0 && rv.videoHeight > 0);
+    }
+
     function _luxVcAttachStreams() {
       const lv = document.getElementById('lux-vc-local-video');
       const rv = document.getElementById('lux-vc-remote-video');
       const rf = document.getElementById('lux-vc-remote-fallback');
+      const rImg = document.getElementById('lux-vc-remote-frame-img');
+      const unmuteBtn = document.getElementById('lux-vc-unmute-remote');
+      const st = document.getElementById('lux-vc-conn-status');
+
       if (lv && _luxVc.localStream) {
         if (lv.srcObject !== _luxVc.localStream) lv.srcObject = _luxVc.localStream;
         lv.play?.().catch(() => {});
       }
+
       if (rv && _luxVc.remoteStream && _luxVc.remoteStream.getTracks().length > 0) {
-        if (rv.srcObject !== _luxVc.remoteStream) rv.srcObject = _luxVc.remoteStream;
-        rv.play?.().catch(() => {});
-        const hasLiveVideo = _luxVc.remoteStream.getVideoTracks().some(t => t.readyState === 'live');
-        if (rf) rf.style.display = hasLiveVideo ? 'none' : 'flex';
-        const st = document.getElementById('lux-vc-conn-status');
-        if (st) st.textContent = hasLiveVideo ? 'HD Video Connected' : 'Audio Connected';
+        if (rv.srcObject !== _luxVc.remoteStream) {
+          rv.srcObject = _luxVc.remoteStream;
+          rv.onloadedmetadata = () => {
+            rv.play?.().catch(() => {});
+            _luxVcSyncRemoteVisibility();
+          };
+          rv.onloadeddata = () => _luxVcSyncRemoteVisibility();
+          rv.oncanplay = () => {
+            rv.play?.().catch(() => {});
+            _luxVcSyncRemoteVisibility();
+          };
+          rv.onplaying = () => _luxVcSyncRemoteVisibility();
+        }
+        const p = rv.play?.();
+        if (p && p.catch) {
+          p.catch(() => {
+            // Android autoplay fallback: start muted so video renders immediately, show unmute button
+            if (!rv.muted) {
+              rv.muted = true;
+              rv.play?.().catch(() => {});
+              if (unmuteBtn) {
+                unmuteBtn.style.display = 'inline-flex';
+                unmuteBtn.onclick = () => {
+                  rv.muted = false;
+                  rv.play?.().catch(() => {});
+                  unmuteBtn.style.display = 'none';
+                };
+              }
+            }
+          });
+        }
+        _luxVcSyncRemoteVisibility();
+      } else {
+        if (st && _luxVc.phase === 'active') st.textContent = 'Waiting for other party video…';
       }
       _luxVcApplyBeautyFilters();
+    }
+
+    function _luxVcSyncRemoteVisibility() {
+      const rf = document.getElementById('lux-vc-remote-fallback');
+      const rImg = document.getElementById('lux-vc-remote-frame-img');
+      const st = document.getElementById('lux-vc-conn-status');
+      const hasDecoded = _luxVcHasDecodedRemoteVideo();
+      const hasRelayImg = !!(rImg && rImg.dataset.hasFrame === '1');
+
+      if (hasDecoded) {
+        if (rf) rf.style.display = 'none';
+        if (rImg) rImg.style.display = 'none';
+        if (st) st.textContent = 'HD Video Connected';
+      } else if (hasRelayImg) {
+        if (rf) rf.style.display = 'none';
+        if (rImg) rImg.style.display = 'block';
+        if (st) st.textContent = 'Live Relay Connected';
+      } else {
+        if (rf) rf.style.display = 'flex';
+        if (st) st.textContent = _luxVc.pc ? 'Connecting video stream…' : 'Waiting for video…';
+      }
     }
 
     async function _luxVcOpenLocalMedia() {
@@ -20602,10 +20667,17 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
       try { if (_luxVc.billingInt) clearInterval(_luxVc.billingInt); } catch (e) {}
       try { if (_luxVc.sigInt) clearInterval(_luxVc.sigInt); } catch (e) {}
       try { if (_luxVc.ringTimeout) clearTimeout(_luxVc.ringTimeout); } catch (e) {}
+      try { if (_luxVc.watchdogInt) clearInterval(_luxVc.watchdogInt); } catch (e) {}
+      try { if (_luxVc.relayTxInt) clearInterval(_luxVc.relayTxInt); } catch (e) {}
+      try { if (_luxVc.relayRxInt) clearInterval(_luxVc.relayRxInt); } catch (e) {}
       _luxVc.timerInt = null;
       _luxVc.billingInt = null;
       _luxVc.sigInt = null;
+      _luxVc.watchdogInt = null;
+      _luxVc.relayTxInt = null;
+      _luxVc.relayRxInt = null;
       _luxVc.ringTimeout = null;
+      _luxVc.relayActive = false;
       try {
         const lv = document.getElementById('lux-vc-local-video');
         const rv = document.getElementById('lux-vc-remote-video');
@@ -20647,8 +20719,17 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
           { urls: 'stun:stun.l.google.com:19302' },
           { urls: 'stun:stun1.l.google.com:19302' },
           { urls: 'stun:stun2.l.google.com:19302' },
-          { urls: 'stun:stun3.l.google.com:19302' },
-          { urls: 'stun:global.stun.twilio.com:3478' }
+          { urls: 'stun:global.stun.twilio.com:3478' },
+          { urls: 'stun:openrelay.metered.ca:80' },
+          {
+            urls: [
+              'turn:openrelay.metered.ca:80',
+              'turn:openrelay.metered.ca:443',
+              'turn:openrelay.metered.ca:443?transport=tcp'
+            ],
+            username: 'openrelayproject',
+            credential: 'openrelayproject'
+          }
         ]
       });
       pc.onconnectionstatechange = () => {
@@ -20673,11 +20754,17 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
         _luxVcTuneVideoSender(pc);
       }
       pc.ontrack = (ev) => {
-        if (ev.streams && ev.streams[0]) {
-          _luxVc.remoteStream = ev.streams[0];
-        } else if (ev.track) {
-          _luxVc.remoteStream.addTrack(ev.track);
-        }
+        if (!_luxVc.remoteStream) _luxVc.remoteStream = new MediaStream();
+        const incomingTracks = (ev.streams && ev.streams[0]) ? ev.streams[0].getTracks() : (ev.track ? [ev.track] : []);
+        incomingTracks.forEach(tr => {
+          const exists = _luxVc.remoteStream.getTracks().some(t => t.id === tr.id);
+          if (!exists) _luxVc.remoteStream.addTrack(tr);
+          tr.onunmute = () => {
+            _luxVcAttachStreams();
+            _luxVcSyncRemoteVisibility();
+          };
+          tr.onended = () => _luxVcSyncRemoteVisibility();
+        });
         _luxVcAttachStreams();
       };
       pc.onicecandidate = (ev) => {
@@ -20743,6 +20830,61 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
       }
     }
 
+        // Automatic Live Frame Relay fallback for strict carrier CGNAT when WebRTC decoded videoWidth stays 0
+    function _luxVcStartFrameRelay(callId) {
+      if (_luxVc.relayActive || !callId) return;
+      _luxVc.relayActive = true;
+      const myRole = _luxVc.role || 'caller';
+      const peerRole = myRole === 'caller' ? 'callee' : 'caller';
+      const canvas = document.createElement('canvas');
+      canvas.width = 240;
+      canvas.height = 320;
+      const ctx = canvas.getContext('2d');
+
+      if (_luxVc.relayTxInt) clearInterval(_luxVc.relayTxInt);
+      _luxVc.relayTxInt = setInterval(() => {
+        if (_luxVc.phase !== 'active' || _luxVc.camOff) return;
+        const lv = document.getElementById('lux-vc-local-video');
+        if (!lv || lv.readyState < 2 || !lv.videoWidth) return;
+        try {
+          const vw = lv.videoWidth, vh = lv.videoHeight;
+          const targetR = canvas.width / canvas.height;
+          const srcR = vw / vh;
+          let sx = 0, sy = 0, sw = vw, sh = vh;
+          if (srcR > targetR) { sw = vh * targetR; sx = (vw - sw) / 2; }
+          else { sh = vw / targetR; sy = (vh - sh) / 2; }
+          ctx.save();
+          if (_luxVc.facingMode === 'user') {
+            ctx.translate(canvas.width, 0);
+            ctx.scale(-1, 1);
+          }
+          ctx.drawImage(lv, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+          ctx.restore();
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.42);
+          _luxVcDbWrite(`lux_video_calls/${callId}/frames/${myRole}`, {
+            img: dataUrl,
+            t: Date.now()
+          });
+        } catch (e) {}
+      }, 360);
+
+      let _lastFrameT = 0;
+      if (_luxVc.relayRxInt) clearInterval(_luxVc.relayRxInt);
+      _luxVc.relayRxInt = setInterval(async () => {
+        if (_luxVc.phase !== 'active' || _luxVcHasDecodedRemoteVideo()) return;
+        const fr = await _luxVcDbRead(`lux_video_calls/${callId}/frames/${peerRole}`);
+        if (fr && fr.img && fr.t && fr.t !== _lastFrameT) {
+          _lastFrameT = fr.t;
+          const rImg = document.getElementById('lux-vc-remote-frame-img');
+          if (rImg) {
+            rImg.src = fr.img;
+            rImg.dataset.hasFrame = '1';
+            _luxVcSyncRemoteVisibility();
+          }
+        }
+      }, 380);
+    }
+
     function _luxVcBeginActiveSession(callId) {
       _luxVcStopRingtone();
       _luxVc.phase = 'active';
@@ -20767,6 +20909,25 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
       _luxVc.sigInt = setInterval(() => {
         if (_luxVc.phase !== 'active' || !callId) return;
         _luxVcProcessSignals(callId);
+      }, 900);
+
+      // Watchdog + Automatic Firebase Live Frame Relay if mobile CGNAT blocks WebRTC decoded frames
+      if (_luxVc.watchdogInt) clearInterval(_luxVc.watchdogInt);
+      let _wdTicks = 0;
+      _luxVc.watchdogInt = setInterval(() => {
+        if (_luxVc.phase !== 'active' || !callId) return;
+        _wdTicks++;
+        _luxVcSyncRemoteVisibility();
+        if (_luxVcHasDecodedRemoteVideo()) {
+          // Pure WebRTC HD works! Stop relay if it was running
+          if (_luxVc.relayTxInt) { clearInterval(_luxVc.relayTxInt); _luxVc.relayTxInt = null; }
+          if (_luxVc.relayRxInt) { clearInterval(_luxVc.relayRxInt); _luxVc.relayRxInt = null; }
+          _luxVc.relayActive = false;
+        } else if (_wdTicks >= 5 && !_luxVc.relayActive) {
+          _luxVcStartFrameRelay(callId);
+        } else if (_wdTicks === 4 && _luxVc.pc) {
+          try { _luxVc.pc.restartIce?.(); } catch (e) {}
+        }
       }, 900);
 
       if (_luxVc.billingInt) clearInterval(_luxVc.billingInt);
