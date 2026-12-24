@@ -7339,131 +7339,67 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="px
           [19, '4,500,000,000', '45,000,000'], [20, '5,000,000,000', '50,000,000']
         ];
         return `
-          <div class="min-h-screen bg-white pb-16 text-slate-900">
-            <header class="sticky top-0 z-30 px-4 py-3 bg-white/95 backdrop-blur border-b border-slate-100 flex items-center justify-between">
-              <button data-action="close-subpage" class="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center text-slate-800">
+          <div class="min-h-screen bg-gradient-to-b from-[#070810] via-[#0c0e18] to-[#08090f] pb-16 text-white">
+            <header class="sticky top-0 z-30 px-4 py-3 bg-[#0a0b13]/95 backdrop-blur border-b border-[#d4af37]/30 flex items-center justify-between">
+              <button data-action="close-subpage" class="w-9 h-9 rounded-full bg-white/10 border border-[#d4af37]/35 flex items-center justify-center text-[#fde68a]">
                 <i data-lucide="arrow-left" class="w-5 h-5"></i>
               </button>
-              <h1 class="text-base font-extrabold text-slate-900">Rules</h1>
+              <h1 class="text-base font-extrabold text-[#fde68a]">Official Policy</h1>
               <div class="w-9"></div>
             </header>
 
             <main class="px-4 pt-4 space-y-6">
-              <h2 class="text-2xl font-black text-slate-900">Policy</h2>
+              <h2 class="text-2xl font-black text-[#fde68a]">Official Policy (v108)</h2>
 
-              <!-- New Host Rewards -->
-              <section class="space-y-3">
-                <h3 class="text-lg font-black text-slate-900">New Host Rewards</h3>
-                <div class="rounded-xl border border-slate-200 overflow-x-auto">
-                  <table class="w-full text-center border-collapse text-[10px] min-w-[360px]">
-                    <thead class="bg-[#ffff00] text-slate-900 font-extrabold">
-                      <tr>
-                        <th class="p-1.5 border border-slate-300">New Host</th>
-                        <th class="p-1.5 border border-slate-300">OnMic Reward/H</th>
-                        <th class="p-1.5 border border-slate-300">Max Task Duration</th>
-                        <th class="p-1.5 border border-slate-300">Crown Onmic Reward/H</th>
-                        <th class="p-1.5 border border-slate-300">Crown Max Duration</th>
-                        <th class="p-1.5 border border-slate-300">Total Reward/Day</th>
-                        <th class="p-1.5 border border-slate-300">Total Reward/Period</th>
-                      </tr>
-                    </thead>
-                    <tbody class="text-slate-800 font-semibold">
-                      <tr>
-                        <td class="p-1.5 border border-slate-300 font-bold">D1–7</td>
-                        <td class="p-1.5 border border-slate-300">490,000</td>
-                        <td class="p-1.5 border border-slate-300">2 hour</td>
-                        <td class="p-1.5 border border-slate-300" rowspan="2">80,000</td>
-                        <td class="p-1.5 border border-slate-300" rowspan="2">2 hour</td>
-                        <td class="p-1.5 border border-slate-300 font-bold">1,140,000</td>
-                        <td class="p-1.5 border border-slate-300 font-bold">$7.98 / 7 days</td>
-                      </tr>
-                      <tr>
-                        <td class="p-1.5 border border-slate-300 font-bold">D8+</td>
-                        <td class="p-1.5 border border-slate-300">100,000</td>
-                        <td class="p-1.5 border border-slate-300">1 hour</td>
-                        <td class="p-1.5 border border-slate-300 font-bold">260,000</td>
-                        <td class="p-1.5 border border-slate-300 font-bold">$0.26–Unlimited</td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-                <ul class="list-disc pl-5 text-xs text-slate-600 italic space-y-1">
-                  <li>New verified host = counted from the registration date.</li>
-                  <li>The host needs to finish verification to start to get the new host rewards.</li>
-                </ul>
-              </section>
-
-              <!-- Host Task Rewards -->
-              <section class="space-y-3">
-                <h3 class="text-lg font-black text-slate-900">Host Task Rewards</h3>
-                <div class="rounded-xl border border-slate-200 overflow-hidden">
-                  <table class="w-full text-center border-collapse text-xs">
-                    <thead class="bg-[#ffff00] text-slate-900 font-extrabold">
-                      <tr>
-                        <th class="p-2 border border-slate-300">Level</th>
-                        <th class="p-2 border border-slate-300">Party Income (Recently 7 days)</th>
-                        <th class="p-2 border border-slate-300">Hourly Reward</th>
-                        <th class="p-2 border border-slate-300">Max Daily Hour</th>
-                      </tr>
-                    </thead>
-                    <tbody class="text-slate-800 font-semibold">
-                      ${taskRows.map(r => `
-                        <tr>
-                          <td class="p-1.5 border border-slate-300 font-black">${r[0]}</td>
-                          <td class="p-1.5 border border-slate-300 tabular-nums">${r[1]}</td>
-                          <td class="p-1.5 border border-slate-300 tabular-nums">${r[2]}</td>
-                          <td class="p-1.5 border border-slate-300">${r[3]}</td>
-                        </tr>
-                      `).join('')}
-                    </tbody>
-                  </table>
-                </div>
-                <ul class="list-disc pl-5 text-xs text-slate-600 italic space-y-1.5">
-                  <li>Data calculation rule: "Last 7 days" means yesterday and the previous 6 days.</li>
-                  <li>Diamond Task does not include platform activity rewards and task rewards.</li>
-                  <li>Need to be on mic consecutively <strong>1 minute</strong> to count the time.</li>
-                  <li>Party income does not include lucky gift income and platform rewards.</li>
-                  <li>Hosts using multiple accounts or logging in through multiple IPs/devices will be disqualified from hourly rewards.</li>
-                </ul>
-              </section>
-
-              <!-- Host Protection Rewards -->
-              <section class="space-y-3">
-                <h3 class="text-lg font-black text-slate-900">Host Protection Rewards</h3>
-                <div class="rounded-xl border border-slate-200 overflow-hidden">
-                  <table class="w-full text-center border-collapse text-xs">
-                    <thead class="bg-[#ffff00] text-slate-900 font-extrabold">
-                      <tr>
-                        <th class="p-2 border border-slate-300">Requirement (Cumulative valid days)</th>
-                        <th class="p-2 border border-slate-300">Rewards (Point)</th>
-                        <th class="p-2 border border-slate-300">Rewards (USD)</th>
-                      </tr>
-                    </thead>
-                    <tbody class="text-slate-800 font-semibold">
-                      ${protRows.map(r => `
-                        <tr>
-                          <td class="p-1.5 border border-slate-300 font-bold">${r[0]}</td>
-                          <td class="p-1.5 border border-slate-300 tabular-nums">${r[1]}</td>
-                          <td class="p-1.5 border border-slate-300 font-bold text-emerald-700">${r[2]}</td>
-                        </tr>
-                      `).join('')}
-                    </tbody>
-                  </table>
-                </div>
-                <ul class="list-disc pl-5 text-xs text-slate-600 italic space-y-1">
-                  <li>Hosts on mic 2 hours count as 1 valid day.</li>
-                  <li>Users do not need consecutive on-mic days; only the total accumulated days need to meet the requirement to claim this reward.</li>
-                </ul>
-              </section>
               <!-- Official Daily Mic Task Policy (v108) -->
-              <section class="rounded-2xl bg-[#10131e] border border-[#d4af37]/40 p-4 space-y-2 text-white">
-                <h3 class="text-sm font-black text-[#fde68a]">Daily Mic Task & Fixed 20% Agency Policy</h3>
+              <section class="rounded-2xl bg-gradient-to-br from-[#17120a] via-[#10131e] to-[#081512] border border-[#d4af37]/50 p-4 space-y-3 text-white shadow-xl">
+                <div class="flex items-center justify-between gap-2">
+                  <h3 class="text-sm font-black tracking-wide text-[#fde68a]">🎙️ Daily Mic Task Policy</h3>
+                  <span class="px-2.5 py-0.5 rounded-full bg-emerald-950 border border-emerald-400/50 text-[9px] font-black text-emerald-300">ACTIVE</span>
+                </div>
+                <div class="overflow-hidden rounded-xl border border-[#d4af37]/35">
+                  <table class="w-full text-center border-collapse text-[11px]">
+                    <thead>
+                      <tr class="bg-gradient-to-r from-[#2b2009] to-[#1a1409] text-[#fde68a] font-black">
+                        <th class="p-2 border border-[#d4af37]/25">Task Tier</th>
+                        <th class="p-2 border border-[#d4af37]/25">Diamonds / Hour</th>
+                        <th class="p-2 border border-[#d4af37]/25">Daily Time</th>
+                        <th class="p-2 border border-[#d4af37]/25">Max / Day</th>
+                      </tr>
+                    </thead>
+                    <tbody class="bg-[#0b0d14] text-slate-100">
+                      <tr>
+                        <td class="p-2 border border-white/10 font-extrabold text-[#fde68a]">Newbie (Days 1–7)</td>
+                        <td class="p-2 border border-white/10 font-bold text-emerald-300">100,000 💎/hr</td>
+                        <td class="p-2 border border-white/10">2 hrs (120 min)</td>
+                        <td class="p-2 border border-white/10 font-bold text-[#fde68a]">200,000 💎</td>
+                      </tr>
+                      <tr>
+                        <td class="p-2 border border-white/10 font-extrabold text-white">Normal (After 7 Days)</td>
+                        <td class="p-2 border border-white/10 font-bold text-emerald-300">10,000 💎/hr</td>
+                        <td class="p-2 border border-white/10">2 hrs (120 min)</td>
+                        <td class="p-2 border border-white/10 font-bold text-[#fde68a]">20,000 💎</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
                 <ul class="list-disc pl-5 text-xs text-slate-200 space-y-1.5">
-                  <li><strong>Newbie Task (Days 1–7):</strong> <span class="text-[#fde68a] font-bold">100,000 Diamonds / hour</span> • 2 hours/day (120 mins/day) for 7 days.</li>
-                  <li><strong>Normal Task (After 7 Days):</strong> <span class="text-emerald-300 font-bold">10,000 Diamonds / hour</span> • 2 hours/day (120 mins/day) daily for all users.</li>
-                  <li><strong>Agency Commission:</strong> Flat <span class="text-[#fde68a] font-bold">20% Fixed Commission</span> (all previous tiered rates removed).</li>
+                  <li><strong>Newbie Task:</strong> Applies for the first 7 days from registration (up to 1,400,000 Diamonds total).</li>
+                  <li><strong>Normal Task:</strong> After 7 days, all users automatically use the 10,000 Diamonds/hr daily task.</li>
+                  <li><strong>No Crown Seat Task:</strong> The old Crown Seat & Host Hourly Tier (S–H) tasks have been permanently removed.</li>
                   <li><strong>Anti-Fraud:</strong> 1 device can claim per IP address per day.</li>
                 </ul>
+              </section>
+
+              <!-- Fixed 20% Agency Commission Policy -->
+              <section class="rounded-2xl bg-gradient-to-br from-[#1a1409] via-[#0e1018] to-[#081210] border border-[#d4af37]/50 p-4 space-y-2.5 text-white shadow-xl">
+                <div class="flex items-center justify-between gap-2">
+                  <h3 class="text-sm font-black tracking-wide text-[#fde68a]">🏛️ Agency Commission Policy</h3>
+                  <span class="px-2.5 py-0.5 rounded-full bg-[#fde68a] text-[#1a1002] text-[10px] font-black">FIXED 20%</span>
+                </div>
+                <p class="text-xs text-slate-200 leading-relaxed">
+                  All previous tiered agency rates have been replaced with a flat <strong class="text-[#fde68a]">20% Fixed Agency Commission</strong> across all agencies.
+                </p>
               </section>
 
               <!-- Room Rewards -->
@@ -10167,46 +10103,8 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="w-
               `}
             </div>
 
-            <!-- Host Hourly Task Rewards (Level S -> L) -->
-            <div class="luxury-card rounded-3xl p-4 border border-emerald-400/45 space-y-3">
-              <div class="flex items-center justify-between">
-                <div>
-                  <h2 class="font-royal text-sm font-extrabold text-emerald-300">⏱️ Host Hourly Task</h2>
-                  <p class="text-[10px] text-slate-300 mt-0.5">${isNewHost ? 'New Host D1–7 Guarantee' : `Tier ${tierLevel} (Last 7d Party Income)`} · <strong>${effHourlyPts.toLocaleString()} pts/hr</strong> · Max <strong>${effMaxHrs} hrs/day</strong></p>
-                </div>
-                <span class="px-2.5 py-1 rounded-full bg-emerald-950 border border-emerald-400/50 text-[10px] font-black text-emerald-300">LV.${tierLevel}</span>
-              </div>
+            <!-- Host Hourly Task removed (v109 — strictly v108 policy) -->
 
-              <div class="space-y-2">
-                ${Array.from({ length: effMaxHrs }, (_, i) => {
-                  const hr = i + 1;
-                  const needSecs = hr * 3600;
-                  const slotPct = Math.min(100, Math.round((secs / needSecs) * 100));
-                  const isClaimed = claimedHours.includes(hr);
-                  const isReady = secs >= needSecs && !isClaimed;
-                  return `
-                    <div class="p-3 rounded-2xl bg-black/50 border border-white/10 space-y-2">
-                      <div class="flex items-center justify-between gap-2">
-                        <div>
-                          <p class="text-xs font-extrabold text-white">Hour ${hr} On-Mic Reward</p>
-                          <p class="text-[10px] text-amber-200 font-bold">+${effHourlyPts.toLocaleString()} Points ($${(effHourlyPts / 1000000).toFixed(2)})</p>
-                        </div>
-                        ${isClaimed ? `
-                          <span class="px-3 py-1 rounded-full bg-emerald-950/80 border border-emerald-400/40 text-[10px] font-extrabold text-emerald-300">Claimed ✓</span>
-                        ` : isReady ? `
-                          <button data-action="claim-hourly-task" data-hour="${hr}" data-reward="${effHourlyPts}" class="px-4 py-1.5 rounded-full bg-gradient-to-r from-[#ff7a18] to-[#f97316] text-white text-[11px] font-extrabold shadow">Claim</button>
-                        ` : `
-                          <button data-action="go-rooms-for-mic" class="px-3.5 py-1.5 rounded-full bg-white/10 border border-white/20 text-[10px] font-bold text-slate-200">${Math.floor(Math.min(secs, needSecs) / 60)}/${hr * 60}m</button>
-                        `}
-                      </div>
-                      <div class="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
-                        <div class="h-full bg-gradient-to-r from-emerald-400 to-[#fde68a] transition-all duration-300" style="width:${slotPct}%"></div>
-                      </div>
-                    </div>
-                  `;
-                }).join('')}
-              </div>
-            </div>
 
             <!-- Crown Mic Bonus (800,000 pts x 2/day) -->
             <div class="luxury-card rounded-3xl p-4 border border-[#fde68a]/40 space-y-3">
@@ -20004,7 +19902,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
 
   
     // ==================== AUTO UPDATE DETECTOR & UPDATE BUTTON (ALL USERS) ====================
-    const LUX_APP_VERSION = 'v108';
+    const LUX_APP_VERSION = 'v109';
     window._luxWaitingSw = null;
     window._luxUpdateRemoteVer = null;
 

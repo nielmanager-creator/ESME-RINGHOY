@@ -1,6 +1,6 @@
 {
-  "version": "v108",
-  "cache": "esme-ringhoy-v108",
+  "version": "v109",
+  "cache": "esme-ringhoy-v109",
   "build": "2026-12-24",
-  "notes": "Replaced tiered agency policy with Fixed 20% Agency Commission across calculations and UI, removed the Crown Seat task, and updated the official task policy card (Newbie 100k dias/hr x 2 hrs/day for 7 days; Normal 10k dias/hr x 2 hrs/day daily)."
+  "notes": "Removed the old Host Hourly Task card from Tasking and replaced the old yellow New Host Rewards / Host Task Rewards tables on the Policy page with the clean obsidian-and-gold Official v108 Policy."
 }
