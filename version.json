@@ -1,8 +1,8 @@
 {
-  "version": "v115",
+  "version": "v116",
   "cache": "esme-ringhoy-v114",
   "build": "2026-12-24",
-  "notes": "Set all games (Lucky/Lucky Pro Gifts, Luck 77, Hunt Ocean, Jungle Hunt, Pi\u00f1ata Wins, Cleopatra's Gold Deluxe, Bounty Showdown) to 50% RTP (50% house edge).",
-  "cacheName": "esme-ringhoy-v115",
-  "updatedAt": "2026-12-24T22:50:00+08:00"
+  "notes": "Set Jackpot & Scatter trigger probability to 2% ONLY on low bets across Pi\u00f1ata Wins, Jackpot Hero, Cleopatra's Gold Deluxe, and Bounty Showdown; kept 50% RTP across all games and Lucky/Lucky Pro gifts.",
+  "cacheName": "esme-ringhoy-v116",
+  "updatedAt": "2026-12-24T23:14:00+08:00"
 }

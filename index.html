@@ -17347,6 +17347,24 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
             grid = generatePinataGrid();
           }
         }
+        // Scatter trigger: 2% ONLY on low bet (<= 100,000); 0% on higher bets
+        {
+          const _isLowBet = bet <= 100000;
+          const _wantSc = !isFree && _isLowBet && Math.random() < 0.02;
+          let _scCells = [];
+          for (let r = 0; r < 3; r++) for (let c = 0; c < 5; c++) if (grid[r][c].id === 'SCATTER') _scCells.push([r, c]);
+          if (_wantSc) {
+            while (_scCells.length < 3) {
+              const r = Math.floor(Math.random() * 3), c = Math.floor(Math.random() * 5);
+              if (grid[r][c].id !== 'SCATTER') { grid[r][c] = { id: 'SCATTER', gold: false, mult: 0 }; _scCells.push([r, c]); }
+            }
+          } else {
+            while (_scCells.length >= 3) {
+              const [r, c] = _scCells.pop();
+              grid[r][c] = { id: 'A', gold: false, mult: 0 };
+            }
+          }
+        }
         state.pinataGrid = grid;
         resolveCascade(bet, isFree, 0);
       }, delay);
@@ -18830,7 +18848,41 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
 
       const delay = state.jkhTurbo ? 260 : 620;
       setTimeout(() => {
-        const grid = genJkhGrid(isFree);
+        let grid = genJkhGrid(isFree);
+        // Calibrated to 50% RTP (50% house edge)
+        if (!isFree && Math.random() > (0.50 / 0.90)) {
+          for (let _t = 0; _t < 12; _t++) {
+            const _ev = evalJkhLines(grid, bet);
+            if (_ev.totalWin <= 0 && _ev.scatters < 3 && _ev.jackpots < 3) break;
+            grid = genJkhGrid(isFree);
+          }
+        }
+        // Scatter & Jackpot triggers: 2% each ONLY on low bet (<= 120,000); 0% on higher bets
+        {
+          const _isLowBet = bet <= 120000;
+          const _wantSc = !isFree && _isLowBet && Math.random() < 0.02;
+          const _wantJp = !isFree && _isLowBet && !_wantSc && Math.random() < 0.02;
+          const _capSym = (sym) => {
+            const cells = [];
+            for (let r = 0; r < 3; r++) for (let c = 0; c < 5; c++) if (grid[r][c] === sym) cells.push([r, c]);
+            while (cells.length >= 3) {
+              const [r, c] = cells.pop();
+              grid[r][c] = 'A';
+            }
+          };
+          const _forceSym = (sym, avoid) => {
+            const cells = [];
+            for (let r = 0; r < 3; r++) for (let c = 0; c < 5; c++) if (grid[r][c] === sym) cells.push([r, c]);
+            let guard = 0;
+            while (cells.length < 3 && guard++ < 50) {
+              const r = Math.floor(Math.random() * 3), c = Math.floor(Math.random() * 5);
+              if (grid[r][c] !== sym && grid[r][c] !== avoid) { grid[r][c] = sym; cells.push([r, c]); }
+            }
+          };
+          if (_wantSc) { _forceSym('SCATTER', 'JACKPOT'); _capSym('JACKPOT'); }
+          else if (_wantJp) { _forceSym('JACKPOT', 'SCATTER'); _capSym('SCATTER'); }
+          else { _capSym('SCATTER'); _capSym('JACKPOT'); }
+        }
         const res = evalJkhLines(grid, bet);
 
         // Free Spins Feature: 3 -> 10, 4 -> 15, 5 -> 20
@@ -20005,7 +20057,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
 
   
     // ==================== AUTO UPDATE DETECTOR & UPDATE BUTTON (ALL USERS) ====================
-    const LUX_APP_VERSION = 'v115';
+    const LUX_APP_VERSION = 'v116';
     window._luxWaitingSw = null;
     window._luxUpdateRemoteVer = null;
 
@@ -23823,7 +23875,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
 </script>
 
 
-<!-- LUX BOUNTY SHOWDOWN BRIDGE (v115) -->
+<!-- LUX BOUNTY SHOWDOWN BRIDGE (v116) -->
 <script id="lux-bounty-launcher">
 (function() {
   let _bountyOverlay = null;

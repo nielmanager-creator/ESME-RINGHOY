@@ -1477,6 +1477,32 @@
         nextBoard = Array.from({ length: 5 }, () => [randSymbol(), randSymbol(), randSymbol()]);
       }
     }
+    // Jackpot & Bonus(Scatter) trigger: 2% each ONLY on low bet (<= 50,000); 0% on higher bets
+    {
+      const _isLowBet = bet <= 50000;
+      const _wantJp = freeSpins === 0 && _isLowBet && Math.random() < 0.02;
+      const _wantSc = freeSpins === 0 && _isLowBet && !_wantJp && Math.random() < 0.02;
+      const _cap = (sym) => {
+        const list = [];
+        for (let c = 0; c < 5; c++) for (let r = 0; r < 3; r++) if (nextBoard[c][r] === sym) list.push([c, r]);
+        while (list.length >= 3) {
+          const [c, r] = list.pop();
+          nextBoard[c][r] = 'A';
+        }
+      };
+      const _force = (sym, avoid) => {
+        const list = [];
+        for (let c = 0; c < 5; c++) for (let r = 0; r < 3; r++) if (nextBoard[c][r] === sym) list.push([c, r]);
+        let g = 0;
+        while (list.length < 3 && g++ < 50) {
+          const c = Math.floor(Math.random() * 5), r = Math.floor(Math.random() * 3);
+          if (nextBoard[c][r] !== sym && nextBoard[c][r] !== avoid) { nextBoard[c][r] = sym; list.push([c, r]); }
+        }
+      };
+      if (_wantJp) { _force('JACKPOT', 'BONUS'); _cap('BONUS'); }
+      else if (_wantSc) { _force('BONUS', 'JACKPOT'); _cap('JACKPOT'); }
+      else { _cap('JACKPOT'); _cap('BONUS'); }
+    }
 
     // Build rolling strips for all 5 reels
     const SPIN_EXTRA = 12;
