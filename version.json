@@ -1,6 +1,6 @@
 {
-  "version": "v99",
-  "cache": "esme-ringhoy-v99",
+  "version": "v101",
+  "cache": "esme-ringhoy-v101",
   "build": "2026-12-24",
-  "notes": "Fixed black remote video screen on Android/mobile networks by adding public TURN relay servers (ports 80/443), checking real decoded frames (videoWidth > 0) before hiding fallback, handling autoplay unmute gracefully, adding track.onunmute handling, and adding an automatic live frame relay fallback for strict carrier CGNAT."
+  "notes": "Added Red Pocket sending and lucky random-split claiming directly inside the Royal Family Group Chat, synced live via Firebase RTDB."
 }

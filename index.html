@@ -10502,6 +10502,156 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="w-
         `;
       }
 
+      if (page === 'family_chat') {
+        const myFamId = state.user.familyId || '';
+        const myFamName = (state.user.familyName || '').trim();
+        const myFam = (state.families || []).find(f => f.id === myFamId || f.name === myFamName);
+        const famKey = myFam?.id || myFamId || (myFamName ? 'fam_' + myFamName.toLowerCase().replace(/[^a-z0-9]/g, '_') : 'global_family');
+        const famTitle = myFam?.name || myFamName || 'Royal Family';
+        const famCrest = myFam?.crest || state.user.familyCrest || '🏰';
+        const famPhoto = myFam?.photo || state.user.familyPhoto || '';
+        const memberCount = (myFam?.members || [state.user.id]).length;
+        const isLeader = (myFam?.leaderId === state.user.id) || state.user.familyRole === 'Leader';
+        const msgs = (typeof getFamilyChatMessages === 'function') ? getFamilyChatMessages(famKey) : [];
+        const pinned = (typeof getFamilyChatPinned === 'function') ? getFamilyChatPinned(famKey) : '';
+        const quickEmojis = ['❤️', '🔥', '👑', '😂', '👏', '💎', '🎉'];
+
+        return `
+          <div class="min-h-screen flex flex-col bg-gradient-to-b from-[#090b12] via-[#07090f] to-[#05060a] text-white">
+            <header class="sticky top-0 z-30 px-3 py-2.5 bg-[#0b0c14]/95 backdrop-blur-md border-b border-[#d4af37]/30 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <button data-action="open-subpage" data-page="family" class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center shrink-0"><i data-lucide="chevron-left" class="w-5 h-5"></i></button>
+                ${famPhoto
+                  ? `<img src="${famPhoto}" class="w-9 h-9 rounded-xl object-cover border border-[#fde68a] shrink-0" />`
+                  : `<div class="w-9 h-9 rounded-xl bg-black/50 border border-[#fde68a]/70 flex items-center justify-center text-lg shrink-0">${famCrest}</div>`
+                }
+                <div class="min-w-0">
+                  <h1 class="font-royal text-xs font-extrabold text-[#fde68a] truncate">${famTitle}</h1>
+                  <p class="text-[9px] text-emerald-300 font-semibold flex items-center gap-1">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                    ${memberCount} Member${memberCount > 1 ? 's' : ''} • Group Chat
+                  </p>
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button data-action="refresh-family-chat" data-fam="${famKey}" class="px-2 py-1 rounded-full bg-white/10 border border-white/15 text-[10px] font-bold text-[#fde68a]">↻</button>
+                <button data-action="copy-family-invite" class="px-2.5 py-1 rounded-full bg-white/10 border border-[#fde68a]/40 text-[10px] font-bold text-[#fde68a]">Invite</button>
+              </div>
+            </header>
+
+            ${pinned ? `
+              <div class="mx-3 mt-2.5 px-3 py-2 rounded-xl bg-gradient-to-r from-[#3f2b08]/85 to-[#1f1606]/85 border border-[#fde68a]/45 flex items-start gap-2">
+                <span class="text-xs shrink-0">📌</span>
+                <p class="text-[10px] text-amber-100 font-semibold leading-snug flex-1">${pinned}</p>
+              </div>
+            ` : ''}
+
+            <main id="fam-chat-scroll" class="flex-1 overflow-y-auto px-3 py-3 space-y-2.5 pb-36">
+              ${!myFamName ? `
+                <div class="rounded-2xl bg-white/5 border border-white/10 p-5 text-center space-y-2 mt-8">
+                  <div class="text-3xl">🏰</div>
+                  <p class="text-xs font-bold text-[#fde68a]">Join or create a Family first</p>
+                  <p class="text-[10px] text-slate-300">Once you belong to a family, your private real-time Family Group Chat unlocks here.</p>
+                  <button data-action="open-subpage" data-page="family" class="mt-2 px-4 py-1.5 rounded-full gold-btn text-[11px] font-extrabold">Go to Family Hub</button>
+                </div>
+              ` : msgs.length === 0 ? `
+                <div class="rounded-2xl bg-white/[0.04] border border-white/10 p-6 text-center space-y-1.5 mt-10">
+                  <div class="text-3xl">💬</div>
+                  <p class="text-xs font-extrabold text-[#fde68a]">Welcome to ${famTitle} Chat!</p>
+                  <p class="text-[10px] text-slate-300">Say hello to your family members below.</p>
+                </div>
+              ` : msgs.map(m => {
+                if (m.type === 'system') {
+                  return `<div class="text-center"><span class="inline-block px-3 py-0.5 rounded-full bg-white/10 text-[9px] text-slate-300 font-semibold">${m.text}</span></div>`;
+                }
+                if (m.type === 'red_pocket') {
+                  const mineRp = m.senderId === state.user.id;
+                  const rp = m.redPocket || {};
+                  const claims = rp.claims || {};
+                  const myClaim = claims[state.user.id];
+                  const claimedCount = Object.keys(claims).length;
+                  const totalShares = Math.max(1, Number(rp.shares || 5));
+                  const leftCount = Math.max(0, totalShares - claimedCount);
+                  const isEmpty = leftCount <= 0;
+                  const statusLabel = myClaim
+                    ? `Claimed +🪙 ${Number(myClaim.amount || 0).toLocaleString()}`
+                    : (isEmpty ? 'All Claimed' : 'Tap to Open');
+                  return `
+                    <div class="flex items-end gap-2 ${mineRp ? 'justify-end' : 'justify-start'}">
+                      ${!mineRp ? `<img src="${m.senderAvatar || ASSETS.defaultAvatar}" class="w-8 h-8 rounded-full object-cover border border-[#fde68a]/60 shrink-0" />` : ''}
+                      <div class="w-[78%] max-w-[265px] rounded-2xl overflow-hidden border border-[#fde68a]/70 shadow-xl" style="background:linear-gradient(135deg,#991b1b,#7f1d1d,#450a0a);">
+                        <button data-action="claim-family-rp" data-fam="${famKey}" data-id="${m.id}" class="w-full text-left p-3 active:scale-[0.98] transition">
+                          <div class="flex items-center gap-2.5">
+                            <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-[#fde68a] to-[#d97706] flex items-center justify-center text-2xl shrink-0 shadow">🧧</div>
+                            <div class="min-w-0 flex-1">
+                              <p class="text-[11px] font-black text-[#fde68a] truncate">${rp.note || 'Family Lucky Red Pocket!'}</p>
+                              <p class="text-[10px] text-amber-100/90 font-semibold mt-0.5">🪙 ${Number(rp.total || 0).toLocaleString()} • ${leftCount}/${totalShares} left</p>
+                              <span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[9px] font-black ${myClaim ? 'bg-emerald-900/80 text-emerald-200 border border-emerald-400/50' : (isEmpty ? 'bg-black/45 text-slate-300' : 'bg-[#fde68a] text-[#1a1002]')}">
+                                ${statusLabel}
+                              </span>
+                            </div>
+                          </div>
+                        </button>
+                        <div class="px-3 py-1 bg-black/35 border-t border-white/10 flex items-center justify-between text-[8px] text-amber-100/80">
+                          <span>From ${m.senderName || 'Member'}</span>
+                          <span>${m.timeLabel || ''}</span>
+                        </div>
+                      </div>
+                    </div>
+                  `;
+                }
+                const mine = m.senderId === state.user.id;
+                const roleBadge = m.senderRole === 'Leader' ? '👑 Leader' : (m.senderRole || 'Member');
+                const tStr = m.timeLabel || (m.ts ? new Date(m.ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '');
+                const canDel = mine || isLeader;
+                return `
+                  <div class="flex items-end gap-2 ${mine ? 'justify-end' : 'justify-start'}">
+                    ${!mine ? `<img src="${m.senderAvatar || ASSETS.defaultAvatar}" class="w-8 h-8 rounded-full object-cover border border-[#d4af37]/50 shrink-0" />` : ''}
+                    <div class="max-w-[78%] space-y-0.5">
+                      ${!mine ? `
+                        <div class="flex items-center gap-1.5 pl-1">
+                          <span class="text-[10px] font-extrabold text-[#fde68a] truncate max-w-[130px]">${m.senderName || 'Member'}</span>
+                          <span class="px-1.5 py-0.2 rounded bg-white/10 text-[8px] font-bold text-emerald-200">${roleBadge}</span>
+                        </div>
+                      ` : ''}
+                      <div class="rounded-2xl px-3 py-2 text-xs leading-relaxed shadow ${mine
+                        ? 'bg-gradient-to-br from-[#d97706] via-[#b45309] to-[#78350f] text-white border border-[#fde68a]/40 rounded-br-sm'
+                        : 'bg-[#151925] text-slate-100 border border-white/10 rounded-bl-sm'}">
+                        <p class="whitespace-pre-wrap break-words">${m.text}</p>
+                        <div class="mt-1 flex items-center ${mine ? 'justify-end' : 'justify-between'} gap-2">
+                          <span class="text-[8px] ${mine ? 'text-amber-100/80' : 'text-slate-400'}">${tStr}</span>
+                          <div class="flex items-center gap-1.5">
+                            ${isLeader ? `<button data-action="pin-family-msg" data-fam="${famKey}" data-id="${m.id}" class="text-[9px] text-amber-200/80 hover:text-white" title="Pin">📌</button>` : ''}
+                            ${canDel ? `<button data-action="delete-family-msg" data-fam="${famKey}" data-id="${m.id}" class="text-[9px] text-red-200/75 hover:text-red-100" title="Delete">✕</button>` : ''}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </main>
+
+            ${myFamName ? `
+              <footer class="fixed bottom-0 left-0 right-0 mx-auto w-full max-w-[430px] z-40 bg-[#0b0c14]/98 backdrop-blur-md border-t border-[#d4af37]/30 px-3 pt-2 pb-3 space-y-2">
+                <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                  ${quickEmojis.map(em => `
+                    <button data-action="send-family-emoji" data-fam="${famKey}" data-emoji="${em}" class="px-2.5 py-1 rounded-full bg-white/10 border border-white/10 text-sm shrink-0 active:scale-90">${em}</button>
+                  `).join('')}
+                </div>
+                <form id="family-chat-form" data-fam="${famKey}" class="flex items-center gap-1.5">
+                  <button type="button" data-action="open-family-rp-modal" data-fam="${famKey}" title="Send Red Pocket"
+                    class="w-10 h-10 rounded-full bg-gradient-to-br from-[#dc2626] to-[#991b1b] border border-[#fde68a]/80 flex items-center justify-center text-lg shadow active:scale-95 shrink-0">🧧</button>
+                  <input id="family-chat-input" type="text" maxlength="400" autocomplete="off" placeholder="Message ${famTitle}..."
+                    class="flex-1 px-3.5 py-2.5 rounded-full bg-white/10 border border-[#d4af37]/40 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-[#fde68a]" />
+                  <button type="submit" class="px-4 py-2.5 rounded-full bg-gradient-to-r from-[#fde68a] via-[#f59e0b] to-[#d97706] text-[#1a1002] text-xs font-black shadow active:scale-95 shrink-0">Send</button>
+                </form>
+              </footer>
+            ` : ''}
+          </div>
+        `;
+      }
+
       if (page === 'family') {
         const myFamName = (state.user.familyName || '').trim();
         const myFam = (state.families || []).find(f => f.id === state.user.familyId || f.name === myFamName);
@@ -10556,13 +10706,17 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="w-
                     <div class="rounded-xl bg-black/40 p-2"><p class="text-xs font-extrabold text-emerald-300">${formatCoins(myContrib.weekly || 0)}</p><p class="text-[9px] text-slate-400">Weekly</p></div>
                     <div class="rounded-xl bg-black/40 p-2"><p class="text-xs font-extrabold text-white">${formatCoins(myContrib.total || 0)}</p><p class="text-[9px] text-slate-400">Total</p></div>
                   </div>
+                  <button data-action="open-family-chat" class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-[#fde68a] via-[#f59e0b] to-[#d97706] text-[#1a1002] text-xs font-black shadow-lg flex items-center justify-center gap-2 active:scale-95">
+                    <span>💬</span><span>Open Family Group Chat</span>
+                    <span class="px-1.5 py-0.5 rounded-full bg-black/20 text-[9px] font-extrabold">LIVE</span>
+                  </button>
                   <div class="grid grid-cols-3 gap-2">
-                    <label class="py-2.5 px-2 rounded-xl bg-white/10 border border-[#fde68a]/60 text-[11px] font-bold text-[#fde68a] text-center cursor-pointer flex items-center justify-center gap-1 hover:bg-white/15">
-                      <span>📷</span><span>Upload Photo</span>
+                    <label class="py-2 px-2 rounded-xl bg-white/10 border border-[#fde68a]/60 text-[10px] font-bold text-[#fde68a] text-center cursor-pointer flex items-center justify-center gap-1 hover:bg-white/15">
+                      <span>📷</span><span>Photo</span>
                       <input type="file" id="fam-active-photo-input" accept="image/*" class="hidden" />
                     </label>
-                    <button data-action="copy-family-invite" class="py-2.5 px-2 rounded-xl gold-btn text-[11px] font-extrabold">🔗 Invite</button>
-                    <button data-action="leave-family" class="py-2.5 px-2 rounded-xl bg-red-950/70 border border-red-400/40 text-[11px] font-bold text-red-200">Leave</button>
+                    <button data-action="copy-family-invite" class="py-2 px-2 rounded-xl bg-white/10 border border-[#fde68a]/40 text-[10px] font-extrabold text-[#fde68a]">🔗 Invite</button>
+                    <button data-action="leave-family" class="py-2 px-2 rounded-xl bg-red-950/70 border border-red-400/40 text-[10px] font-bold text-red-200">Leave</button>
                   </div>
                 </section>
               ` : ''}
@@ -14814,6 +14968,40 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
           else if (action === 'select-family-crest') {
             state.selectedFamilyCrest = el.dataset.crest || '🏰';
             render();
+          }
+          else if (action === 'open-family-chat') {
+            state.subPage = 'family_chat';
+            render();
+            if (typeof pullFamilyChatFromFirebase === 'function') pullFamilyChatFromFirebase();
+            setTimeout(() => {
+              const sc = document.getElementById('fam-chat-scroll');
+              if (sc) sc.scrollTop = sc.scrollHeight;
+            }, 60);
+          }
+          else if (action === 'refresh-family-chat') {
+            if (typeof pullFamilyChatFromFirebase === 'function') pullFamilyChatFromFirebase(true);
+            showToast('Family chat refreshed!');
+          }
+          else if (action === 'send-family-emoji') {
+            const famKey = el.dataset.fam || '';
+            const em = el.dataset.emoji || '❤️';
+            if (typeof sendFamilyChatMessage === 'function') sendFamilyChatMessage(famKey, em);
+          }
+          else if (action === 'pin-family-msg') {
+            const famKey = el.dataset.fam || '';
+            const msgId = el.dataset.id || '';
+            if (typeof pinFamilyChatMessage === 'function') pinFamilyChatMessage(famKey, msgId);
+          }
+          else if (action === 'open-family-rp-modal') {
+            if (typeof openFamilyRedPocketModal === 'function') openFamilyRedPocketModal(el.dataset.fam || '');
+          }
+          else if (action === 'claim-family-rp') {
+            if (typeof claimFamilyRedPocket === 'function') claimFamilyRedPocket(el.dataset.fam || '', el.dataset.id || '');
+          }
+          else if (action === 'delete-family-msg') {
+            const famKey = el.dataset.fam || '';
+            const msgId = el.dataset.id || '';
+            if (typeof deleteFamilyChatMessage === 'function') deleteFamilyChatMessage(famKey, msgId);
           }
           else if (action === 'join-family') {
             const fam = (state.families || []).find(f => f.id === el.dataset.id);
@@ -19745,7 +19933,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
 
   
     // ==================== AUTO UPDATE DETECTOR & UPDATE BUTTON (ALL USERS) ====================
-    const LUX_APP_VERSION = 'v99';
+    const LUX_APP_VERSION = 'v101';
     window._luxWaitingSw = null;
     window._luxUpdateRemoteVer = null;
 
@@ -23218,5 +23406,345 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
   setInterval(attachAndPlay, 350);
 })();
 </script>
+
+<script id="lux-family-chat-engine">
+  (function() {
+    const LS_KEY = 'lux_family_chats_v1';
+    const PIN_KEY = 'lux_family_chat_pins_v1';
+    let _pollInt = null;
+
+    function _loadAll() {
+      try { return JSON.parse(localStorage.getItem(LS_KEY) || '{}') || {}; } catch (e) { return {}; }
+    }
+    function _saveAll(obj) {
+      try { localStorage.setItem(LS_KEY, JSON.stringify(obj)); } catch (e) {}
+    }
+    function _loadPins() {
+      try { return JSON.parse(localStorage.getItem(PIN_KEY) || '{}') || {}; } catch (e) { return {}; }
+    }
+    function _savePins(obj) {
+      try { localStorage.setItem(PIN_KEY, JSON.stringify(obj)); } catch (e) {}
+    }
+    function _esc(s) {
+      return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+    function _curFamKey() {
+      const myFamId = state.user?.familyId || '';
+      const myFamName = (state.user?.familyName || '').trim();
+      const myFam = (state.families || []).find(f => f.id === myFamId || f.name === myFamName);
+      return myFam?.id || myFamId || (myFamName ? 'fam_' + myFamName.toLowerCase().replace(/[^a-z0-9]/g, '_') : '');
+    }
+    async function _fbWrite(path, data, method = 'PUT') {
+      try {
+        const base = (typeof getCleanDbUrl === 'function') ? getCleanDbUrl() : (state.firebaseConfig?.databaseURL || '');
+        if (!base || !state.firebaseConfig?.enabled) return false;
+        const url = (typeof fbAuthUrl === 'function') ? await fbAuthUrl(base, path) : `${base}/${path}.json`;
+        const res = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+        return !!(res && res.ok);
+      } catch (e) { return false; }
+    }
+    async function _fbRead(path) {
+      try {
+        const base = (typeof getCleanDbUrl === 'function') ? getCleanDbUrl() : (state.firebaseConfig?.databaseURL || '');
+        if (!base || !state.firebaseConfig?.enabled) return null;
+        const url = (typeof fbAuthUrl === 'function') ? await fbAuthUrl(base, path) : `${base}/${path}.json`;
+        const res = await fetch(url, { cache: 'no-store' });
+        if (!res || !res.ok) return null;
+        return await res.json();
+      } catch (e) { return null; }
+    }
+
+    window.getFamilyChatMessages = function(famKey) {
+      const all = _loadAll();
+      const list = Array.isArray(all[famKey]) ? all[famKey] : [];
+      return list.slice(-120).sort((a, b) => (a.ts || 0) - (b.ts || 0));
+    };
+
+    window.getFamilyChatPinned = function(famKey) {
+      const pins = _loadPins();
+      return pins[famKey] || '';
+    };
+
+    window.sendFamilyChatMessage = async function(famKey, rawText) {
+      const text = _esc(String(rawText || '').trim()).slice(0, 400);
+      if (!famKey || !text) return;
+      const msg = {
+        id: 'fm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        senderId: state.user?.id || 'guest',
+        senderName: state.user?.name || 'Member',
+        senderAvatar: state.user?.avatar || '',
+        senderRole: state.user?.familyRole || 'Member',
+        text,
+        ts: Date.now(),
+        timeLabel: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      };
+      const all = _loadAll();
+      all[famKey] = Array.isArray(all[famKey]) ? all[famKey] : [];
+      all[famKey].push(msg);
+      if (all[famKey].length > 150) all[famKey] = all[famKey].slice(-150);
+      _saveAll(all);
+      if (typeof render === 'function' && state.subPage === 'family_chat') {
+        render();
+        setTimeout(() => {
+          const sc = document.getElementById('fam-chat-scroll');
+          if (sc) sc.scrollTop = sc.scrollHeight;
+        }, 40);
+      }
+      await _fbWrite(`lux_family_chats/${famKey}/messages/${msg.id}`, msg, 'PUT');
+    };
+
+    window.pinFamilyChatMessage = async function(famKey, msgId) {
+      const all = _loadAll();
+      const found = (all[famKey] || []).find(m => m.id === msgId);
+      if (!found) return;
+      const pins = _loadPins();
+      pins[famKey] = `${found.senderName}: ${found.text}`;
+      _savePins(pins);
+      if (typeof render === 'function' && state.subPage === 'family_chat') render();
+      showToast('Message pinned!');
+      await _fbWrite(`lux_family_chats/${famKey}/pinned`, pins[famKey], 'PUT');
+    };
+
+    window.deleteFamilyChatMessage = async function(famKey, msgId) {
+      const all = _loadAll();
+      if (!Array.isArray(all[famKey])) return;
+      all[famKey] = all[famKey].filter(m => m.id !== msgId);
+      _saveAll(all);
+      if (typeof render === 'function' && state.subPage === 'family_chat') render();
+      await _fbWrite(`lux_family_chats/${famKey}/messages/${msgId}`, null, 'DELETE');
+    };
+
+    window.pullFamilyChatFromFirebase = async function(forceRender) {
+      const famKey = _curFamKey();
+      if (!famKey) return;
+      const data = await _fbRead(`lux_family_chats/${famKey}`);
+      if (!data || typeof data !== 'object') return;
+      let changed = false;
+      if (data.messages && typeof data.messages === 'object') {
+        const remoteList = Object.values(data.messages).filter(Boolean).sort((a, b) => (a.ts || 0) - (b.ts || 0)).slice(-150);
+        const all = _loadAll();
+        const prevLen = (all[famKey] || []).length;
+        const prevLast = prevLen ? (all[famKey][prevLen - 1].id || '') : '';
+        const newLast = remoteList.length ? (remoteList[remoteList.length - 1].id || '') : '';
+        if (remoteList.length !== prevLen || prevLast !== newLast) {
+          all[famKey] = remoteList;
+          _saveAll(all);
+          changed = true;
+        }
+      }
+      if (typeof data.pinned === 'string') {
+        const pins = _loadPins();
+        if (pins[famKey] !== data.pinned) {
+          pins[famKey] = data.pinned;
+          _savePins(pins);
+          changed = true;
+        }
+      }
+      if ((changed || forceRender) && state.subPage === 'family_chat' && typeof render === 'function') {
+        const scOld = document.getElementById('fam-chat-scroll');
+        const wasNearBottom = !scOld || (scOld.scrollHeight - scOld.scrollTop - scOld.clientHeight < 90);
+        render();
+        if (wasNearBottom) {
+          setTimeout(() => {
+            const sc = document.getElementById('fam-chat-scroll');
+            if (sc) sc.scrollTop = sc.scrollHeight;
+          }, 40);
+        }
+      }
+    };
+
+    // Delegate form submission for Family Group Chat
+    document.addEventListener('submit', (e) => {
+      if (e.target && e.target.id === 'family-chat-form') {
+        e.preventDefault();
+        const famKey = e.target.dataset.fam || _curFamKey();
+        const inp = document.getElementById('family-chat-input');
+        const val = inp ? inp.value.trim() : '';
+        if (!val) return;
+        if (inp) inp.value = '';
+        window.sendFamilyChatMessage(famKey, val);
+      }
+    });
+
+    // v101: Family Group Chat Red Pocket (Send + Lucky Random Split Claim)
+    window.openFamilyRedPocketModal = function(famKey) {
+      famKey = famKey || _curFamKey();
+      if (!famKey) { showToast('Join a family first!', 'error'); return; }
+      let modal = document.getElementById('fam-rp-modal');
+      if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'fam-rp-modal';
+        modal.style.cssText = 'position:fixed;inset:0;z-index:2147482000;background:rgba(0,0,0,0.72);display:flex;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(6px);';
+        document.body.appendChild(modal);
+      }
+      const presets = [100000, 500000, 1000000, 5000000, 10000000];
+      modal.style.display = 'flex';
+      modal.innerHTML = `
+        <div style="width:100%;max-width:350px;border-radius:24px;overflow:hidden;border:2px solid #fde68a;background:linear-gradient(160deg,#7f1d1d,#450a0a,#1a0a06);color:#fff;box-shadow:0 24px 60px rgba(0,0,0,0.85);">
+          <div style="padding:14px 16px;border-bottom:1px solid rgba(253,230,138,0.28);display:flex;align-items:center;justify-content:space-between;">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span style="font-size:24px;">🧧</span>
+              <div>
+                <p style="margin:0;font-size:13px;font-weight:900;color:#fde68a;">Family Red Pocket</p>
+                <p style="margin:0;font-size:10px;color:#fecaca;">Your Coins: 🪙 ${Number(state.user?.coins || 0).toLocaleString()}</p>
+              </div>
+            </div>
+            <button id="fam-rp-close" style="width:28px;height:28px;border-radius:999px;border:none;background:rgba(255,255,255,0.14);color:#fff;font-size:13px;cursor:pointer;">✕</button>
+          </div>
+          <div style="padding:14px 16px;display:grid;gap:11px;">
+            <div>
+              <p style="margin:0 0 6px;font-size:10px;font-weight:800;color:#fde68a;">Total Coins</p>
+              <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:7px;">
+                ${presets.map(p => `<button type="button" class="fam-rp-preset" data-val="${p}" style="padding:5px 9px;border-radius:999px;border:1px solid rgba(253,230,138,0.5);background:rgba(0,0,0,0.35);color:#fde68a;font-size:10px;font-weight:800;cursor:pointer;">${p >= 1000000 ? (p/1000000)+'M' : (p/1000)+'K'}</button>`).join('')}
+              </div>
+              <input id="fam-rp-amount" type="number" min="1000" step="1000" value="1000000" style="width:100%;padding:9px 12px;border-radius:12px;border:1px solid rgba(253,230,138,0.45);background:rgba(0,0,0,0.42);color:#fff;font-size:13px;font-weight:800;" />
+            </div>
+            <div>
+              <p style="margin:0 0 6px;font-size:10px;font-weight:800;color:#fde68a;">Number of Shares (Members)</p>
+              <input id="fam-rp-shares" type="number" min="1" max="50" value="5" style="width:100%;padding:9px 12px;border-radius:12px;border:1px solid rgba(253,230,138,0.45);background:rgba(0,0,0,0.42);color:#fff;font-size:13px;font-weight:800;" />
+            </div>
+            <div>
+              <p style="margin:0 0 6px;font-size:10px;font-weight:800;color:#fde68a;">Blessing Note</p>
+              <input id="fam-rp-note" type="text" maxlength="60" value="Good luck Family! 🧧✨" style="width:100%;padding:9px 12px;border-radius:12px;border:1px solid rgba(253,230,138,0.45);background:rgba(0,0,0,0.42);color:#fff;font-size:12px;" />
+            </div>
+            <button id="fam-rp-send" style="width:100%;padding:12px;border-radius:14px;border:none;background:linear-gradient(135deg,#fde68a,#f59e0b,#d97706);color:#1a1002;font-size:13px;font-weight:900;cursor:pointer;box-shadow:0 8px 20px rgba(245,158,11,0.4);">Send Red Pocket 🧧</button>
+          </div>
+        </div>
+      `;
+      modal.querySelector('#fam-rp-close')?.addEventListener('click', () => { modal.style.display = 'none'; });
+      modal.onclick = (ev) => { if (ev.target === modal) modal.style.display = 'none'; };
+      modal.querySelectorAll('.fam-rp-preset').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const inp = modal.querySelector('#fam-rp-amount');
+          if (inp) inp.value = btn.dataset.val;
+        });
+      });
+      modal.querySelector('#fam-rp-send')?.addEventListener('click', async () => {
+        const total = Math.floor(Number(modal.querySelector('#fam-rp-amount')?.value || 0));
+        const shares = Math.max(1, Math.min(50, Math.floor(Number(modal.querySelector('#fam-rp-shares')?.value || 5))));
+        const note = _esc(String(modal.querySelector('#fam-rp-note')?.value || 'Good luck Family!').trim()).slice(0, 60);
+        if (total < shares * 100) {
+          showToast('Minimum total is 100 Coins per share.', 'error');
+          return;
+        }
+        if (Number(state.user?.coins || 0) < total) {
+          showToast('Insufficient Coins for this Red Pocket.', 'error');
+          return;
+        }
+        state.user.coins = Number(state.user.coins || 0) - total;
+        if (typeof recordTransaction === 'function') recordTransaction('red_pocket', -total, 'Coins', `Family Red Pocket (${shares} shares)`);
+        if (typeof saveState === 'function') saveState(true);
+        if (typeof syncCurrentUserToFirebase === 'function') syncCurrentUserToFirebase(true);
+
+        const msg = {
+          id: 'frp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          type: 'red_pocket',
+          senderId: state.user?.id || 'guest',
+          senderName: state.user?.name || 'Member',
+          senderAvatar: state.user?.avatar || '',
+          senderRole: state.user?.familyRole || 'Member',
+          text: `🧧 Red Pocket: ${total.toLocaleString()} Coins`,
+          ts: Date.now(),
+          timeLabel: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          redPocket: {
+            total,
+            remaining: total,
+            shares,
+            note,
+            claims: {}
+          }
+        };
+        const all = _loadAll();
+        all[famKey] = Array.isArray(all[famKey]) ? all[famKey] : [];
+        all[famKey].push(msg);
+        if (all[famKey].length > 150) all[famKey] = all[famKey].slice(-150);
+        _saveAll(all);
+        modal.style.display = 'none';
+        if (typeof render === 'function' && state.subPage === 'family_chat') {
+          render();
+          setTimeout(() => {
+            const sc = document.getElementById('fam-chat-scroll');
+            if (sc) sc.scrollTop = sc.scrollHeight;
+          }, 40);
+        }
+        showToast(`🧧 Sent ${total.toLocaleString()} Coins Red Pocket to Family!`);
+        await _fbWrite(`lux_family_chats/${famKey}/messages/${msg.id}`, msg, 'PUT');
+      });
+    };
+
+    window.claimFamilyRedPocket = async function(famKey, msgId) {
+      if (!famKey || !msgId) return;
+      // Pull latest state from Firebase first so shares never double-claim across devices
+      const remoteMsg = await _fbRead(`lux_family_chats/${famKey}/messages/${msgId}`);
+      const all = _loadAll();
+      all[famKey] = Array.isArray(all[famKey]) ? all[famKey] : [];
+      const idx = all[famKey].findIndex(m => m.id === msgId);
+      const msg = remoteMsg || (idx >= 0 ? all[famKey][idx] : null);
+      if (!msg || !msg.redPocket) return;
+
+      const rp = msg.redPocket;
+      rp.claims = rp.claims || {};
+      const myId = state.user?.id || 'guest';
+      if (rp.claims[myId]) {
+        showToast(`Already claimed +🪙 ${Number(rp.claims[myId].amount || 0).toLocaleString()}!`);
+        return;
+      }
+      const claimedCount = Object.keys(rp.claims).length;
+      const totalShares = Math.max(1, Number(rp.shares || 5));
+      const leftShares = totalShares - claimedCount;
+      const remaining = Math.max(0, Number(rp.remaining ?? rp.total ?? 0));
+      if (leftShares <= 0 || remaining <= 0) {
+        showToast('This Red Pocket is already empty!', 'error');
+        return;
+      }
+      let winAmt;
+      if (leftShares === 1) {
+        winAmt = remaining;
+      } else {
+        const avg = remaining / leftShares;
+        const maxTake = Math.max(1, Math.min(remaining - (leftShares - 1), Math.floor(avg * 1.8)));
+        winAmt = Math.max(1, Math.floor(Math.random() * maxTake) + 1);
+      }
+      rp.claims[myId] = {
+        name: state.user?.name || 'Member',
+        amount: winAmt,
+        ts: Date.now()
+      };
+      rp.remaining = Math.max(0, remaining - winAmt);
+
+      state.user.coins = Number(state.user?.coins || 0) + winAmt;
+      if (typeof recordTransaction === 'function') recordTransaction('red_pocket', winAmt, 'Coins', `Claimed Family Red Pocket from ${msg.senderName || 'Member'}`);
+      if (typeof saveState === 'function') saveState(true);
+      if (typeof syncCurrentUserToFirebase === 'function') syncCurrentUserToFirebase(true);
+
+      if (idx >= 0) all[famKey][idx] = msg;
+      else all[famKey].push(msg);
+
+      const sysMsg = {
+        id: 'fsys_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+        type: 'system',
+        text: `🎉 ${state.user?.name || 'Member'} opened 🪙 ${winAmt.toLocaleString()} from ${msg.senderName || 'Member'}'s Red Pocket!`,
+        ts: Date.now()
+      };
+      all[famKey].push(sysMsg);
+      if (all[famKey].length > 150) all[famKey] = all[famKey].slice(-150);
+      _saveAll(all);
+
+      if (typeof render === 'function' && state.subPage === 'family_chat') render();
+      showToast(`🧧 You won +🪙 ${winAmt.toLocaleString()} Coins!`);
+      await _fbWrite(`lux_family_chats/${famKey}/messages/${msgId}/redPocket`, rp, 'PUT');
+      await _fbWrite(`lux_family_chats/${famKey}/messages/${sysMsg.id}`, sysMsg, 'PUT');
+    };
+
+    // Live polling while viewing Family Group Chat
+    if (_pollInt) clearInterval(_pollInt);
+    _pollInt = setInterval(() => {
+      if (typeof state !== 'undefined' && state.subPage === 'family_chat') {
+        window.pullFamilyChatFromFirebase(false);
+      }
+    }, 2500);
+  })();
+</script>
+
 </body>
 </html>
