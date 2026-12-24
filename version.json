@@ -1,8 +1,8 @@
 {
-  "version": "v118",
+  "version": "v119",
   "cache": "esme-ringhoy-v114",
-  "build": "v118",
-  "notes": "v118: Silent auto-wired Firebase RTDB for all users (CEO-only UI/controls/errors), typing & anti-jump focus guard, and universal concentric avatar frame fit across all profiles and mic seats.",
+  "build": "v119",
+  "notes": "v119: Upgraded to real Firebase Email/Password Auth with token refresh, legacy account auto-migration, and matching strict email-verified database.rules.json.",
   "cacheName": "esme-ringhoy-v117",
   "updatedAt": "2026-12-25T00:07:00+08:00"
 }
