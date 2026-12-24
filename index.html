@@ -19930,7 +19930,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
 
   
     // ==================== AUTO UPDATE DETECTOR & UPDATE BUTTON (ALL USERS) ====================
-    const LUX_APP_VERSION = 'v110';
+    const LUX_APP_VERSION = 'v111';
     window._luxWaitingSw = null;
     window._luxUpdateRemoteVer = null;
 
@@ -22486,75 +22486,125 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
 <!-- LUX WIN VOICE EFFECTS ENGINE (v70) -->
 <script id="lux-win-voice-engine">
 (function() {
-  // Always ensure flying paper confetti is completely disabled
-  window.confetti = function() { return; };
-
-  let _lastVoiceTs = 0;
-  let _voiceCtx = null;
+  let _audioCtx = null;
   let _preferredVoice = null;
+  let _lastVoiceTs = 0;
+
+  function getCtx() {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    if (!_audioCtx) _audioCtx = new AC();
+    if (_audioCtx.state === 'suspended') _audioCtx.resume().catch(() => {});
+    return _audioCtx;
+  }
 
   function pickVoice() {
     if (!('speechSynthesis' in window)) return null;
-    try {
-      const voices = window.speechSynthesis.getVoices() || [];
-      if (!voices.length) return null;
-      return (
-        voices.find(v => /en[-_]US/i.test(v.lang) && /natural|google|samantha|aria|jenny|zira|guy/i.test(v.name)) ||
-        voices.find(v => /en[-_](US|GB|AU|PH)/i.test(v.lang)) ||
-        voices.find(v => /^en/i.test(v.lang)) ||
-        voices[0]
-      );
-    } catch (e) {
-      return null;
+    const voices = window.speechSynthesis.getVoices() || [];
+    if (!voices.length) return null;
+    // Prefer natural/neural professional English broadcast voices
+    const preferredNames = [
+      'Google US English',
+      'Google UK English Male',
+      'Google UK English Female',
+      'Microsoft Aria Online',
+      'Microsoft Guy Online',
+      'Samantha',
+      'Daniel',
+      'Karen',
+      'Alex'
+    ];
+    for (const target of preferredNames) {
+      const hit = voices.find(v => (v.name || '').toLowerCase().includes(target.toLowerCase()));
+      if (hit) { _preferredVoice = hit; return hit; }
     }
+    const en = voices.find(v => /^en[-_](US|GB|AU)/i.test(v.lang || '')) || voices.find(v => /^en/i.test(v.lang || '')) || voices[0];
+    _preferredVoice = en;
+    return en;
   }
-
-  function unlockVoice() {
+  if ('speechSynthesis' in window) {
     try {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (AC && !_voiceCtx) _voiceCtx = new AC();
-      if (_voiceCtx && _voiceCtx.state === 'suspended') _voiceCtx.resume().catch(() => {});
+      pickVoice();
+      window.speechSynthesis.addEventListener?.('voiceschanged', pickVoice);
     } catch (e) {}
-    if ('speechSynthesis' in window) {
-      _preferredVoice = pickVoice();
+  }
+
+  // Play a warm detuned brass/bell tone for casino richness
+  function tone(ctx, freq, startOffset, dur, vol, type, endFreq) {
+    const t0 = ctx.currentTime + startOffset;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type || 'triangle';
+    osc.frequency.setValueAtTime(freq, t0);
+    if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, t0 + dur);
+    gain.gain.setValueAtTime(0.0001, t0);
+    gain.gain.linearRampToValueAtTime(vol, t0 + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(t0);
+    osc.stop(t0 + dur + 0.03);
+  }
+
+  // Crisp shimmering coin rain sparkle
+  function coinRain(ctx, startOffset, count, baseFreq) {
+    for (let i = 0; i < count; i++) {
+      const dt = startOffset + i * 0.065;
+      const f = baseFreq * (1 + (i % 4) * 0.125 + Math.random() * 0.06);
+      tone(ctx, f, dt, 0.16, 0.032, 'sine');
     }
   }
 
-  document.addEventListener('touchstart', unlockVoice, { once: true, passive: true });
-  document.addEventListener('click', unlockVoice, { once: true, passive: true });
-  if ('speechSynthesis' in window && window.speechSynthesis.addEventListener) {
-    window.speechSynthesis.addEventListener('voiceschanged', () => { _preferredVoice = pickVoice(); });
+  // Punchy cinematic sub-drop hit
+  function boom(ctx, startOffset, vol) {
+    tone(ctx, 130, startOffset, 0.34, vol || 0.14, 'sine', 42);
   }
 
-  function playFanfare(tierKey) {
+  // Layered professional casino fanfares per win tier
+  function playFanfare(key) {
+    const ctx = getCtx();
+    if (!ctx) return;
     try {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return;
-      if (!_voiceCtx) _voiceCtx = new AC();
-      if (_voiceCtx.state === 'suspended') _voiceCtx.resume().catch(() => {});
-
-      const now = _voiceCtx.currentTime;
-      const chords = {
-        halleluyah: [523.25, 659.25, 783.99, 1046.50, 1318.51],
-        big:        [440.00, 554.37, 659.25, 880.00],
-        mega:       [523.25, 659.25, 783.99, 987.77, 1046.50],
-        super:      [587.33, 739.99, 880.00, 1174.66, 1479.98],
-        max:        [523.25, 659.25, 783.99, 1046.50, 1318.51, 1567.98]
-      };
-      const notes = chords[tierKey] || chords.big;
-      notes.forEach((freq, i) => {
-        const osc = _voiceCtx.createOscillator();
-        const gain = _voiceCtx.createGain();
-        osc.type = i % 2 === 0 ? 'triangle' : 'sine';
-        osc.frequency.setValueAtTime(freq, now + i * 0.07);
-        gain.gain.setValueAtTime(0.0001, now + i * 0.07);
-        gain.gain.exponentialRampToValueAtTime(0.14, now + i * 0.07 + 0.025);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.07 + 0.55);
-        osc.connect(gain);
-        gain.connect(_voiceCtx.destination);
-        osc.start(now + i * 0.07);
-        osc.stop(now + i * 0.07 + 0.6);
-      });
+      if (key === 'halleluyah') {
+        // Triumphant uplifting orchestral choral chord progression (C major -> F major -> G major -> High C)
+        boom(ctx, 0, 0.16);
+        const chord1 = [261.63, 329.63, 392.00, 523.25];
+        chord1.forEach((f, i) => {
+          tone(ctx, f, i * 0.04, 0.95, 0.055, 'triangle');
+          tone(ctx, f * 1.004, i * 0.04, 0.95, 0.035, 'sine');
+        });
+        [349.23, 440.00, 523.25, 698.46].forEach((f, i) => tone(ctx, f, 0.42 + i * 0.03, 0.85, 0.05, 'triangle'));
+        [392.00, 493.88, 587.33, 783.99].forEach((f, i) => tone(ctx, f, 0.88 + i * 0.03, 0.95, 0.055, 'triangle'));
+        [523.25, 659.25, 783.99, 1046.50].forEach((f, i) => {
+          tone(ctx, f, 1.32 + i * 0.02, 1.35, 0.06, 'sine');
+        });
+        coinRain(ctx, 0.35, 16, 1320);
+      } else if (key === 'max') {
+        // Explosive jackpot fanfare
+        boom(ctx, 0, 0.18);
+        [523.25, 659.25, 783.99, 1046.50, 1318.51].forEach((f, i) => {
+          tone(ctx, f, i * 0.075, 0.55, 0.07, 'sawtooth');
+          tone(ctx, f * 0.5, i * 0.075, 0.55, 0.04, 'triangle');
+        });
+        boom(ctx, 0.45, 0.14);
+        coinRain(ctx, 0.25, 14, 1480);
+      } else if (key === 'super') {
+        // High-energy Super Win brass swell + sparkle
+        boom(ctx, 0, 0.15);
+        [440.00, 554.37, 659.25, 880.00].forEach((f, i) => tone(ctx, f, i * 0.07, 0.58, 0.065, 'triangle'));
+        [587.33, 739.99, 880.00, 1174.66].forEach((f, i) => tone(ctx, f, 0.38 + i * 0.04, 0.72, 0.055, 'sine'));
+        coinRain(ctx, 0.22, 10, 1280);
+      } else if (key === 'mega') {
+        // Exciting Mega Win ascending chime + bass hit
+        boom(ctx, 0, 0.13);
+        [392.00, 493.88, 587.33, 783.99, 987.77].forEach((f, i) => tone(ctx, f, i * 0.07, 0.46, 0.06, 'triangle'));
+        coinRain(ctx, 0.20, 8, 1180);
+      } else {
+        // Punchy Big Win hit
+        boom(ctx, 0, 0.10);
+        [392.00, 523.25, 659.25, 783.99].forEach((f, i) => tone(ctx, f, i * 0.06, 0.38, 0.055, 'triangle'));
+        coinRain(ctx, 0.16, 6, 1046);
+      }
     } catch (e) {}
   }
 
@@ -22562,26 +22612,52 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
     const k = String(fxKey || '').toLowerCase();
     const l = String(label || '').toLowerCase();
     if (k.includes('halleluyah') || l.includes('halleluyah')) {
-      return { key: 'halleluyah', text: 'Halleluyah!', rate: 0.96, pitch: 1.18 };
+      return {
+        key: 'halleluyah',
+        parts: [
+          { text: 'Halleluyah!', rate: 0.96, pitch: 1.24, delay: 110 },
+          { text: 'What an incredible jackpot win!', rate: 1.08, pitch: 1.16, delay: 980 }
+        ]
+      };
     }
-    if (k.includes('max') || l.includes('max win')) {
-      return { key: 'max', text: 'Max Win! Jackpot!', rate: 0.98, pitch: 1.15 };
+    if (k.includes('max') || l.includes('max win') || l.includes('jackpot')) {
+      return {
+        key: 'max',
+        parts: [
+          { text: 'Jackpot! Max Win!', rate: 1.06, pitch: 1.22, delay: 90 },
+          { text: 'Unbelievable!', rate: 1.02, pitch: 1.20, delay: 1050 }
+        ]
+      };
     }
     if (k.includes('super') || l.includes('super win')) {
-      return { key: 'super', text: 'Super Win!', rate: 1.0, pitch: 1.14 };
+      return {
+        key: 'super',
+        parts: [
+          { text: 'Super Win!', rate: 1.06, pitch: 1.20, delay: 90 },
+          { text: 'Amazing luck!', rate: 1.08, pitch: 1.15, delay: 820 }
+        ]
+      };
     }
     if (k.includes('mega') || l.includes('mega win')) {
-      return { key: 'mega', text: 'Mega Win!', rate: 1.0, pitch: 1.12 };
+      return {
+        key: 'mega',
+        parts: [
+          { text: 'Mega Win!', rate: 1.05, pitch: 1.18, delay: 90 },
+          { text: 'Awesome hit!', rate: 1.10, pitch: 1.12, delay: 780 }
+        ]
+      };
     }
-    if (k.includes('big') || l.includes('big win')) {
-      return { key: 'big', text: 'Big Win!', rate: 1.02, pitch: 1.10 };
-    }
-    return { key: 'big', text: String(label || 'Big Win!').replace(/[^\w\s!]/g, '').trim() || 'Big Win!', rate: 1.0, pitch: 1.10 };
+    return {
+      key: 'big',
+      parts: [
+        { text: 'Boom! Big Win!', rate: 1.08, pitch: 1.16, delay: 80 }
+      ]
+    };
   }
 
   window.playLuxWinVoice = function(fxKey, label) {
     const now = Date.now();
-    if (now - _lastVoiceTs < 1200) return;
+    if (now - _lastVoiceTs < 1100) return;
     _lastVoiceTs = now;
 
     const cfg = resolvePhrase(fxKey, label);
@@ -22590,18 +22666,27 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
     if ('speechSynthesis' in window) {
       try {
         window.speechSynthesis.cancel();
-        const utt = new SpeechSynthesisUtterance(cfg.text);
         const v = _preferredVoice || pickVoice();
-        if (v) utt.voice = v;
-        utt.lang = (v && v.lang) || 'en-US';
-        utt.rate = cfg.rate;
-        utt.pitch = cfg.pitch;
-        utt.volume = 1.0;
-        setTimeout(() => {
-          try { window.speechSynthesis.speak(utt); } catch (e) {}
-        }, 90);
+        cfg.parts.forEach(part => {
+          setTimeout(() => {
+            try {
+              const utt = new SpeechSynthesisUtterance(part.text);
+              if (v) utt.voice = v;
+              utt.lang = (v && v.lang) || 'en-US';
+              utt.rate = part.rate;
+              utt.pitch = part.pitch;
+              utt.volume = 1.0;
+              window.speechSynthesis.speak(utt);
+            } catch (e) {}
+          }, part.delay);
+        });
       } catch (e) {}
     }
+  };
+
+  window.previewLuxWinVoice = function(tier) {
+    _lastVoiceTs = 0;
+    window.playLuxWinVoice(tier || 'halleluyah', tier || 'HALLELUYAH');
   };
 })();
 </script>
