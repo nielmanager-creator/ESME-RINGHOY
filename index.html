@@ -9285,6 +9285,34 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="px
                 <p class="text-[9.5px] text-slate-400">Send exact USDT amount via Tron (TRC20) only. Coins credit after Admin approval.</p>
               </div>
 
+              <!-- v110: Upload Payment Receipt -->
+              <div id="lux-topup-receipt-card" class="luxury-card rounded-2xl p-4 space-y-3 border border-[#d4af37]/55 bg-gradient-to-b from-[#17120a] to-[#0b0c14]">
+                <div class="flex items-center justify-between gap-2">
+                  <div>
+                    <h3 class="text-xs font-extrabold text-[#fde68a]">📤 Upload Payment Receipt</h3>
+                    <p class="text-[10px] text-slate-300 mt-0.5">Attach your InstaPay or USDT (TRC20) screenshot for approval</p>
+                  </div>
+                  <span id="lux-receipt-badge" class="px-2 py-0.5 rounded-full bg-white/10 border border-white/15 text-[9px] font-bold text-slate-300">${state.topupReceiptDataUrl ? 'Attached ✓' : 'Required'}</span>
+                </div>
+
+                ${state.topupReceiptDataUrl ? `
+                  <div class="relative rounded-xl overflow-hidden border border-emerald-400/50 bg-black/50 p-2 text-center">
+                    <img src="${state.topupReceiptDataUrl}" alt="Uploaded Receipt" class="max-h-44 mx-auto rounded-lg object-contain" />
+                    <button type="button" data-action="remove-topup-receipt" class="mt-2 px-3 py-1 rounded-full bg-red-950/80 border border-red-400/50 text-[10px] font-bold text-red-200">✕ Remove Receipt</button>
+                  </div>
+                ` : ''}
+
+                <label class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-[#fde68a] via-[#f59e0b] to-[#d97706] text-[#1a1002] text-xs font-black flex items-center justify-center gap-2 cursor-pointer shadow active:scale-95">
+                  <span>📤</span>
+                  <span>${state.topupReceiptDataUrl ? 'Change Receipt Image' : 'Upload Receipt'}</span>
+                  <input id="lux-topup-receipt-input" type="file" accept="image/*" class="hidden" />
+                </label>
+
+                <button type="button" data-action="submit-topup-receipt" class="w-full py-2.5 px-3 rounded-xl bg-emerald-700/90 border border-emerald-300/50 text-white text-xs font-extrabold shadow active:scale-95">
+                  Submit Receipt for Approval ✓
+                </button>
+              </div>
+
               ${[
                 { coins: 2000000, usd: '1.00' },
                 { coins: 10000000, usd: '5.00' },
@@ -11715,7 +11743,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
                       <span class="w-5 h-5 rounded-full bg-gradient-to-br from-[#6ee7b7] to-[#047857] text-white flex items-center justify-center text-[10px] font-black shrink-0">◆</span>
                       <span class="text-lg font-extrabold tracking-tight leading-none text-[#ecfdf5] num-lux truncate">${formatCoins(state.user.diamonds || 0)}</span>
                     </div>
-                    <button data-action="open-subpage" data-page="send_coins" class="px-2.5 py-1 rounded-full bg-white/10 border border-[#d4af37]/45 text-[#fde68a] text-[10px] font-bold active:scale-95 transition">Send</button>
+                    <button data-action="open-subpage" data-page="send_coins" class="px-2.5 py-1 rounded-full bg-white/10 border border-[#d4af37]/45 text-[#fde68a] text-[10px] font-bold active:scale-95 transition">Exchange</button>
                   </div>
                   <div class="flex items-center justify-between gap-1">
                     <button data-action="open-user-records" data-id="${state.user.id}" class="text-[11px] font-semibold text-slate-300 underline decoration-white/30 hover:text-white">Record</button>
@@ -19902,7 +19930,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
 
   
     // ==================== AUTO UPDATE DETECTOR & UPDATE BUTTON (ALL USERS) ====================
-    const LUX_APP_VERSION = 'v109';
+    const LUX_APP_VERSION = 'v110';
     window._luxWaitingSw = null;
     window._luxUpdateRemoteVer = null;
 
@@ -23404,6 +23432,77 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
       img.src = ASSETS.defaultAvatar;
     }
   }, true);
+</script>
+
+
+<script id="lux-topup-receipt-engine">
+  (function() {
+    document.addEventListener('change', function(e) {
+      if (!e.target || e.target.id !== 'lux-topup-receipt-input') return;
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(ev) {
+        const raw = ev.target && ev.target.result;
+        if (!raw) return;
+        const img = new Image();
+        img.onload = function() {
+          const maxW = 720;
+          const scale = Math.min(1, maxW / (img.width || maxW));
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round(img.width * scale));
+          canvas.height = Math.max(1, Math.round(img.height * scale));
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          state.topupReceiptDataUrl = canvas.toDataURL('image/jpeg', 0.72);
+          state.topupReceiptName = file.name || 'receipt.jpg';
+          if (typeof render === 'function') render();
+          if (typeof showToast === 'function') showToast('Receipt uploaded! Tap Submit for approval.');
+        };
+        img.src = raw;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    document.addEventListener('click', async function(e) {
+      const btn = e.target && e.target.closest ? e.target.closest('[data-action]') : null;
+      if (!btn) return;
+      const act = btn.dataset.action;
+      if (act === 'remove-topup-receipt') {
+        state.topupReceiptDataUrl = '';
+        state.topupReceiptName = '';
+        if (typeof render === 'function') render();
+        if (typeof showToast === 'function') showToast('Receipt removed.');
+      } else if (act === 'submit-topup-receipt') {
+        if (!state.topupReceiptDataUrl) {
+          if (typeof showToast === 'function') showToast('Please upload a receipt screenshot first!', 'error');
+          return;
+        }
+        const reqId = 'tr_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+        const rec = {
+          id: reqId,
+          userId: state.user?.id || 'guest',
+          userName: state.user?.name || 'User',
+          userEmail: state.user?.email || '',
+          receiptName: state.topupReceiptName || 'receipt.jpg',
+          receiptImg: state.topupReceiptDataUrl,
+          status: 'pending',
+          createdAt: Date.now()
+        };
+        try {
+          const prev = JSON.parse(localStorage.getItem('lux_topup_receipts') || '[]');
+          prev.unshift(rec);
+          localStorage.setItem('lux_topup_receipts', JSON.stringify(prev.slice(0, 30)));
+        } catch (err) {}
+        if (typeof pushFirebaseNode === 'function' && state.firebaseConfig?.enabled) {
+          try { await pushFirebaseNode(`lux_topup_requests/${reqId}`, rec); } catch (err) {}
+        }
+        state.topupReceiptDataUrl = '';
+        state.topupReceiptName = '';
+        if (typeof render === 'function') render();
+        if (typeof showToast === 'function') showToast('Receipt submitted! Waiting for Admin approval.');
+      }
+    });
+  })();
 </script>
 
 </body>

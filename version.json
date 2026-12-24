@@ -1,6 +1,6 @@
 {
-  "version": "v109",
-  "cache": "esme-ringhoy-v109",
+  "version": "v110",
+  "cache": "esme-ringhoy-v110",
   "build": "2026-12-24",
-  "notes": "Removed the old Host Hourly Task card from Tasking and replaced the old yellow New Host Rewards / Host Task Rewards tables on the Policy page with the clean obsidian-and-gold Official v108 Policy."
+  "notes": "Added Upload Receipt button with image preview and Firebase submission in Top Up, and renamed the Send button in the Diamonds section on ME to Exchange."
 }
