@@ -1,8 +1,8 @@
 {
-  "version": "v117",
+  "version": "v118",
   "cache": "esme-ringhoy-v114",
-  "build": "2026-12-24",
-  "notes": "Added v117 Anti-Cheat Shield: verified postMessage iframe sources, payout sanity caps, round rate-limiting, salted localStorage wallet integrity checksum, CEO role lock, console tamper watchdog, security audit log, and DevTools shortcut deterrence.",
+  "build": "v118",
+  "notes": "v118: Silent auto-wired Firebase RTDB for all users (CEO-only UI/controls/errors), typing & anti-jump focus guard, and universal concentric avatar frame fit across all profiles and mic seats.",
   "cacheName": "esme-ringhoy-v117",
   "updatedAt": "2026-12-25T00:07:00+08:00"
 }
