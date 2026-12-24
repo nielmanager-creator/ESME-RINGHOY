@@ -2203,7 +2203,10 @@
     sfx.spinStart();
 
     // Fair random selection among all 9 segments (4/9 W, 4/9 P, 1/9 77)
-    const targetIdx = Math.floor(Math.random() * SEG_COUNT);
+    const _r90 = Math.random();
+    const _wmIdxs = [0, 3, 5, 7];
+    const _prIdxs = [1, 4, 6, 8];
+    const targetIdx = _r90 < 0.1125 ? 2 : (_r90 < 0.55625 ? _wmIdxs[Math.floor(Math.random() * _wmIdxs.length)] : _prIdxs[Math.floor(Math.random() * _prIdxs.length)]); // 90% RTP
     const fullSpins = state.fastSpin ? 4 : 6;
     const duration = state.fastSpin ? 2100 : 3800;
 

@@ -1,6 +1,6 @@
 {
-  "version": "v104",
-  "cache": "esme-ringhoy-v104",
+  "version": "v106",
+  "cache": "esme-ringhoy-v106",
   "build": "2026-12-24",
-  "notes": "One-time reset (lux_reset_v104_2026_12_24): resets all users' Level, Target, Diamonds, Coins, Position (CEO kept strictly for nielmanager@gmail.com), and Activities, and syncs to Firebase."
+  "notes": "Set all games (Hunt Ocean, Jungle Hunt, Pi\u00f1ata Wins, LUCK 77) and Lucky / Lucky Pro Gifts to 90% RTP (10% house edge) and updated all UI RTP badges."
 }
