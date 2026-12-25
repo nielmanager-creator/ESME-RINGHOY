@@ -3275,17 +3275,7 @@
       aiSupportMessages: saved?.aiSupportMessages || [
         { sender: 'ai', text: 'Hello! I am LUX AI Customer Service 🤖. Ask me about QR Top-Up, 20% Agency Host Invites, Diamond Withdrawals ($10 Min), Red Pockets, Rocket Lv.1–5, or 21+ Account Safety!', time: 'Now' }
       ],
-      firebaseConfig: (saved?.firebaseConfig && saved.firebaseConfig.databaseURL && !String(saved.firebaseConfig.databaseURL).includes('luxvoice-77903')) ? { ...saved.firebaseConfig, enabled: true } : {
-        apiKey: 'AIzaSyDulL1eDLwgsbIGDHtxUwmi6HsBzyTGwow',
-        authDomain: 'luxurious-realtime-data.firebaseapp.com',
-        databaseURL: 'https://luxurious-realtime-data-default-rtdb.asia-southeast1.firebasedatabase.app',
-        projectId: 'luxurious-realtime-data',
-        storageBucket: 'luxurious-realtime-data.firebasestorage.app',
-        messagingSenderId: '171515649244',
-        appId: '1:171515649244:web:8c172afe69e5755004e819',
-        measurementId: 'G-6V3ZD1PG7M',
-        enabled: true
-      },
+      firebaseConfig: { enabled: false, databaseURL: '', apiKey: '', authDomain: '', projectId: '' },
       wsConfig: (saved?.wsConfig && saved.wsConfig.url) ? saved.wsConfig : { url: 'wss://ntfy.sh/luxurious_realtime_data_global_sync/ws', enabled: true },
       r2Config: (saved?.r2Config && saved.r2Config.uploadUrl) ? { ...saved.r2Config, enabled: saved.r2Config.enabled !== false, publicBaseUrl: saved.r2Config.publicBaseUrl || 'https://pub-6db2d214ed2f4bf6b458c4bfc02e71de.r2.dev', bucket: saved.r2Config.bucket || 'luxvoiceapp' } : { enabled: true, s3Endpoint: 'https://bff4eae5fd2b00fa0bfa4784c6beaf4b.r2.cloudflarestorage.com', accountId: 'bff4eae5fd2b00fa0bfa4784c6beaf4b', bucket: 'luxvoiceapp', uploadUrl: 'https://luxvoice.nielmanager.workers.dev', publicBaseUrl: 'https://pub-6db2d214ed2f4bf6b458c4bfc02e71de.r2.dev', apiToken: '' },
       wsStatus: 'connecting',
@@ -3295,7 +3285,7 @@
       showSalaryDocModal: false,
       showRevenueCatModal: false,
       revenueCatConfig: saved?.revenueCatConfig || { apiKey: '', entitlementId: 'vip_access', enabled: false, status: 'unconfigured', offeringsCount: 0, activeEntitlements: [] },
-      syncStatus: 'connected',
+      syncStatus: 'local',
       showExitDialog: false,
       showEditProfile: false,
       showLogoutConfirm: false,
@@ -4225,10 +4215,10 @@
     })();
 
     function getCleanDbUrl() {
-      return normalizeFirebaseDbUrl(state.firebaseConfig?.databaseURL || 'https://luxurious-realtime-data-default-rtdb.asia-southeast1.firebasedatabase.app');
+      return '';
     }
 
-    async function ensureFirebaseAuthToken() {
+    async function ensureFirebaseAuthToken() { return null; } async function _unusedEnsureFirebaseAuthToken() {
       try {
         const cfg = state.firebaseConfig || {};
         const apiKey = cfg.apiKey || 'AIzaSyDulL1eDLwgsbIGDHtxUwmi6HsBzyTGwow';
@@ -4287,7 +4277,7 @@
       return `LuxAuth#${p}!v1`;
     }
 
-    async function fbEmailAuthSync(email, pin, mode = 'signin') {
+    async function fbEmailAuthSync(email, pin, mode = 'signin') { return null; } async function _unusedFbEmailAuthSync(email, pin, mode = 'signin') {
       try {
         const cleanEmail = String(email || '').trim().toLowerCase();
         if (!cleanEmail || !cleanEmail.includes('@')) return null;
@@ -4354,7 +4344,7 @@
       return null;
     }
 
-    async function pushFirebaseNode(pathSuffix, data) {
+    async function pushFirebaseNode(pathSuffix, data) { if (!String(pathSuffix || '').startsWith('lux_presence/') && typeof broadcastWsPulse === 'function') broadcastWsPulse('node_push', pathSuffix); return null; } async function _unusedPushFirebaseNode(pathSuffix, data) {
       if (!String(pathSuffix || '').startsWith('lux_presence/')) broadcastWsPulse('node_push', pathSuffix);
       let base = getCleanDbUrl();
       if (!base || !state.firebaseConfig?.enabled) return;
@@ -5032,7 +5022,7 @@
       showToast('☁️ Safe Cloud Backup saved online & synced via WebSocket!');
     }
 
-    async function _openSingleFbStream(node) {
+    async function _openSingleFbStream(node) { return; } async function _unusedOpenSingleFbStream(node) {
       const base = getCleanDbUrl();
       if (!base || !state.firebaseConfig?.enabled || typeof EventSource === 'undefined' || document.hidden) return;
       if (_fbStreams[node]) return; // Do NOT duplicate open streams
@@ -5053,13 +5043,13 @@
         _fbStreams[node] = es;
       } catch (e) {}
     }
-    function startFirebaseRealtimeStreams() {
+    function startFirebaseRealtimeStreams() { return; } function _unusedStartFirebaseRealtimeStreams() {
       // Keep max 4 simultaneous SSE streams so Android WebView stays well under the 6-connection/host limit
       ['lux_inbox', 'lux_rooms', 'lux_room_msgs', 'lux_accounts'].forEach(_openSingleFbStream);
     }
 
     let _syncInFlight = false;
-    async function pullLiveSync() {
+    async function pullLiveSync() { return false; } async function _unusedPullLiveSync() {
       const base = getCleanDbUrl();
       if (!base || !state.firebaseConfig?.enabled || _syncInFlight || document.hidden) return;
       _syncInFlight = true;
@@ -6467,7 +6457,7 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="px
             </section>
           ` : ''}
 
-          ${isCeoAccount() && state.syncStatus === 'error' ? `
+          ${false ? `
             <button data-action="open-live-sync" class="w-full text-left rounded-2xl p-3 bg-gradient-to-r from-red-950/85 to-[#1a0d12] border border-red-400/60 flex items-center justify-between gap-2 shadow-lg">
               <div class="min-w-0">
                 <p class="text-[11px] font-extrabold text-red-200">⚠️ Live Sync Blocked: ${state.syncError || 'Firebase Rules Locked'}</p>
@@ -10196,8 +10186,8 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="px
             <!-- Sync, Notifications & Floating Window -->
             <section class="luxury-card rounded-2xl divide-y divide-white/10">
               <div class="px-4 py-2.5 text-[10px] font-extrabold uppercase tracking-wider text-[#fde68a]">Sync & App Permissions</div>
-${isCeoAccount() ? `              <button data-action="open-live-sync" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-white/5">
-                <span class="flex items-center gap-3 text-xs font-semibold text-emerald-300"><span>🌐</span> Live Multi-User Sync (Firebase)</span>
+${isCeoAccount() ? `              <button onclick="window.luxOpenR2ConfigModal && window.luxOpenR2ConfigModal()" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-white/5">
+                <span class="flex items-center gap-3 text-xs font-semibold text-emerald-300"><span>🌐</span> Cloud Storage (Cloudflare R2)</span>
                 <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${isLive ? 'bg-emerald-950 text-emerald-300 border border-emerald-400/40' : 'bg-amber-950/70 text-amber-200 border border-amber-400/40'}">${isLive ? 'LIVE ✓' : 'Setup'}</span>
               </button>` : ''}
               <button data-action="toggle-notifications" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-white/5">
@@ -11737,7 +11727,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
 
           <!-- Clean Alabaster Conversation List (matching 0f42a2c1.jpeg) -->
           <main class="relative z-10 px-4 divide-y divide-slate-200/70">
-            ${isCeoAccount() && state.syncError && state.syncError.includes('Rules Locked') ? `
+            ${false ? `
               <div class="my-2 rounded-2xl p-3 bg-red-950/90 border border-red-400/60 flex items-center justify-between gap-2">
                 <div class="min-w-0">
                   <p class="text-[11px] font-extrabold text-red-200">🔒 Firebase Rules Locked</p>
@@ -13445,7 +13435,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
         `;
       }
 
-      if (state.showLiveSyncModal && isCeoAccount()) {
+      if (false) {
         html += `
           <div class="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-5">
             <div class="luxury-card w-full max-w-[380px] rounded-3xl p-5 border border-emerald-400/50">
@@ -20257,7 +20247,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
 
   
     // ==================== AUTO UPDATE DETECTOR & UPDATE BUTTON (ALL USERS) ====================
-    const LUX_APP_VERSION = 'v124';
+    const LUX_APP_VERSION = 'v125';
     window._luxWaitingSw = null;
     window._luxUpdateRemoteVer = null;
 
@@ -24515,7 +24505,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
       } catch (e) {}
     }
 
-    setTimeout(_pullR2SystemConfig, 2200);
+    // Firebase removed — R2 config is embedded directly in app state
 
     // CEO-Only Cloudflare R2 / S3 Configuration Modal
     window.luxOpenR2ConfigModal = function () {
@@ -24536,7 +24526,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
             <button id="lux-r2-close" type="button" class="w-7 h-7 rounded-full bg-white/10 text-white text-xs">✕</button>
           </div>
           <p class="text-[11px] text-slate-300 leading-relaxed">
-            Store avatars, moments, receipts, and QR images on <strong>Cloudflare R2</strong> (zero egress fees) or <strong>S3</strong> via your upload Worker URL. Firebase stays connected for live users, rooms &amp; chat.
+            Store avatars, moments, receipts, and QR images on <strong>Cloudflare R2</strong> (zero egress fees) or <strong>S3</strong> via your upload Worker URL. Cloudflare R2 stores all avatars, moments, receipts &amp; QR images.
           </p>
           <div class="text-[10px] px-2.5 py-1.5 rounded-xl border ${cfg.enabled && cfg.uploadUrl ? 'bg-emerald-950/60 border-emerald-400/40 text-emerald-200' : 'bg-amber-950/50 border-amber-400/40 text-amber-200'}">
             Status: ${cfg.enabled && cfg.uploadUrl ? '🟢 Active (Cloudflare R2 / S3)' : '⚪ Local Fallback (Not Configured Yet)'}
@@ -24606,6 +24596,18 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
       };
     };
   })();
+</script>
+
+
+<script id="lux-firebase-removed-v125">
+  try {
+    localStorage.removeItem('lux_fb_auth_v1');
+    if (typeof state !== 'undefined' && state.firebaseConfig) {
+      state.firebaseConfig = { enabled: false, databaseURL: '', apiKey: '', authDomain: '', projectId: '' };
+      state.syncStatus = 'local';
+      state.syncError = null;
+    }
+  } catch (e) {}
 </script>
 
 </body>

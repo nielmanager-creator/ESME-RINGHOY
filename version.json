@@ -1,8 +1,8 @@
 {
-  "version": "v124",
+  "version": "v125",
   "cache": "esme-ringhoy-v114",
-  "build": "v124",
-  "notes": "v124: Enabled live Cloudflare R2 media storage (https://luxvoice.nielmanager.workers.dev -> https://pub-6db2d214ed2f4bf6b458c4bfc02e71de.r2.dev) for all users.",
+  "build": "v125",
+  "notes": "v125: Removed Firebase completely (zero 401/sync errors, zero Firebase calls/UI/links). Cloudflare R2 media storage (luxvoiceapp) + WebSocket relay + BroadcastChannel + localStorage remain active.",
   "cacheName": "esme-ringhoy-v117",
   "updatedAt": "2026-12-25T00:07:00+08:00"
 }
