@@ -1,8 +1,8 @@
 {
-  "version": "v120",
+  "version": "v121",
   "cache": "esme-ringhoy-v114",
-  "build": "v120",
-  "notes": "v120: Fixed pullLiveSync() sending unauthenticated REST calls without ?auth=token, awaited auth tokens for SSE streams, added startup auto-reauth for logged-in users, and gated CEO-only root reads.",
+  "build": "v121",
+  "notes": "v121: Connected Cloudflare R2 / S3 media storage client (avatars, moments, receipts, QR images) with auto image compression, CEO-only setup modal, local fallback, and ready-to-deploy Worker script.",
   "cacheName": "esme-ringhoy-v117",
   "updatedAt": "2026-12-25T00:07:00+08:00"
 }

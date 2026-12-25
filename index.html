@@ -2509,6 +2509,7 @@
     <tbody>${ledgerHtml}</tbody>
   </table>
   <p style="margin-top:16px;font-size:11px;color:#64748b;">Rates: $1.00 = 2,000,000 Coins &bull; Withdrawal Min: $10.00 (20,000,000 Diamonds) &bull; All position commissions are automatically credited in real time.</p>
+
 </body></html>`;
     }
 
@@ -3286,6 +3287,7 @@
         enabled: true
       },
       wsConfig: (saved?.wsConfig && saved.wsConfig.url) ? saved.wsConfig : { url: 'wss://ntfy.sh/luxurious_realtime_data_global_sync/ws', enabled: true },
+      r2Config: saved?.r2Config || { enabled: false, uploadUrl: '', publicBaseUrl: '', bucket: '', apiToken: '' },
       wsStatus: 'connecting',
       livekitConfig: (saved?.livekitConfig && (saved.livekitConfig.tokenServerId || saved.livekitConfig.url)) ? saved.livekitConfig : { tokenServerId: 'luxuriousvoiceapp-17sgem', url: '', token: '', enabled: true },
       livekitStatus: 'standby',
@@ -8306,6 +8308,7 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="px
               </div>
               <p class="text-[11px] text-slate-300 leading-relaxed">All users are automatically connected to the WebSocket relay (<code class="text-emerald-300 text-[10px]">${state.wsConfig?.url || ''}</code>). Only CEO accounts can view and modify these settings.</p>
               <button data-action="open-live-sync" class="w-full py-2.5 rounded-xl gold-btn text-xs font-extrabold shadow">⚙️ Configure WebSocket & Live Sync</button>
+              <button type="button" onclick="window.luxOpenR2ConfigModal && window.luxOpenR2ConfigModal()" class="w-full py-2.5 rounded-xl bg-sky-950/85 border border-sky-400/50 text-sky-200 text-xs font-extrabold shadow active:scale-[0.99] transition">☁️ Configure Cloudflare R2 / S3 Media Storage</button>
             </section>
 
             <!-- All Users Realtime Data Record (CEO Only) -->
@@ -20254,7 +20257,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
 
   
     // ==================== AUTO UPDATE DETECTOR & UPDATE BUTTON (ALL USERS) ====================
-    const LUX_APP_VERSION = 'v120';
+    const LUX_APP_VERSION = 'v121';
     window._luxWaitingSw = null;
     window._luxUpdateRemoteVer = null;
 
@@ -24397,6 +24400,212 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
     version: 'v117'
   };
 })();
+</script>
+
+
+<script id="lux-r2-media-storage">
+  (function () {
+    const R2_ALLOWED_FOLDERS = ['avatars', 'moments', 'receipts', 'qr', 'uploads'];
+
+    function _cleanUrl(u) {
+      return String(u || '').trim().replace(/\/+$/, '');
+    }
+
+    function _dataUrlToBlob(dataUrl) {
+      const parts = String(dataUrl).split(',');
+      const mime = (parts[0].match(/:(.*?);/) || [])[1] || 'image/jpeg';
+      const bin = atob(parts[1] || '');
+      const len = bin.length;
+      const arr = new Uint8Array(len);
+      for (let i = 0; i < len; i++) arr[i] = bin.charCodeAt(i);
+      return new Blob([arr], { type: mime });
+    }
+
+    async function _compressImage(fileOrDataUrl, maxSide = 1280, quality = 0.82) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => {
+          try {
+            let w = img.naturalWidth || img.width;
+            let h = img.naturalHeight || img.height;
+            if (!w || !h) return resolve(fileOrDataUrl);
+            if (w > maxSide || h > maxSide) {
+              if (w >= h) { h = Math.round(h * (maxSide / w)); w = maxSide; }
+              else { w = Math.round(w * (maxSide / h)); h = maxSide; }
+            }
+            const c = document.createElement('canvas');
+            c.width = w; c.height = h;
+            const ctx = c.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            const out = c.toDataURL('image/webp', quality);
+            resolve(out.startsWith('data:image/webp') ? out : c.toDataURL('image/jpeg', quality));
+          } catch (e) { resolve(fileOrDataUrl); }
+        };
+        img.onerror = () => resolve(fileOrDataUrl);
+        if (typeof fileOrDataUrl === 'string') {
+          img.src = fileOrDataUrl;
+        } else if (fileOrDataUrl instanceof Blob) {
+          const fr = new FileReader();
+          fr.onload = () => { img.src = fr.result; };
+          fr.onerror = () => resolve(null);
+          fr.readAsDataURL(fileOrDataUrl);
+        } else {
+          resolve(null);
+        }
+      });
+    }
+
+    window.luxR2GetPublicUrl = function (key) {
+      const cfg = (typeof state !== 'undefined' && state.r2Config) || {};
+      const base = _cleanUrl(cfg.publicBaseUrl);
+      if (!base || !key) return '';
+      return `${base}/${String(key).replace(/^\/+/, '')}`;
+    };
+
+    window.luxR2Upload = async function (fileOrDataUrl, folder = 'uploads', filename = '') {
+      const safeFolder = R2_ALLOWED_FOLDERS.includes(folder) ? folder : 'uploads';
+      const compressedDataUrl = await _compressImage(fileOrDataUrl);
+      const fallbackUrl = (typeof compressedDataUrl === 'string' && compressedDataUrl.startsWith('data:'))
+        ? compressedDataUrl
+        : (typeof fileOrDataUrl === 'string' ? fileOrDataUrl : '');
+
+      const cfg = (typeof state !== 'undefined' && state.r2Config) || {};
+      const uploadUrl = _cleanUrl(cfg.uploadUrl);
+      if (!cfg.enabled || !uploadUrl || !compressedDataUrl || !String(compressedDataUrl).startsWith('data:')) {
+        return { ok: false, url: fallbackUrl, provider: 'local' };
+      }
+
+      try {
+        const blob = _dataUrlToBlob(compressedDataUrl);
+        const ext = blob.type.includes('webp') ? 'webp' : blob.type.includes('png') ? 'png' : 'jpg';
+        const safeName = (filename || (`lux_${Date.now()}_${Math.random().toString(36).slice(2, 7)}.${ext}`)).replace(/[^a-zA-Z0-9._-]/g, '_');
+        const key = `${safeFolder}/${safeName}`;
+        const headers = { 'X-Lux-Key': key, 'Content-Type': blob.type };
+        if (cfg.apiToken) headers['Authorization'] = `Bearer ${cfg.apiToken}`;
+
+        const res = await fetch(`${uploadUrl}?key=${encodeURIComponent(key)}`, {
+          method: 'POST',
+          headers,
+          body: blob
+        });
+        if (!res.ok) throw new Error('R2 HTTP ' + res.status);
+        const data = await res.json().catch(() => ({}));
+        const finalUrl = data.url || data.publicUrl || window.luxR2GetPublicUrl(data.key || key) || fallbackUrl;
+        return { ok: true, url: finalUrl, key: data.key || key, provider: 'r2' };
+      } catch (e) {
+        return { ok: false, url: fallbackUrl, provider: 'local', error: String(e?.message || e) };
+      }
+    };
+
+    // Pull non-secret R2 media config from Firebase so all users silently use it
+    async function _pullR2SystemConfig() {
+      try {
+        if (typeof getCleanDbUrl !== 'function' || typeof ensureFirebaseAuthToken !== 'function') return;
+        const base = getCleanDbUrl();
+        if (!base) return;
+        const tok = await ensureFirebaseAuthToken();
+        const r = await fetch(`${base}/lux_system_config/r2Config.json${tok ? `?auth=${encodeURIComponent(tok)}` : ''}`);
+        if (!r.ok) return;
+        const remote = await r.json();
+        if (remote && typeof remote === 'object' && remote.uploadUrl) {
+          state.r2Config = { ...(state.r2Config || {}), ...remote };
+          if (typeof saveState === 'function') saveState();
+        }
+      } catch (e) {}
+    }
+
+    setTimeout(_pullR2SystemConfig, 2200);
+
+    // CEO-Only Cloudflare R2 / S3 Configuration Modal
+    window.luxOpenR2ConfigModal = function () {
+      if (typeof isCeoAccount !== 'function' || !isCeoAccount()) {
+        if (typeof showToast === 'function') showToast('CEO access only.', 'error');
+        return;
+      }
+      const existing = document.getElementById('lux-r2-modal');
+      if (existing) existing.remove();
+      const cfg = (typeof state !== 'undefined' && state.r2Config) || {};
+      const wrap = document.createElement('div');
+      wrap.id = 'lux-r2-modal';
+      wrap.className = 'fixed inset-0 z-[120] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4';
+      wrap.innerHTML = `
+        <div class="luxury-card w-full max-w-[390px] rounded-3xl p-5 border border-sky-400/50 space-y-3 bg-[#0b0e18]">
+          <div class="flex items-center justify-between">
+            <h3 class="font-royal text-sm font-bold text-sky-300">☁️ Cloudflare R2 / S3 Media Storage</h3>
+            <button id="lux-r2-close" type="button" class="w-7 h-7 rounded-full bg-white/10 text-white text-xs">✕</button>
+          </div>
+          <p class="text-[11px] text-slate-300 leading-relaxed">
+            Store avatars, moments, receipts, and QR images on <strong>Cloudflare R2</strong> (zero egress fees) or <strong>S3</strong> via your upload Worker URL. Firebase stays connected for live users, rooms &amp; chat.
+          </p>
+          <div class="text-[10px] px-2.5 py-1.5 rounded-xl border ${cfg.enabled && cfg.uploadUrl ? 'bg-emerald-950/60 border-emerald-400/40 text-emerald-200' : 'bg-amber-950/50 border-amber-400/40 text-amber-200'}">
+            Status: ${cfg.enabled && cfg.uploadUrl ? '🟢 Active (Cloudflare R2 / S3)' : '⚪ Local Fallback (Not Configured Yet)'}
+          </div>
+          <form id="lux-r2-form" class="space-y-2.5">
+            <div>
+              <label class="text-[10px] text-slate-400">Upload Worker / Endpoint URL</label>
+              <input id="r2-upload-url" type="url" value="${String(cfg.uploadUrl || '').replace(/"/g, '&quot;')}" placeholder="https://lux-media-upload.yourname.workers.dev" class="w-full mt-1 px-3 py-2 rounded-xl bg-black/60 border border-sky-400/40 text-xs text-white" required />
+            </div>
+            <div>
+              <label class="text-[10px] text-slate-400">Public Media Base URL (r2.dev / custom domain)</label>
+              <input id="r2-public-url" type="url" value="${String(cfg.publicBaseUrl || '').replace(/"/g, '&quot;')}" placeholder="https://pub-xxxxxxxx.r2.dev" class="w-full mt-1 px-3 py-2 rounded-xl bg-black/60 border border-sky-400/40 text-xs text-white" />
+            </div>
+            <div>
+              <label class="text-[10px] text-slate-400">Bucket Name</label>
+              <input id="r2-bucket" type="text" value="${String(cfg.bucket || '').replace(/"/g, '&quot;')}" placeholder="lux-voice-media" class="w-full mt-1 px-3 py-2 rounded-xl bg-black/60 border border-sky-400/40 text-xs text-white" />
+            </div>
+            <div>
+              <label class="text-[10px] text-slate-400">Upload Bearer Token (optional)</label>
+              <input id="r2-token" type="password" value="${String(cfg.apiToken || '').replace(/"/g, '&quot;')}" placeholder="Optional shared token" class="w-full mt-1 px-3 py-2 rounded-xl bg-black/60 border border-sky-400/40 text-xs text-white" />
+            </div>
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-sky-500 to-cyan-400 text-black text-xs font-black">Save &amp; Enable R2 Media Storage</button>
+            <div class="grid grid-cols-2 gap-2">
+              <button id="lux-r2-test" type="button" class="py-2 rounded-xl bg-emerald-950/80 border border-emerald-400/50 text-[10px] font-bold text-emerald-200">Test Upload</button>
+              <button id="lux-r2-disable" type="button" class="py-2 rounded-xl bg-white/10 text-[10px] font-bold text-slate-300">Disable (Local)</button>
+            </div>
+          </form>
+        </div>
+      `;
+      document.body.appendChild(wrap);
+      document.getElementById('lux-r2-close').onclick = () => wrap.remove();
+      document.getElementById('lux-r2-disable').onclick = async () => {
+        state.r2Config = { ...(state.r2Config || {}), enabled: false };
+        if (typeof saveState === 'function') saveState();
+        if (typeof pushFirebaseNode === 'function') pushFirebaseNode('lux_system_config/r2Config', { enabled: false, uploadUrl: state.r2Config.uploadUrl || '', publicBaseUrl: state.r2Config.publicBaseUrl || '', bucket: state.r2Config.bucket || '' });
+        wrap.remove();
+        if (typeof showToast === 'function') showToast('R2 disabled — using local media fallback.');
+      };
+      document.getElementById('lux-r2-test').onclick = async () => {
+        const px = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
+        const r = await window.luxR2Upload(px, 'uploads', 'lux_ping_test.png');
+        if (r.ok) showToast('✅ R2 Upload OK: ' + r.url);
+        else showToast('⚠️ Upload test failed: ' + (r.error || 'Check Worker URL / CORS'), 'error');
+      };
+      document.getElementById('lux-r2-form').onsubmit = async (e) => {
+        e.preventDefault();
+        const next = {
+          enabled: true,
+          uploadUrl: _cleanUrl(document.getElementById('r2-upload-url').value),
+          publicBaseUrl: _cleanUrl(document.getElementById('r2-public-url').value),
+          bucket: document.getElementById('r2-bucket').value.trim(),
+          apiToken: document.getElementById('r2-token').value.trim()
+        };
+        state.r2Config = next;
+        if (typeof saveState === 'function') saveState();
+        // Sync non-secret public config to Firebase so all users silently upload to R2
+        if (typeof pushFirebaseNode === 'function') {
+          pushFirebaseNode('lux_system_config/r2Config', {
+            enabled: true,
+            uploadUrl: next.uploadUrl,
+            publicBaseUrl: next.publicBaseUrl,
+            bucket: next.bucket
+          });
+        }
+        wrap.remove();
+        if (typeof showToast === 'function') showToast('☁️ Cloudflare R2 / S3 Media Storage enabled!');
+      };
+    };
+  })();
 </script>
 
 </body>
