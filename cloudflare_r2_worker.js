@@ -59,7 +59,7 @@ export default {
       httpMetadata: { contentType, cacheControl: 'public, max-age=31536000, immutable' },
     });
 
-    const base = String(env.PUBLIC_BASE_URL || '').replace(/\/+$/, '');
+    const base = String(env.PUBLIC_BASE_URL || 'https://pub-6db2d214ed2f4bf6b458c4bfc02e71de.r2.dev').replace(/\/+$/, '');
     const publicUrl = base ? `${base}/${key}` : '';
     return new Response(JSON.stringify({ ok: true, key, url: publicUrl }), {
       status: 200,

@@ -1,8 +1,8 @@
 {
-  "version": "v121",
+  "version": "v124",
   "cache": "esme-ringhoy-v114",
-  "build": "v121",
-  "notes": "v121: Connected Cloudflare R2 / S3 media storage client (avatars, moments, receipts, QR images) with auto image compression, CEO-only setup modal, local fallback, and ready-to-deploy Worker script.",
+  "build": "v124",
+  "notes": "v124: Enabled live Cloudflare R2 media storage (https://luxvoice.nielmanager.workers.dev -> https://pub-6db2d214ed2f4bf6b458c4bfc02e71de.r2.dev) for all users.",
   "cacheName": "esme-ringhoy-v117",
   "updatedAt": "2026-12-25T00:07:00+08:00"
 }

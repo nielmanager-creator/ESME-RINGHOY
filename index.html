@@ -3287,7 +3287,7 @@
         enabled: true
       },
       wsConfig: (saved?.wsConfig && saved.wsConfig.url) ? saved.wsConfig : { url: 'wss://ntfy.sh/luxurious_realtime_data_global_sync/ws', enabled: true },
-      r2Config: saved?.r2Config || { enabled: false, uploadUrl: '', publicBaseUrl: '', bucket: '', apiToken: '' },
+      r2Config: (saved?.r2Config && saved.r2Config.uploadUrl) ? { ...saved.r2Config, enabled: saved.r2Config.enabled !== false, publicBaseUrl: saved.r2Config.publicBaseUrl || 'https://pub-6db2d214ed2f4bf6b458c4bfc02e71de.r2.dev', bucket: saved.r2Config.bucket || 'luxvoiceapp' } : { enabled: true, s3Endpoint: 'https://bff4eae5fd2b00fa0bfa4784c6beaf4b.r2.cloudflarestorage.com', accountId: 'bff4eae5fd2b00fa0bfa4784c6beaf4b', bucket: 'luxvoiceapp', uploadUrl: 'https://luxvoice.nielmanager.workers.dev', publicBaseUrl: 'https://pub-6db2d214ed2f4bf6b458c4bfc02e71de.r2.dev', apiToken: '' },
       wsStatus: 'connecting',
       livekitConfig: (saved?.livekitConfig && (saved.livekitConfig.tokenServerId || saved.livekitConfig.url)) ? saved.livekitConfig : { tokenServerId: 'luxuriousvoiceapp-17sgem', url: '', token: '', enabled: true },
       livekitStatus: 'standby',
@@ -20257,7 +20257,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
 
   
     // ==================== AUTO UPDATE DETECTOR & UPDATE BUTTON (ALL USERS) ====================
-    const LUX_APP_VERSION = 'v121';
+    const LUX_APP_VERSION = 'v124';
     window._luxWaitingSw = null;
     window._luxUpdateRemoteVer = null;
 
@@ -24544,15 +24544,15 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
           <form id="lux-r2-form" class="space-y-2.5">
             <div>
               <label class="text-[10px] text-slate-400">Upload Worker / Endpoint URL</label>
-              <input id="r2-upload-url" type="url" value="${String(cfg.uploadUrl || '').replace(/"/g, '&quot;')}" placeholder="https://lux-media-upload.yourname.workers.dev" class="w-full mt-1 px-3 py-2 rounded-xl bg-black/60 border border-sky-400/40 text-xs text-white" required />
+              <input id="r2-upload-url" type="url" value="${String(cfg.uploadUrl || '').replace(/"/g, '&quot;')}" placeholder="https://luxvoice.nielmanager.workers.dev" class="w-full mt-1 px-3 py-2 rounded-xl bg-black/60 border border-sky-400/40 text-xs text-white" required />
             </div>
             <div>
               <label class="text-[10px] text-slate-400">Public Media Base URL (r2.dev / custom domain)</label>
-              <input id="r2-public-url" type="url" value="${String(cfg.publicBaseUrl || '').replace(/"/g, '&quot;')}" placeholder="https://pub-xxxxxxxx.r2.dev" class="w-full mt-1 px-3 py-2 rounded-xl bg-black/60 border border-sky-400/40 text-xs text-white" />
+              <input id="r2-public-url" type="url" value="${String(cfg.publicBaseUrl || '').replace(/"/g, '&quot;')}" placeholder="https://pub-6db2d214ed2f4bf6b458c4bfc02e71de.r2.dev" class="w-full mt-1 px-3 py-2 rounded-xl bg-black/60 border border-sky-400/40 text-xs text-white" />
             </div>
             <div>
               <label class="text-[10px] text-slate-400">Bucket Name</label>
-              <input id="r2-bucket" type="text" value="${String(cfg.bucket || '').replace(/"/g, '&quot;')}" placeholder="lux-voice-media" class="w-full mt-1 px-3 py-2 rounded-xl bg-black/60 border border-sky-400/40 text-xs text-white" />
+              <input id="r2-bucket" type="text" value="${String(cfg.bucket || '').replace(/"/g, '&quot;')}" placeholder="luxvoiceapp" class="w-full mt-1 px-3 py-2 rounded-xl bg-black/60 border border-sky-400/40 text-xs text-white" />
             </div>
             <div>
               <label class="text-[10px] text-slate-400">Upload Bearer Token (optional)</label>
