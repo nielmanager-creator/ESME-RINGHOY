@@ -1,8 +1,8 @@
 {
-  "version": "v119",
+  "version": "v120",
   "cache": "esme-ringhoy-v114",
-  "build": "v119",
-  "notes": "v119: Upgraded to real Firebase Email/Password Auth with token refresh, legacy account auto-migration, and matching strict email-verified database.rules.json.",
+  "build": "v120",
+  "notes": "v120: Fixed pullLiveSync() sending unauthenticated REST calls without ?auth=token, awaited auth tokens for SSE streams, added startup auto-reauth for logged-in users, and gated CEO-only root reads.",
   "cacheName": "esme-ringhoy-v117",
   "updatedAt": "2026-12-25T00:07:00+08:00"
 }

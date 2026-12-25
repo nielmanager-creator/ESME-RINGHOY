@@ -4373,6 +4373,25 @@
           state.syncStatus = 'connected';
           state.syncError = null;
         } else if (res.status === 401 || res.status === 403) {
+          // One-shot auto-reauth retry using stored email/PIN
+          if (state.isLoggedIn && state.user?.email && state.user.email.includes('@') && typeof fbEmailAuthSync === 'function') {
+            try {
+              const newTok = await fbEmailAuthSync(state.user.email, state.user.pin || '123456', 'signin');
+              if (newTok) {
+                const retryRes = await fetch(`${base}/${pathSuffix}.json?auth=${encodeURIComponent(newTok)}`, {
+                  method: 'PUT',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: bodyStr
+                });
+                if (retryRes.ok) {
+                  state.syncStatus = 'connected';
+                  state.syncError = null;
+                  if (state.syncStatus !== prevStatus && typeof render === 'function') render();
+                  return;
+                }
+              }
+            } catch (reErr) {}
+          }
           state.syncStatus = 'error';
           state.syncError = 'Firebase Rules Locked (' + res.status + ')';
         } else if (res.status === 404) {
@@ -5011,12 +5030,14 @@
       showToast('☁️ Safe Cloud Backup saved online & synced via WebSocket!');
     }
 
-    function _openSingleFbStream(node) {
+    async function _openSingleFbStream(node) {
       const base = getCleanDbUrl();
       if (!base || !state.firebaseConfig?.enabled || typeof EventSource === 'undefined' || document.hidden) return;
       if (_fbStreams[node]) return; // Do NOT duplicate open streams
+      if (node === 'lux_accounts' && typeof isCeoAccount === 'function' && !isCeoAccount()) return;
       try {
-        const _tok = window._luxFbAuth?.idToken;
+        const _tok = await ensureFirebaseAuthToken();
+        if (_fbStreams[node]) return;
         const es = new EventSource(`${base}/${node}.json${_tok ? `?auth=${encodeURIComponent(_tok)}` : ''}`);
         es.addEventListener('put', () => scheduleSsePull());
         es.addEventListener('patch', () => scheduleSsePull());
@@ -5042,20 +5063,24 @@
       _syncInFlight = true;
       const prevStatus = state.syncStatus;
       const prevErr = state.syncError;
+      const _tok = await ensureFirebaseAuthToken();
+      const _q = _tok ? `?auth=${encodeURIComponent(_tok)}` : '';
+      const _isCeoSync = (typeof isCeoAccount === 'function') ? isCeoAccount() : false;
+      const _skip = () => Promise.resolve({ ok: false, status: 0, json: async () => null });
       const safeFetch = (u) => fetch(u).catch(() => ({ ok: false, status: 0, json: async () => null }));
       try {
         const [inboxRes, rpRes, roomsRes, roomMsgsRes, accRes, trRes, momRes, presRes, txRes, wsCfgRes, giftCredRes] = await Promise.all([
-          safeFetch(`${base}/lux_inbox.json`),
-          safeFetch(`${base}/lux_red_pockets.json`),
-          safeFetch(`${base}/lux_rooms.json`),
-          safeFetch(`${base}/lux_room_msgs.json`),
-          safeFetch(`${base}/lux_accounts.json`),
-          safeFetch(`${base}/lux_coin_transfers.json`),
-          safeFetch(`${base}/lux_moments.json`),
-          safeFetch(`${base}/lux_presence.json`),
-          safeFetch(`${base}/lux_transactions.json`),
-          safeFetch(`${base}/lux_system_config/wsConfig.json`),
-          safeFetch(`${base}/lux_gift_credits.json`)
+          safeFetch(`${base}/lux_inbox.json${_q}`),
+          safeFetch(`${base}/lux_red_pockets.json${_q}`),
+          safeFetch(`${base}/lux_rooms.json${_q}`),
+          safeFetch(`${base}/lux_room_msgs.json${_q}`),
+          _isCeoSync ? safeFetch(`${base}/lux_accounts.json${_q}`) : _skip(),
+          _isCeoSync ? safeFetch(`${base}/lux_coin_transfers.json${_q}`) : _skip(),
+          safeFetch(`${base}/lux_moments.json${_q}`),
+          safeFetch(`${base}/lux_presence.json${_q}`),
+          _isCeoSync ? safeFetch(`${base}/lux_transactions.json${_q}`) : _skip(),
+          safeFetch(`${base}/lux_system_config/wsConfig.json${_q}`),
+          _isCeoSync ? safeFetch(`${base}/lux_gift_credits.json${_q}`) : _skip()
         ]);
         if (wsCfgRes && wsCfgRes.ok) {
           const remoteWs = await wsCfgRes.json();
@@ -20115,10 +20140,17 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
     render();
     initWebSocketSync();
     if (state.firebaseConfig?.enabled && getCleanDbUrl()) {
-      pullLiveSync();
-      startFirebaseRealtimeStreams();
-      if (state.isLoggedIn) pushOnlinePresence();
-      if (state.isLoggedIn && state.activeRoomId) luxRtcJoinRoom(state.activeRoomId);
+      (async () => {
+        if (state.isLoggedIn && state.user?.email && state.user.email.includes('@') && typeof fbEmailAuthSync === 'function') {
+          try { await fbEmailAuthSync(state.user.email, state.user.pin || '123456', 'signin'); } catch (e) {}
+        } else {
+          try { await ensureFirebaseAuthToken(); } catch (e) {}
+        }
+        pullLiveSync();
+        startFirebaseRealtimeStreams();
+        if (state.isLoggedIn) pushOnlinePresence();
+        if (state.isLoggedIn && state.activeRoomId) luxRtcJoinRoom(state.activeRoomId);
+      })();
     }
     setInterval(() => {
       if ((!document.hidden || (window.luxBgModeEnabled !== false && (state.activeRoomId || state.minimizedRoomId))) && state.isLoggedIn && state.firebaseConfig?.enabled && getCleanDbUrl()) pushOnlinePresence();
@@ -20222,7 +20254,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
 
   
     // ==================== AUTO UPDATE DETECTOR & UPDATE BUTTON (ALL USERS) ====================
-    const LUX_APP_VERSION = 'v119';
+    const LUX_APP_VERSION = 'v120';
     window._luxWaitingSw = null;
     window._luxUpdateRemoteVer = null;
 
@@ -21697,7 +21729,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
       try {
         const base = _luxVcDbBase();
         if (base && typeof EventSource !== 'undefined' && !_luxVc.sse) {
-          const es = new EventSource(`${base}/lux_video_calls.json`);
+          const _vcTok = window._luxFbAuth?.idToken; const es = new EventSource(`${base}/lux_video_calls.json${_vcTok ? `?auth=${encodeURIComponent(_vcTok)}` : ''}`);
           es.addEventListener('put', () => _luxVcPollCalls());
           es.addEventListener('patch', () => _luxVcPollCalls());
           es.onerror = () => {
