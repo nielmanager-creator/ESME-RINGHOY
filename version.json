@@ -1,8 +1,8 @@
 {
-  "version": "v134",
+  "version": "v135",
   "cache": "esme-ringhoy-v114",
   "build": "v130",
-  "notes": "Restored full Firebase Realtime Database & Email/Password Auth alongside Cloudflare R2 + D1 Worker.",
+  "notes": "Full Cloudflare D1 wiring: cross-country Send Coins & Seller Transfer lookup/upsert, incoming coin sync, and global room sync alongside Firebase.",
   "cacheName": "esme-ringhoy-v117",
   "updatedAt": "2026-12-25T00:07:00+08:00"
 }

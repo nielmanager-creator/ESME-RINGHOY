@@ -6877,6 +6877,10 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="px
         targetAcc.coins = (targetAcc.coins || 0) + amt;
         const payload = sanitizeAccountForSync(targetAcc);
         if (payload) pushFirebaseNode(`lux_accounts/${targetAcc.id}`, payload);
+        if (typeof window.luxD1UpsertAccount === 'function') window.luxD1UpsertAccount(targetAcc);
+      }
+      if (typeof window.luxD1UpsertAccount === 'function' && state.user?.id) {
+        window.luxD1UpsertAccount(state.user);
       }
       const sellerUplineCM = findUplineCountryManager(state.user);
       if (sellerUplineCM && (state.user.role === 'Merchant' || state.user.role === 'Admin' || state.user.role === 'BD' || state.user.role === 'Agency')) {
@@ -25016,6 +25020,11 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
           if (remote.vipLevel !== undefined && remote.vipLevel > (state.user.vipLevel || 0)) { state.user.vipLevel = remote.vipLevel; changed = true; }
           if (remote.equippedFrame && remote.equippedFrame !== state.user.equippedFrame) { state.user.equippedFrame = remote.equippedFrame; changed = true; }
           if (remote.specialId && remote.specialId !== state.user.specialId) { state.user.specialId = remote.specialId; changed = true; }
+          if (typeof remote.coins === 'number' && remote.coins > (state.user.coins || 0) && (remote.updatedAt || 0) > (state.user._d1LastCoinsAt || 0)) {
+            state.user.coins = remote.coins;
+            state.user._d1LastCoinsAt = remote.updatedAt || Date.now();
+            changed = true;
+          }
         }
       }
       if (changed && typeof saveState === 'function') saveState();
@@ -25024,6 +25033,34 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
 
     window.luxD1Grant = async function (payload) {
       return await _d1Fetch('/api/accounts/grant', { method: 'POST', body: JSON.stringify(payload || {}) });
+    };
+
+    window.luxD1UpsertRoom = async function (room) {
+      if (!room || !room.id) return false;
+      const d = await _d1Fetch('/api/rooms', { method: 'POST', body: JSON.stringify(room) });
+      return !!(d && d.ok);
+    };
+
+    window.luxD1PullRooms = async function () {
+      const d = await _d1Fetch('/api/rooms');
+      if (!d || !d.ok || !Array.isArray(d.rooms) || typeof state === 'undefined') return false;
+      state.rooms = state.rooms || [];
+      let changed = false;
+      for (const rm of d.rooms) {
+        if (!rm || !rm.id) continue;
+        const idx = state.rooms.findIndex(r => r && r.id === rm.id);
+        if (idx >= 0) {
+          if ((rm.updatedAt || 0) > (state.rooms[idx].updatedAt || 0)) {
+            state.rooms[idx] = { ...state.rooms[idx], ...rm };
+            changed = true;
+          }
+        } else {
+          state.rooms.push(rm);
+          changed = true;
+        }
+      }
+      if (changed && typeof saveState === 'function') saveState();
+      return changed;
     };
 
     // Intercept CEO Grant Position / Salary / Supply forms so they work across ALL countries via D1!
@@ -25078,15 +25115,43 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
     }, true);
 
     // Sync current user account to Cloudflare D1 silently & pull global accounts every 12s
+    // Pre-fetch recipient from D1 on cross-country Send Coins / Seller Transfer if not yet cached locally
+    document.addEventListener('submit', async (e) => {
+      const form = e.target;
+      if (!form || !['global-send-coins-form', 'seller-send-form'].includes(form.id)) return;
+      const inp = form.id === 'global-send-coins-form' ? document.getElementById('gsc-recipient') : document.getElementById('sell-recipient');
+      const q = (inp?.value || '').trim();
+      if (!q || typeof state === 'undefined') return;
+      const localFound = (state.accounts || []).some(a => a && ((a.id || '').toLowerCase() === q.toLowerCase() || (a.email || '').toLowerCase() === q.toLowerCase() || (a.name || '').toLowerCase() === q.toLowerCase()));
+      if (localFound || form.dataset.d1Checked === '1') {
+        delete form.dataset.d1Checked;
+        return;
+      }
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      const found = await window.luxD1FindAccount(q);
+      if (found && found.id) {
+        state.accounts = state.accounts || [];
+        const idx = state.accounts.findIndex(a => a && a.id === found.id);
+        if (idx >= 0) state.accounts[idx] = { ...state.accounts[idx], ...found };
+        else state.accounts.push(found);
+        if (typeof saveState === 'function') saveState();
+      }
+      form.dataset.d1Checked = '1';
+      form.requestSubmit ? form.requestSubmit() : form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    }, true);
+
     setTimeout(() => {
       if (typeof state !== 'undefined' && state.isLoggedIn && state.user?.id) window.luxD1UpsertAccount(state.user);
       window.luxD1PullAllAccounts();
+      window.luxD1PullRooms();
     }, 1800);
     setInterval(() => {
       if (document.hidden) return;
       if (typeof state !== 'undefined' && state.isLoggedIn && state.user?.id) window.luxD1UpsertAccount(state.user);
       window.luxD1PullAllAccounts();
-    }, 12000);
+      window.luxD1PullRooms();
+    }, 15000);
   })();
 </script>
 
