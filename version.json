@@ -1,8 +1,9 @@
 {
-  "version": "v135",
+  "version": "v136",
   "cache": "esme-ringhoy-v114",
   "build": "v130",
-  "notes": "Full Cloudflare D1 wiring: cross-country Send Coins & Seller Transfer lookup/upsert, incoming coin sync, and global room sync alongside Firebase.",
+  "notes": "Synced LUX_APP_VERSION to v136, wired live update check & redirect to old-night-8fa8.nielmanager.workers.dev, and updated manifest.json start_url/scope to /.",
   "cacheName": "esme-ringhoy-v117",
-  "updatedAt": "2026-12-25T00:07:00+08:00"
+  "updatedAt": "2026-12-25T00:07:00+08:00",
+  "url": "https://old-night-8fa8.nielmanager.workers.dev/"
 }

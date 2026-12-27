@@ -1,12 +1,12 @@
 {
-  "id": "/ESME-RINGHOY/",
+  "id": "/",
   "name": "ESME-RINGHOY \u2014 LUX VOICE CHAT ROOM",
   "short_name": "ESME-RINGHOY",
   "description": "ESME-RINGHOY Luxury Voice Chat Rooms, Virtual Gifts, Social Lounge & Mini-Games (21+).",
   "lang": "en",
   "dir": "ltr",
-  "start_url": "/ESME-RINGHOY/",
-  "scope": "/ESME-RINGHOY/",
+  "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "display_override": [
     "standalone",

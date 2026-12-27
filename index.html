@@ -20335,7 +20335,9 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
 
   
     // ==================== AUTO UPDATE DETECTOR & UPDATE BUTTON (ALL USERS) ====================
-    const LUX_APP_VERSION = 'v130';
+    const LUX_APP_VERSION = 'v136';
+    const LUX_APP_LIVE_URL = 'https://old-night-8fa8.nielmanager.workers.dev/';
+    const LUX_APP_VERSION_URL = 'https://old-night-8fa8.nielmanager.workers.dev/version.json';
     window._luxWaitingSw = null;
     window._luxUpdateRemoteVer = null;
 
@@ -20375,14 +20377,23 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
           await Promise.all(regs.map(r => r.update().catch(() => {})));
         }
       } catch (e) {}
-      const sep = window.location.href.includes('?') ? '&' : '?';
-      window.location.replace(window.location.pathname + sep + 'updated=' + Date.now());
+      const ts = Date.now();
+      const host = (window.location.hostname || '').toLowerCase();
+      if (host.includes('github.io')) {
+        window.location.replace(LUX_APP_LIVE_URL + '?updated=' + ts);
+        return;
+      }
+      const sep = window.location.pathname.includes('?') ? '&' : '?';
+      window.location.replace(window.location.pathname + sep + 'updated=' + ts);
     }
 
     async function checkLuxAppUpdate() {
       try {
         if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
-        const res = await fetch('./version.json?t=' + Date.now(), { cache: 'no-store' });
+        let res = await fetch('./version.json?t=' + Date.now(), { cache: 'no-store' }).catch(() => null);
+        if (!res || !res.ok) {
+          res = await fetch(LUX_APP_VERSION_URL + '?t=' + Date.now(), { cache: 'no-store' }).catch(() => null);
+        }
         if (res && res.ok) {
           const info = await res.json();
           if (info && info.version && info.version !== LUX_APP_VERSION) {
