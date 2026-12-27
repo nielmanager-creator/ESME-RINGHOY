@@ -1,8 +1,8 @@
 {
-  "version": "v125",
+  "version": "v126",
   "cache": "esme-ringhoy-v114",
-  "build": "v125",
-  "notes": "v125: Removed Firebase completely (zero 401/sync errors, zero Firebase calls/UI/links). Cloudflare R2 media storage (luxvoiceapp) + WebSocket relay + BroadcastChannel + localStorage remain active.",
+  "build": "v126",
+  "notes": "v126: Added International Engine (8 languages incl. Arabic RTL, 16 currencies, auto country/timezone detection, Settings language/currency modal) powered globally by Cloudflare R2 CDN.",
   "cacheName": "esme-ringhoy-v117",
   "updatedAt": "2026-12-25T00:07:00+08:00"
 }

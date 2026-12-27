@@ -10190,6 +10190,10 @@ ${isCeoAccount() ? `              <button onclick="window.luxOpenR2ConfigModal &
                 <span class="flex items-center gap-3 text-xs font-semibold text-emerald-300"><span>🌐</span> Cloud Storage (Cloudflare R2)</span>
                 <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${isLive ? 'bg-emerald-950 text-emerald-300 border border-emerald-400/40' : 'bg-amber-950/70 text-amber-200 border border-amber-400/40'}">${isLive ? 'LIVE ✓' : 'Setup'}</span>
               </button>` : ''}
+                            <button type="button" onclick="window.luxOpenLangModal && window.luxOpenLangModal()" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-white/5">
+                <span class="flex items-center gap-3 text-xs font-semibold text-sky-200"><span>🌍</span> Language, Region &amp; Currency</span>
+                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-sky-950/80 text-sky-200 border border-sky-400/40">${(window.luxGetLangLabel ? window.luxGetLangLabel() : 'EN • USD')}</span>
+              </button>
               <button data-action="toggle-notifications" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-white/5">
                 <span class="flex items-center gap-3 text-xs font-semibold text-[#fde68a]"><span>🔔</span> Allow Notifications</span>
                 <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${state.notificationsEnabled ? 'bg-emerald-950 text-emerald-300 border border-emerald-400/40' : 'bg-white/10 text-slate-400'}">${state.notificationsEnabled ? 'ON ✓' : 'OFF'}</span>
@@ -20247,7 +20251,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
 
   
     // ==================== AUTO UPDATE DETECTOR & UPDATE BUTTON (ALL USERS) ====================
-    const LUX_APP_VERSION = 'v125';
+    const LUX_APP_VERSION = 'v126';
     window._luxWaitingSw = null;
     window._luxUpdateRemoteVer = null;
 
@@ -24608,6 +24612,190 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
       state.syncError = null;
     }
   } catch (e) {}
+</script>
+
+
+<script id="lux-international-i18n">
+  (function () {
+    const LANG_KEY = 'lux_intl_lang_v1';
+    const CURR_KEY = 'lux_intl_curr_v1';
+
+    const LANGS = {
+      en: { label: 'English', flag: '🇺🇸', dir: 'ltr', nav: { Home: 'Home', Events: 'Events', Moments: 'Moments', Message: 'Message', Me: 'Me' }, ui: { 'Settings': 'Settings', 'Search': 'Search', 'Play Now': 'Play Now', 'Message': 'Message', 'Refresh Live': 'Refresh Live', 'Save': 'Save', 'Cancel': 'Cancel', 'Close': 'Close', 'Sign In': 'Sign In', 'Sign Up': 'Sign Up', 'Logout': 'Logout' } },
+      tl: { label: 'Filipino / Tagalog', flag: '🇵🇭', dir: 'ltr', nav: { Home: 'Home', Events: 'Mga Event', Moments: 'Moments', Message: 'Mensahe', Me: 'Ako' }, ui: { 'Settings': 'Mga Setting', 'Search': 'Maghanap', 'Play Now': 'Maglaro', 'Message': 'Mensahe', 'Refresh Live': 'I-refresh', 'Save': 'I-save', 'Cancel': 'Kanselahin', 'Close': 'Isara', 'Sign In': 'Mag-sign In', 'Sign Up': 'Gumawa ng Account', 'Logout': 'Mag-logout' } },
+      ar: { label: 'العربية (Arabic)', flag: '🇸🇦', dir: 'rtl', nav: { Home: 'الرئيسية', Events: 'الفعاليات', Moments: 'اللحظات', Message: 'الرسائل', Me: 'حسابي' }, ui: { 'Settings': 'الإعدادات', 'Search': 'بحث', 'Play Now': 'العب الآن', 'Message': 'رسالة', 'Refresh Live': 'تحديث', 'Save': 'حفظ', 'Cancel': 'إلغاء', 'Close': 'إغلاق', 'Sign In': 'تسجيل الدخول', 'Sign Up': 'إنشاء حساب', 'Logout': 'خروج' } },
+      es: { label: 'Español (Spanish)', flag: '🇪🇸', dir: 'ltr', nav: { Home: 'Inicio', Events: 'Eventos', Moments: 'Momentos', Message: 'Mensajes', Me: 'Yo' }, ui: { 'Settings': 'Ajustes', 'Search': 'Buscar', 'Play Now': 'Jugar ahora', 'Message': 'Mensaje', 'Refresh Live': 'Actualizar', 'Save': 'Guardar', 'Cancel': 'Cancelar', 'Close': 'Cerrar', 'Sign In': 'Iniciar sesión', 'Sign Up': 'Registrarse', 'Logout': 'Salir' } },
+      id: { label: 'Bahasa Indonesia', flag: '🇮🇩', dir: 'ltr', nav: { Home: 'Beranda', Events: 'Acara', Moments: 'Momen', Message: 'Pesan', Me: 'Saya' }, ui: { 'Settings': 'Pengaturan', 'Search': 'Cari', 'Play Now': 'Main Sekarang', 'Message': 'Pesan', 'Refresh Live': 'Segarkan', 'Save': 'Simpan', 'Cancel': 'Batal', 'Close': 'Tutup', 'Sign In': 'Masuk', 'Sign Up': 'Daftar', 'Logout': 'Keluar' } },
+      vi: { label: 'Tiếng Việt (Vietnamese)', flag: '🇻🇳', dir: 'ltr', nav: { Home: 'Trang chủ', Events: 'Sự kiện', Moments: 'Khoảnh khắc', Message: 'Tin nhắn', Me: 'Tôi' }, ui: { 'Settings': 'Cài đặt', 'Search': 'Tìm kiếm', 'Play Now': 'Chơi ngay', 'Message': 'Nhắn tin', 'Refresh Live': 'Làm mới', 'Save': 'Lưu', 'Cancel': 'Hủy', 'Close': 'Đóng', 'Sign In': 'Đăng nhập', 'Sign Up': 'Đăng ký', 'Logout': 'Đăng xuất' } },
+      zh: { label: '中文 (Chinese)', flag: '🇨🇳', dir: 'ltr', nav: { Home: '首页', Events: '活动', Moments: '动态', Message: '消息', Me: '我的' }, ui: { 'Settings': '设置', 'Search': '搜索', 'Play Now': '立即游玩', 'Message': '私信', 'Refresh Live': '刷新', 'Save': '保存', 'Cancel': '取消', 'Close': '关闭', 'Sign In': '登录', 'Sign Up': '注册', 'Logout': '退出' } },
+      hi: { label: 'हिन्दी (Hindi)', flag: '🇮🇳', dir: 'ltr', nav: { Home: 'होम', Events: 'इवेंट्स', Moments: 'मोमेंट्स', Message: 'संदेश', Me: 'मैं' }, ui: { 'Settings': 'सेटिंग्स', 'Search': 'खोजें', 'Play Now': 'अभी खेलें', 'Message': 'संदेश', 'Refresh Live': 'रीफ्रेश', 'Save': 'सहेजें', 'Cancel': 'रद्द करें', 'Close': 'बंद करें', 'Sign In': 'साइन इन', 'Sign Up': 'साइन अप', 'Logout': 'लॉग आउट' } }
+    };
+
+    const CURRENCIES = {
+      USD: { symbol: '$', rate: 1, name: 'US Dollar' },
+      PHP: { symbol: '₱', rate: 58.0, name: 'Philippine Peso' },
+      AED: { symbol: 'AED ', rate: 3.67, name: 'UAE Dirham' },
+      SAR: { symbol: 'SAR ', rate: 3.75, name: 'Saudi Riyal' },
+      IDR: { symbol: 'Rp ', rate: 15800, name: 'Indonesian Rupiah' },
+      VND: { symbol: '₫', rate: 25300, name: 'Vietnamese Dong' },
+      CNY: { symbol: '¥', rate: 7.25, name: 'Chinese Yuan' },
+      INR: { symbol: '₹', rate: 84.5, name: 'Indian Rupee' },
+      EUR: { symbol: '€', rate: 0.92, name: 'Euro' },
+      GBP: { symbol: '£', rate: 0.79, name: 'British Pound' },
+      SGD: { symbol: 'S$', rate: 1.34, name: 'Singapore Dollar' },
+      MYR: { symbol: 'RM ', rate: 4.45, name: 'Malaysian Ringgit' },
+      JPY: { symbol: '¥', rate: 154, name: 'Japanese Yen' },
+      KRW: { symbol: '₩', rate: 1410, name: 'Korean Won' },
+      BRL: { symbol: 'R$', rate: 5.8, name: 'Brazilian Real' },
+      MXN: { symbol: 'MX$', rate: 20.1, name: 'Mexican Peso' }
+    };
+
+    const TZ_COUNTRY = {
+      'Asia/Manila': { country: 'Philippines', flag: '🇵🇭', lang: 'tl', curr: 'PHP' },
+      'Asia/Dubai': { country: 'UAE', flag: '🇦🇪', lang: 'ar', curr: 'AED' },
+      'Asia/Riyadh': { country: 'Saudi Arabia', flag: '🇸🇦', lang: 'ar', curr: 'SAR' },
+      'Asia/Jakarta': { country: 'Indonesia', flag: '🇮🇩', lang: 'id', curr: 'IDR' },
+      'Asia/Ho_Chi_Minh': { country: 'Vietnam', flag: '🇻🇳', lang: 'vi', curr: 'VND' },
+      'Asia/Shanghai': { country: 'China', flag: '🇨🇳', lang: 'zh', curr: 'CNY' },
+      'Asia/Kolkata': { country: 'India', flag: '🇮🇳', lang: 'hi', curr: 'INR' },
+      'Asia/Singapore': { country: 'Singapore', flag: '🇸🇬', lang: 'en', curr: 'SGD' },
+      'Asia/Kuala_Lumpur': { country: 'Malaysia', flag: '🇲🇾', lang: 'en', curr: 'MYR' },
+      'Asia/Tokyo': { country: 'Japan', flag: '🇯🇵', lang: 'en', curr: 'JPY' },
+      'Asia/Seoul': { country: 'South Korea', flag: '🇰🇷', lang: 'en', curr: 'KRW' },
+      'Europe/London': { country: 'United Kingdom', flag: '🇬🇧', lang: 'en', curr: 'GBP' },
+      'Europe/Madrid': { country: 'Spain', flag: '🇪🇸', lang: 'es', curr: 'EUR' },
+      'Europe/Paris': { country: 'France', flag: '🇫🇷', lang: 'en', curr: 'EUR' },
+      'America/New_York': { country: 'United States', flag: '🇺🇸', lang: 'en', curr: 'USD' },
+      'America/Los_Angeles': { country: 'United States', flag: '🇺🇸', lang: 'en', curr: 'USD' },
+      'America/Sao_Paulo': { country: 'Brazil', flag: '🇧🇷', lang: 'en', curr: 'BRL' },
+      'America/Mexico_City': { country: 'Mexico', flag: '🇲🇽', lang: 'es', curr: 'MXN' }
+    };
+
+    function _detectLocale() {
+      let tz = '';
+      try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
+      if (TZ_COUNTRY[tz]) return { tz, ...TZ_COUNTRY[tz] };
+      const navLang = String(navigator.language || 'en').slice(0, 2).toLowerCase();
+      const lang = LANGS[navLang] ? navLang : 'en';
+      const defaultCurr = { en: 'USD', tl: 'PHP', ar: 'SAR', es: 'EUR', id: 'IDR', vi: 'VND', zh: 'CNY', hi: 'INR' }[lang] || 'USD';
+      return { tz: tz || 'UTC', country: 'International', flag: '🌐', lang, curr: defaultCurr };
+    }
+
+    const detected = _detectLocale();
+    window._luxIntl = {
+      lang: localStorage.getItem(LANG_KEY) || detected.lang || 'en',
+      curr: localStorage.getItem(CURR_KEY) || detected.curr || 'USD',
+      tz: detected.tz,
+      detectedCountry: detected.country,
+      detectedFlag: detected.flag
+    };
+    if (!LANGS[window._luxIntl.lang]) window._luxIntl.lang = 'en';
+    if (!CURRENCIES[window._luxIntl.curr]) window._luxIntl.curr = 'USD';
+
+    window.luxGetLangLabel = () => `${window._luxIntl.lang.toUpperCase()} • ${window._luxIntl.curr}`;
+    window.luxFormatLocalCurrency = function (usdAmount) {
+      const c = CURRENCIES[window._luxIntl.curr] || CURRENCIES.USD;
+      const v = Number(usdAmount || 0) * c.rate;
+      const digits = c.rate >= 100 ? 0 : 2;
+      return `${c.symbol}${v.toLocaleString(undefined, { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
+    };
+    window.luxFormatLocalTime = function (ts) {
+      try {
+        return new Intl.DateTimeFormat(window._luxIntl.lang, { hour: '2-digit', minute: '2-digit', month: 'short', day: 'numeric', timeZone: window._luxIntl.tz }).format(new Date(ts || Date.now()));
+      } catch (e) {
+        return new Date(ts || Date.now()).toLocaleString();
+      }
+    };
+
+    function _applyDocLang() {
+      const info = LANGS[window._luxIntl.lang] || LANGS.en;
+      document.documentElement.lang = window._luxIntl.lang;
+      document.documentElement.dir = info.dir || 'ltr';
+    }
+
+    function _applyQuickTranslations() {
+      const info = LANGS[window._luxIntl.lang] || LANGS.en;
+      if (window._luxIntl.lang === 'en') return;
+      const map = { ...info.nav, ...info.ui };
+      document.querySelectorAll('nav button span, header h1, button').forEach((el) => {
+        if (el.children.length > 0) return;
+        const txt = (el.textContent || '').trim();
+        if (map[txt]) el.textContent = map[txt];
+      });
+    }
+
+    window.luxSetGlobalLanguage = function (langCode) {
+      if (!LANGS[langCode]) return;
+      window._luxIntl.lang = langCode;
+      try { localStorage.setItem(LANG_KEY, langCode); } catch (e) {}
+      _applyDocLang();
+      if (typeof render === 'function') render();
+      setTimeout(_applyQuickTranslations, 60);
+      if (typeof showToast === 'function') showToast(`${LANGS[langCode].flag} Language: ${LANGS[langCode].label}`);
+    };
+
+    window.luxSetGlobalCurrency = function (currCode) {
+      if (!CURRENCIES[currCode]) return;
+      window._luxIntl.curr = currCode;
+      try { localStorage.setItem(CURR_KEY, currCode); } catch (e) {}
+      if (typeof render === 'function') render();
+      if (typeof showToast === 'function') showToast(`💱 Display currency: ${currCode} (${CURRENCIES[currCode].symbol.trim()})`);
+    };
+
+    window.luxOpenLangModal = function () {
+      const old = document.getElementById('lux-intl-modal');
+      if (old) old.remove();
+      const wrap = document.createElement('div');
+      wrap.id = 'lux-intl-modal';
+      wrap.className = 'fixed inset-0 z-[130] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4';
+      wrap.innerHTML = `
+        <div class="luxury-card w-full max-w-[380px] max-h-[85vh] overflow-y-auto rounded-3xl p-5 border border-sky-400/50 space-y-4 bg-[#0b0e18]">
+          <div class="flex items-center justify-between">
+            <h3 class="font-royal text-sm font-bold text-sky-300">🌍 International Language &amp; Currency</h3>
+            <button id="lux-intl-close" type="button" class="w-7 h-7 rounded-full bg-white/10 text-white text-xs">✕</button>
+          </div>
+          <p class="text-[11px] text-slate-300">Detected region: <strong>${window._luxIntl.detectedFlag} ${window._luxIntl.detectedCountry}</strong> (${window._luxIntl.tz})</p>
+          <div class="space-y-1.5">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-[#fde68a]">Language</p>
+            <div class="grid grid-cols-2 gap-2">
+              ${Object.entries(LANGS).map(([k, v]) => `
+                <button type="button" data-lang="${k}" class="px-2.5 py-2 rounded-xl border text-[11px] font-bold text-left ${window._luxIntl.lang === k ? 'bg-sky-950 border-sky-400 text-sky-200' : 'bg-white/5 border-white/10 text-slate-200'}">${v.flag} ${v.label}</button>
+              `).join('')}
+            </div>
+          </div>
+          <div class="space-y-1.5">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-[#fde68a]">Local Display Currency (Reference Rate)</p>
+            <select id="lux-intl-curr-select" class="w-full px-3 py-2 rounded-xl bg-black/70 border border-sky-400/40 text-xs text-white">
+              ${Object.entries(CURRENCIES).map(([k, v]) => `<option value="${k}" ${window._luxIntl.curr === k ? 'selected' : ''}>${k} (${v.symbol.trim()}) — ${v.name}</option>`).join('')}
+            </select>
+          </div>
+          <button id="lux-intl-done" type="button" class="w-full py-2.5 rounded-xl gold-btn text-xs font-extrabold">Apply Worldwide Settings</button>
+        </div>
+      `;
+      document.body.appendChild(wrap);
+      wrap.querySelectorAll('[data-lang]').forEach(btn => {
+        btn.onclick = () => {
+          window.luxSetGlobalLanguage(btn.dataset.lang);
+          wrap.remove();
+        };
+      });
+      wrap.querySelector('#lux-intl-curr-select').onchange = (e) => window.luxSetGlobalCurrency(e.target.value);
+      wrap.querySelector('#lux-intl-close').onclick = () => wrap.remove();
+      wrap.querySelector('#lux-intl-done').onclick = () => wrap.remove();
+    };
+
+    _applyDocLang();
+    if (typeof render === 'function' && !window._luxIntlRenderWrapped) {
+      window._luxIntlRenderWrapped = true;
+      const _origRender = render;
+      window.render = function () {
+        const res = _origRender.apply(this, arguments);
+        try { _applyQuickTranslations(); } catch (e) {}
+        return res;
+      };
+    }
+    setTimeout(_applyQuickTranslations, 300);
+  })();
 </script>
 
 </body>
