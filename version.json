@@ -1,8 +1,8 @@
 {
-  "version": "v133",
+  "version": "v134",
   "cache": "esme-ringhoy-v114",
   "build": "v130",
-  "notes": "Show real Cloudflare D1 HTTP errors (404 unsynced user, 403 CEO check) instead of misleading DB binding message.",
+  "notes": "Restored full Firebase Realtime Database & Email/Password Auth alongside Cloudflare R2 + D1 Worker.",
   "cacheName": "esme-ringhoy-v117",
   "updatedAt": "2026-12-25T00:07:00+08:00"
 }

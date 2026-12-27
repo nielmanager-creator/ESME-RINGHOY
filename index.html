@@ -3302,7 +3302,17 @@
       aiSupportMessages: saved?.aiSupportMessages || [
         { sender: 'ai', text: 'Hello! I am LUX AI Customer Service 🤖. Ask me about QR Top-Up, 20% Agency Host Invites, Diamond Withdrawals ($10 Min), Red Pockets, Rocket Lv.1–5, or 21+ Account Safety!', time: 'Now' }
       ],
-      firebaseConfig: { enabled: false, databaseURL: '', apiKey: '', authDomain: '', projectId: '' },
+      firebaseConfig: (saved?.firebaseConfig && saved.firebaseConfig.databaseURL && !String(saved.firebaseConfig.databaseURL).includes('luxvoice-77903')) ? { ...saved.firebaseConfig, enabled: true } : {
+        apiKey: 'AIzaSyDulL1eDLwgsbIGDHtxUwmi6HsBzyTGwow',
+        authDomain: 'luxurious-realtime-data.firebaseapp.com',
+        databaseURL: 'https://luxurious-realtime-data-default-rtdb.asia-southeast1.firebasedatabase.app',
+        projectId: 'luxurious-realtime-data',
+        storageBucket: 'luxurious-realtime-data.firebasestorage.app',
+        messagingSenderId: '171515649244',
+        appId: '1:171515649244:web:8c172afe69e5755004e819',
+        measurementId: 'G-6V3ZD1PG7M',
+        enabled: true
+      },
       wsConfig: (saved?.wsConfig && saved.wsConfig.url) ? saved.wsConfig : { url: 'wss://ntfy.sh/luxurious_realtime_data_global_sync/ws', enabled: true },
       r2Config: (saved?.r2Config && saved.r2Config.uploadUrl) ? { ...saved.r2Config, uploadUrl: String(saved.r2Config.uploadUrl).replace(/\/+$/, '') === 'https://luxvoice-api.nielmanager.workers.dev' ? 'https://luxvoice.nielmanager.workers.dev' : saved.r2Config.uploadUrl, enabled: saved.r2Config.enabled !== false, publicBaseUrl: saved.r2Config.publicBaseUrl || 'https://pub-6db2d214ed2f4bf6b458c4bfc02e71de.r2.dev', bucket: saved.r2Config.bucket || 'luxvoiceapp' } : { enabled: true, s3Endpoint: 'https://bff4eae5fd2b00fa0bfa4784c6beaf4b.r2.cloudflarestorage.com', accountId: 'bff4eae5fd2b00fa0bfa4784c6beaf4b', bucket: 'luxvoiceapp', uploadUrl: 'https://luxvoice.nielmanager.workers.dev', publicBaseUrl: 'https://pub-6db2d214ed2f4bf6b458c4bfc02e71de.r2.dev', apiToken: '' },
       wsStatus: 'connecting',
@@ -4242,10 +4252,10 @@
     })();
 
     function getCleanDbUrl() {
-      return '';
+      return normalizeFirebaseDbUrl(state.firebaseConfig?.databaseURL || 'https://luxurious-realtime-data-default-rtdb.asia-southeast1.firebasedatabase.app');
     }
 
-    async function ensureFirebaseAuthToken() { return null; } async function _unusedEnsureFirebaseAuthToken() {
+    async function ensureFirebaseAuthToken() {
       try {
         const cfg = state.firebaseConfig || {};
         const apiKey = cfg.apiKey || 'AIzaSyDulL1eDLwgsbIGDHtxUwmi6HsBzyTGwow';
@@ -4304,7 +4314,7 @@
       return `LuxAuth#${p}!v1`;
     }
 
-    async function fbEmailAuthSync(email, pin, mode = 'signin') { return null; } async function _unusedFbEmailAuthSync(email, pin, mode = 'signin') {
+    async function fbEmailAuthSync(email, pin, mode = 'signin') {
       try {
         const cleanEmail = String(email || '').trim().toLowerCase();
         if (!cleanEmail || !cleanEmail.includes('@')) return null;
@@ -4371,7 +4381,7 @@
       return null;
     }
 
-    async function pushFirebaseNode(pathSuffix, data) { if (!String(pathSuffix || '').startsWith('lux_presence/') && typeof broadcastWsPulse === 'function') broadcastWsPulse('node_push', pathSuffix); return null; } async function _unusedPushFirebaseNode(pathSuffix, data) {
+    async function pushFirebaseNode(pathSuffix, data) {
       if (!String(pathSuffix || '').startsWith('lux_presence/')) broadcastWsPulse('node_push', pathSuffix);
       let base = getCleanDbUrl();
       if (!base || !state.firebaseConfig?.enabled) return;
@@ -5049,7 +5059,7 @@
       showToast('☁️ Safe Cloud Backup saved online & synced via WebSocket!');
     }
 
-    async function _openSingleFbStream(node) { return; } async function _unusedOpenSingleFbStream(node) {
+    async function _openSingleFbStream(node) {
       const base = getCleanDbUrl();
       if (!base || !state.firebaseConfig?.enabled || typeof EventSource === 'undefined' || document.hidden) return;
       if (_fbStreams[node]) return; // Do NOT duplicate open streams
@@ -5070,13 +5080,13 @@
         _fbStreams[node] = es;
       } catch (e) {}
     }
-    function startFirebaseRealtimeStreams() { return; } function _unusedStartFirebaseRealtimeStreams() {
+    function startFirebaseRealtimeStreams() {
       // Keep max 4 simultaneous SSE streams so Android WebView stays well under the 6-connection/host limit
       ['lux_inbox', 'lux_rooms', 'lux_room_msgs', 'lux_accounts'].forEach(_openSingleFbStream);
     }
 
     let _syncInFlight = false;
-    async function pullLiveSync() { return false; } async function _unusedPullLiveSync() {
+    async function pullLiveSync() {
       const base = getCleanDbUrl();
       if (!base || !state.firebaseConfig?.enabled || _syncInFlight || document.hidden) return;
       _syncInFlight = true;
@@ -24671,19 +24681,6 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
     };
   })();
 </script>
-
-
-<script id="lux-firebase-removed-v125">
-  try {
-    localStorage.removeItem('lux_fb_auth_v1');
-    if (typeof state !== 'undefined' && state.firebaseConfig) {
-      state.firebaseConfig = { enabled: false, databaseURL: '', apiKey: '', authDomain: '', projectId: '' };
-      state.syncStatus = 'local';
-      state.syncError = null;
-    }
-  } catch (e) {}
-</script>
-
 
 <script id="lux-international-i18n">
   (function () {
