@@ -1,8 +1,8 @@
 {
-  "version": "v126",
+  "version": "v128",
   "cache": "esme-ringhoy-v114",
-  "build": "v126",
-  "notes": "v126: Added International Engine (8 languages incl. Arabic RTL, 16 currencies, auto country/timezone detection, Settings language/currency modal) powered globally by Cloudflare R2 CDN.",
+  "build": "v128",
+  "notes": "v128: Added custom 3D gold crown L system coin logo across header, wallet, room recharge, seats, gifts, games, and modals.",
   "cacheName": "esme-ringhoy-v117",
   "updatedAt": "2026-12-25T00:07:00+08:00"
 }

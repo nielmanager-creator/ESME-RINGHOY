@@ -2254,7 +2254,7 @@
     const spinDur = state.turbo ? 110 : 210;
     await sleep(spinDur);
 
-    // Generate new board (calibrated to 50% RTP / 50% house edge)
+    // Generate new board (calibrated to 48% RTP / 52% house edge)
     function _makeBountyBoard() {
       const g = [];
       for (let c = 0; c < 5; c++) {
@@ -2265,7 +2265,7 @@
       return g;
     }
     state.grid = _makeBountyBoard();
-    if (!isFree && Math.random() > (0.50 / 0.90)) {
+    if (!isFree && Math.random() > (0.48 / 0.90)) {
       for (let _t = 0; _t < 12; _t++) {
         if (evaluateWins().roundWin <= 0) break;
         state.grid = _makeBountyBoard();
