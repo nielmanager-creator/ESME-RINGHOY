@@ -2967,6 +2967,20 @@
     const DISCOVER_COUNTRIES = [
       { code: 'All', name: 'All World', flag: '🌍', bg: 'from-amber-700/70 to-stone-900', landmark: 'Global Lounges' },
       { code: 'Philippines', name: 'Philippines', flag: '🇵🇭', bg: 'from-blue-800/80 via-red-800/70 to-amber-700/70', landmark: 'Manila & Cebu' },
+      { code: 'Ghana', name: 'Ghana', flag: '🇬🇭', bg: 'from-red-800/80 via-amber-600/70 to-emerald-800/70', landmark: 'Accra & Kumasi' },
+      { code: 'Nigeria', name: 'Nigeria', flag: '🇳🇬', bg: 'from-emerald-800/80 via-slate-100/20 to-emerald-700/70', landmark: 'Lagos & Abuja' },
+      { code: 'Kenya', name: 'Kenya', flag: '🇰🇪', bg: 'from-slate-900/85 via-red-800/70 to-emerald-800/70', landmark: 'Nairobi & Mombasa' },
+      { code: 'South Africa', name: 'South Africa', flag: '🇿🇦', bg: 'from-emerald-800/80 via-amber-600/60 to-blue-800/70', landmark: 'Johannesburg & Cape Town' },
+      { code: 'Egypt', name: 'Egypt', flag: '🇪🇬', bg: 'from-red-900/80 via-amber-700/60 to-slate-900/80', landmark: 'Cairo & Giza' },
+      { code: 'Morocco', name: 'Morocco', flag: '🇲🇦', bg: 'from-red-800/80 via-red-900/70 to-emerald-800/70', landmark: 'Casablanca & Marrakech' },
+      { code: 'Tanzania', name: 'Tanzania', flag: '🇹🇿', bg: 'from-emerald-700/80 via-amber-500/60 to-sky-700/70', landmark: 'Dar es Salaam & Zanzibar' },
+      { code: 'Uganda', name: 'Uganda', flag: '🇺🇬', bg: 'from-slate-900/80 via-amber-600/70 to-red-800/70', landmark: 'Kampala' },
+      { code: 'Ethiopia', name: 'Ethiopia', flag: '🇪🇹', bg: 'from-emerald-800/80 via-amber-600/70 to-red-800/70', landmark: 'Addis Ababa' },
+      { code: 'Rwanda', name: 'Rwanda', flag: '🇷🇼', bg: 'from-sky-700/80 via-amber-500/60 to-emerald-700/70', landmark: 'Kigali' },
+      { code: 'Côte d\'Ivoire', name: 'Côte d\'Ivoire', flag: '🇨🇮', bg: 'from-orange-700/80 via-slate-100/20 to-emerald-700/70', landmark: 'Abidjan' },
+      { code: 'Senegal', name: 'Senegal', flag: '🇸🇳', bg: 'from-emerald-800/80 via-amber-500/70 to-red-700/70', landmark: 'Dakar' },
+      { code: 'Cameroon', name: 'Cameroon', flag: '🇨🇲', bg: 'from-emerald-800/80 via-red-700/70 to-amber-500/70', landmark: 'Douala & Yaoundé' },
+      { code: 'Zimbabwe', name: 'Zimbabwe', flag: '🇿🇼', bg: 'from-emerald-800/80 via-amber-600/70 to-red-800/70', landmark: 'Harare' },
       { code: 'Singapore', name: 'Singapore', flag: '🇸🇬', bg: 'from-rose-800/80 to-slate-900', landmark: 'Marina Bay' },
       { code: 'United Arab Emirates', name: 'UAE', flag: '🇦🇪', bg: 'from-emerald-800/80 via-amber-700/60 to-stone-900', landmark: 'Dubai Skyline' },
       { code: 'Japan', name: 'Japan', flag: '🇯🇵', bg: 'from-pink-800/80 to-indigo-950', landmark: 'Tokyo Neon' },
@@ -6221,6 +6235,20 @@
                   <label class="block text-[11px] text-slate-400 mb-1">Country / Region</label>
                   <select id="signup-country" class="w-full px-3.5 py-2.5 rounded-xl bg-black/50 border border-white/15 text-sm text-white focus:outline-none focus:border-[#d4af37]">
                     <option value="🇵🇭|Philippines">🇵🇭 Philippines</option>
+                    <option value="🇬🇭|Ghana">🇬🇭 Ghana</option>
+                    <option value="🇳🇬|Nigeria">🇳🇬 Nigeria</option>
+                    <option value="🇰🇪|Kenya">🇰🇪 Kenya</option>
+                    <option value="🇿🇦|South Africa">🇿🇦 South Africa</option>
+                    <option value="🇪🇬|Egypt">🇪🇬 Egypt</option>
+                    <option value="🇲🇦|Morocco">🇲🇦 Morocco</option>
+                    <option value="🇹🇿|Tanzania">🇹🇿 Tanzania</option>
+                    <option value="🇺🇬|Uganda">🇺🇬 Uganda</option>
+                    <option value="🇪🇹|Ethiopia">🇪🇹 Ethiopia</option>
+                    <option value="🇷🇼|Rwanda">🇷🇼 Rwanda</option>
+                    <option value="🇨🇮|Côte d'Ivoire">🇨🇮 Côte d'Ivoire</option>
+                    <option value="🇸🇳|Senegal">🇸🇳 Senegal</option>
+                    <option value="🇨🇲|Cameroon">🇨🇲 Cameroon</option>
+                    <option value="🇿🇼|Zimbabwe">🇿🇼 Zimbabwe</option>
                     <option value="🇸🇬|Singapore">🇸🇬 Singapore</option>
                     <option value="🇦🇪|United Arab Emirates">🇦🇪 United Arab Emirates</option>
                     <option value="🇺🇸|United States">🇺🇸 United States</option>
@@ -6932,6 +6960,7 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="px
       if (page === 'hiring') {
         const managerRegions = [
           { num: '01', code: 'PH-01', name: 'Philippines', status: 'Recruiting', countries: [{ flag: '🇵🇭', name: 'Philippines' }] },
+        { num: 'AF', code: 'AF-01', name: 'Africa (Ghana & All)', status: 'Recruiting', countries: [{ flag: '🇬🇭', name: 'Ghana' }, { flag: '🇳🇬', name: 'Nigeria' }, { flag: '🇰🇪', name: 'Kenya' }, { flag: '🇿🇦', name: 'South Africa' }, { flag: '🇪🇬', name: 'Egypt' }, { flag: '🇲🇦', name: 'Morocco' }, { flag: '🇹🇿', name: 'Tanzania' }, { flag: '🇺🇬', name: 'Uganda' }, { flag: '🇪🇹', name: 'Ethiopia' }, { flag: '🇷🇼', name: 'Rwanda' }, { flag: '🇨🇮', name: "Côte d'Ivoire" }, { flag: '🇸🇳', name: 'Senegal' }, { flag: '🇨🇲', name: 'Cameroon' }, { flag: '🇿🇼', name: 'Zimbabwe' }] },
           { num: '02', code: 'SEA-02', name: 'Southeast Asia', status: 'Recruiting', countries: [{ flag: '🇸🇬', name: 'Singapore' }, { flag: '🇮🇩', name: 'Indonesia' }, { flag: '🇲🇾', name: 'Malaysia' }, { flag: '🇹🇭', name: 'Thailand' }, { flag: '🇻🇳', name: 'Vietnam' }] },
           { num: '03', code: 'GCC-03', name: 'Arabian Peninsula & GCC', status: 'Recruiting', countries: [{ flag: '🇦🇪', name: 'UAE' }, { flag: '🇸🇦', name: 'Saudi Arabia' }, { flag: '🇶🇦', name: 'Qatar' }, { flag: '🇰🇼', name: 'Kuwait' }] },
           { num: '04', code: 'EA-04', name: 'East Asia', status: 'Recruiting', countries: [{ flag: '🇯🇵', name: 'Japan' }, { flag: '🇰🇷', name: 'South Korea' }, { flag: '🇹🇼', name: 'Taiwan' }] },
@@ -8873,7 +8902,7 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="px
       }
 
             if (page === 'send_coins') {
-        const countries = ['All', 'Philippines', 'Singapore', 'United Arab Emirates', 'United States', 'United Kingdom', 'Indonesia', 'Malaysia', 'Japan', 'India'];
+        const countries = ['All', 'Philippines', 'Ghana', 'Nigeria', 'Kenya', 'South Africa', 'Egypt', 'Morocco', 'Tanzania', 'Uganda', 'Ethiopia', 'Rwanda', "Côte d'Ivoire", 'Senegal', 'Cameroon', 'Zimbabwe', 'Singapore', 'United Arab Emirates', 'United States', 'United Kingdom', 'Indonesia', 'Malaysia', 'Japan', 'India'];
         const matched = filterSearchableAccounts(state.userSearchQuery, state.userSearchCountry);
         const sel = state.selectedCoinRecipient;
         return `
@@ -8986,6 +9015,20 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="px
                   <label class="block text-[11px] text-slate-400 mb-1">Recipient Country</label>
                   <select id="sell-country" class="w-full px-3 py-2.5 rounded-xl bg-black/50 border border-white/15 text-xs text-white">
                     <option>🇵🇭 Philippines</option>
+                    <option>🇬🇭 Ghana</option>
+                    <option>🇳🇬 Nigeria</option>
+                    <option>🇰🇪 Kenya</option>
+                    <option>🇿🇦 South Africa</option>
+                    <option>🇪🇬 Egypt</option>
+                    <option>🇲🇦 Morocco</option>
+                    <option>🇹🇿 Tanzania</option>
+                    <option>🇺🇬 Uganda</option>
+                    <option>🇪🇹 Ethiopia</option>
+                    <option>🇷🇼 Rwanda</option>
+                    <option>🇨🇮 Côte d'Ivoire</option>
+                    <option>🇸🇳 Senegal</option>
+                    <option>🇨🇲 Cameroon</option>
+                    <option>🇿🇼 Zimbabwe</option>
                     <option>🇸🇬 Singapore</option>
                     <option>🇦🇪 United Arab Emirates</option>
                     <option>🇺🇸 United States</option>
@@ -12527,6 +12570,20 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
                   <label class="block text-[11px] text-slate-400 mb-1">Country</label>
                   <select id="edit-country" class="w-full px-3.5 py-2.5 rounded-xl bg-black/50 border border-white/15 text-xs text-white focus:outline-none focus:border-[#d4af37]">
                     <option value="🇵🇭|Philippines" ${state.user.country === 'Philippines' ? 'selected' : ''}>🇵🇭 Philippines</option>
+                  <option value="🇬🇭|Ghana" ${state.user.country === 'Ghana' ? 'selected' : ''}>🇬🇭 Ghana</option>
+                  <option value="🇳🇬|Nigeria" ${state.user.country === 'Nigeria' ? 'selected' : ''}>🇳🇬 Nigeria</option>
+                  <option value="🇰🇪|Kenya" ${state.user.country === 'Kenya' ? 'selected' : ''}>🇰🇪 Kenya</option>
+                  <option value="🇿🇦|South Africa" ${state.user.country === 'South Africa' ? 'selected' : ''}>🇿🇦 South Africa</option>
+                  <option value="🇪🇬|Egypt" ${state.user.country === 'Egypt' ? 'selected' : ''}>🇪🇬 Egypt</option>
+                  <option value="🇲🇦|Morocco" ${state.user.country === 'Morocco' ? 'selected' : ''}>🇲🇦 Morocco</option>
+                  <option value="🇹🇿|Tanzania" ${state.user.country === 'Tanzania' ? 'selected' : ''}>🇹🇿 Tanzania</option>
+                  <option value="🇺🇬|Uganda" ${state.user.country === 'Uganda' ? 'selected' : ''}>🇺🇬 Uganda</option>
+                  <option value="🇪🇹|Ethiopia" ${state.user.country === 'Ethiopia' ? 'selected' : ''}>🇪🇹 Ethiopia</option>
+                  <option value="🇷🇼|Rwanda" ${state.user.country === 'Rwanda' ? 'selected' : ''}>🇷🇼 Rwanda</option>
+                  <option value="🇨🇮|Côte d'Ivoire" ${state.user.country === "Côte d'Ivoire" ? 'selected' : ''}>🇨🇮 Côte d'Ivoire</option>
+                  <option value="🇸🇳|Senegal" ${state.user.country === 'Senegal' ? 'selected' : ''}>🇸🇳 Senegal</option>
+                  <option value="🇨🇲|Cameroon" ${state.user.country === 'Cameroon' ? 'selected' : ''}>🇨🇲 Cameroon</option>
+                  <option value="🇿🇼|Zimbabwe" ${state.user.country === 'Zimbabwe' ? 'selected' : ''}>🇿🇼 Zimbabwe</option>
                     <option value="🇸🇬|Singapore" ${state.user.country === 'Singapore' ? 'selected' : ''}>🇸🇬 Singapore</option>
                     <option value="🇦🇪|United Arab Emirates" ${state.user.country === 'United Arab Emirates' ? 'selected' : ''}>🇦🇪 United Arab Emirates</option>
                     <option value="🇺🇸|United States" ${state.user.country === 'United States' ? 'selected' : ''}>🇺🇸 United States</option>
@@ -20264,7 +20321,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
 
   
     // ==================== AUTO UPDATE DETECTOR & UPDATE BUTTON (ALL USERS) ====================
-    const LUX_APP_VERSION = 'v128';
+    const LUX_APP_VERSION = 'v130';
     window._luxWaitingSw = null;
     window._luxUpdateRemoteVer = null;
 
@@ -24660,7 +24717,17 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
       JPY: { symbol: '¥', rate: 154, name: 'Japanese Yen' },
       KRW: { symbol: '₩', rate: 1410, name: 'Korean Won' },
       BRL: { symbol: 'R$', rate: 5.8, name: 'Brazilian Real' },
-      MXN: { symbol: 'MX$', rate: 20.1, name: 'Mexican Peso' }
+      MXN: { symbol: 'MX$', rate: 20.1, name: 'Mexican Peso' },
+      GHS: { symbol: '₵', rate: 15.2, name: 'Ghanaian Cedi' },
+      NGN: { symbol: '₦', rate: 1580, name: 'Nigerian Naira' },
+      KES: { symbol: 'KSh ', rate: 129, name: 'Kenyan Shilling' },
+      ZAR: { symbol: 'R ', rate: 18.2, name: 'South African Rand' },
+      EGP: { symbol: 'E£', rate: 49.5, name: 'Egyptian Pound' },
+      MAD: { symbol: 'MAD ', rate: 9.9, name: 'Moroccan Dirham' },
+      TZS: { symbol: 'TSh ', rate: 2650, name: 'Tanzanian Shilling' },
+      UGX: { symbol: 'USh ', rate: 3700, name: 'Ugandan Shilling' },
+      XOF: { symbol: 'CFA ', rate: 605, name: 'West African CFA' },
+      XAF: { symbol: 'FCFA ', rate: 605, name: 'Central African CFA' }
     };
 
     const TZ_COUNTRY = {
@@ -24681,7 +24748,21 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
       'America/New_York': { country: 'United States', flag: '🇺🇸', lang: 'en', curr: 'USD' },
       'America/Los_Angeles': { country: 'United States', flag: '🇺🇸', lang: 'en', curr: 'USD' },
       'America/Sao_Paulo': { country: 'Brazil', flag: '🇧🇷', lang: 'en', curr: 'BRL' },
-      'America/Mexico_City': { country: 'Mexico', flag: '🇲🇽', lang: 'es', curr: 'MXN' }
+      'America/Mexico_City': { country: 'Mexico', flag: '🇲🇽', lang: 'es', curr: 'MXN' },
+      'Africa/Accra': { country: 'Ghana', flag: '🇬🇭', lang: 'en', curr: 'GHS' },
+      'Africa/Lagos': { country: 'Nigeria', flag: '🇳🇬', lang: 'en', curr: 'NGN' },
+      'Africa/Nairobi': { country: 'Kenya', flag: '🇰🇪', lang: 'en', curr: 'KES' },
+      'Africa/Johannesburg': { country: 'South Africa', flag: '🇿🇦', lang: 'en', curr: 'ZAR' },
+      'Africa/Cairo': { country: 'Egypt', flag: '🇪🇬', lang: 'ar', curr: 'EGP' },
+      'Africa/Casablanca': { country: 'Morocco', flag: '🇲🇦', lang: 'ar', curr: 'MAD' },
+      'Africa/Dar_es_Salaam': { country: 'Tanzania', flag: '🇹🇿', lang: 'en', curr: 'TZS' },
+      'Africa/Kampala': { country: 'Uganda', flag: '🇺🇬', lang: 'en', curr: 'UGX' },
+      'Africa/Addis_Ababa': { country: 'Ethiopia', flag: '🇪🇹', lang: 'en', curr: 'USD' },
+      'Africa/Kigali': { country: 'Rwanda', flag: '🇷🇼', lang: 'en', curr: 'USD' },
+      'Africa/Abidjan': { country: "Côte d'Ivoire", flag: '🇨🇮', lang: 'en', curr: 'XOF' },
+      'Africa/Dakar': { country: 'Senegal', flag: '🇸🇳', lang: 'en', curr: 'XOF' },
+      'Africa/Douala': { country: 'Cameroon', flag: '🇨🇲', lang: 'en', curr: 'XAF' },
+      'Africa/Harare': { country: 'Zimbabwe', flag: '🇿🇼', lang: 'en', curr: 'USD' }
     };
 
     function _detectLocale() {
@@ -24875,6 +24956,134 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
       }
     });
     if (document.body) obs.observe(document.body, { childList: true, subtree: true });
+  })();
+</script>
+
+
+<script id="lux-d1-global-db-v129">
+  (function () {
+    const D1_BASE = 'https://luxvoice.nielmanager.workers.dev';
+    window.LUX_D1_BASE = D1_BASE;
+
+    async function _d1Fetch(path, opts = {}) {
+      try {
+        const r = await fetch(D1_BASE + path, {
+          ...opts,
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Lux-Ceo-Email': (typeof state !== 'undefined' && state.user?.email) ? String(state.user.email).toLowerCase() : '',
+            ...(opts.headers || {})
+          }
+        });
+        if (!r.ok) return null;
+        return await r.json();
+      } catch (e) {
+        return null;
+      }
+    }
+
+    window.luxD1UpsertAccount = async function (acc) {
+      if (!acc || !acc.id) return false;
+      const d = await _d1Fetch('/api/accounts', { method: 'POST', body: JSON.stringify(acc) });
+      return !!(d && d.ok);
+    };
+
+    window.luxD1FindAccount = async function (q) {
+      if (!q) return null;
+      const d = await _d1Fetch('/api/accounts/find?q=' + encodeURIComponent(String(q).trim()));
+      return (d && d.ok && d.account) ? d.account : null;
+    };
+
+    window.luxD1PullAllAccounts = async function () {
+      const d = await _d1Fetch('/api/accounts');
+      if (!d || !d.ok || !Array.isArray(d.accounts)) return false;
+      if (typeof state === 'undefined') return false;
+      state.accounts = state.accounts || [];
+      let changed = false;
+      for (const remote of d.accounts) {
+        if (!remote || !remote.id) continue;
+        const idx = state.accounts.findIndex(a => a && a.id === remote.id);
+        if (idx >= 0) {
+          const merged = { ...state.accounts[idx], ...remote };
+          if (JSON.stringify(merged) !== JSON.stringify(state.accounts[idx])) {
+            state.accounts[idx] = merged;
+            changed = true;
+          }
+        } else {
+          state.accounts.push(remote);
+          changed = true;
+        }
+        if (state.user && state.user.id === remote.id) {
+          if (remote.role && remote.role !== state.user.role) { state.user.role = remote.role; state.user.approved = !!remote.approved; changed = true; }
+          if (remote.vipLevel !== undefined && remote.vipLevel > (state.user.vipLevel || 0)) { state.user.vipLevel = remote.vipLevel; changed = true; }
+          if (remote.equippedFrame && remote.equippedFrame !== state.user.equippedFrame) { state.user.equippedFrame = remote.equippedFrame; changed = true; }
+          if (remote.specialId && remote.specialId !== state.user.specialId) { state.user.specialId = remote.specialId; changed = true; }
+        }
+      }
+      if (changed && typeof saveState === 'function') saveState();
+      return changed;
+    };
+
+    window.luxD1Grant = async function (payload) {
+      return await _d1Fetch('/api/accounts/grant', { method: 'POST', body: JSON.stringify(payload || {}) });
+    };
+
+    // Intercept CEO Grant Position / Salary / Supply forms so they work across ALL countries via D1!
+    document.addEventListener('submit', async (e) => {
+      const form = e.target;
+      if (!form || !form.id) return;
+      if (!['ceo-grant-form', 'ceo-salary-form', 'ceo-supply-form'].includes(form.id)) return;
+      if (typeof isCeoAccount !== 'function' || !isCeoAccount()) return;
+
+      if (form.id === 'ceo-grant-form') {
+        const tgt = (document.getElementById('ceo-grant-target')?.value || '').trim();
+        const roleVal = document.getElementById('ceo-role-val')?.value || '';
+        const vipVal = document.getElementById('ceo-vip-val')?.value || '';
+        const frameVal = document.getElementById('ceo-frame-val')?.value || '';
+        const specId = (document.getElementById('ceo-special-id')?.value || '').trim();
+        if (!tgt) return;
+        const localHit = (state.accounts || []).find(a => (a.email || '').toLowerCase() === tgt.toLowerCase() || (a.id || '').toLowerCase() === tgt.toLowerCase());
+        const res = await window.luxD1Grant({ target: tgt, role: roleVal || undefined, vipLevel: vipVal || undefined, equippedFrame: frameVal || undefined, specialId: specId || undefined });
+        if (res && res.ok && res.account) {
+          const idx = (state.accounts || []).findIndex(a => a.id === res.account.id);
+          if (idx >= 0) state.accounts[idx] = { ...state.accounts[idx], ...res.account };
+          else state.accounts.push(res.account);
+          if (typeof saveState === 'function') saveState();
+          if (typeof render === 'function') render();
+          if (typeof showToast === 'function') showToast(`🌍 Global D1 updated: ${res.account.name} (${res.account.country || 'Intl'}) → ${res.account.role}!`);
+        } else if (!localHit) {
+          setTimeout(() => {
+            if (typeof showToast === 'function') showToast('Checking global Cloudflare D1… Make sure DB binding is added in your Worker.', 'error');
+          }, 120);
+        }
+      } else if (form.id === 'ceo-salary-form') {
+        const tgt = (document.getElementById('ceo-sal-target')?.value || '').trim();
+        const diam = Number(document.getElementById('ceo-sal-diamonds')?.value || 0);
+        if (tgt && diam > 0) {
+          const res = await window.luxD1Grant({ target: tgt, diamondsDelta: diam });
+          if (res && res.ok && res.account && typeof showToast === 'function') showToast(`💎 Global D1 credited +${diam.toLocaleString()} Diamonds to ${res.account.name}!`);
+        }
+      } else if (form.id === 'ceo-supply-form') {
+        const tgt = (document.getElementById('ceo-coin-target')?.value || '').trim();
+        const amt = Number(document.getElementById('ceo-coin-amt')?.value || 0);
+        const makeMerch = !!document.getElementById('ceo-make-merchant')?.checked;
+        if (tgt && amt > 0) {
+          const res = await window.luxD1Grant({ target: tgt, coinsDelta: amt, role: makeMerch ? 'Merchant' : undefined });
+          if (res && res.ok && res.account && typeof showToast === 'function') showToast(`🌍 Global D1 supplied +${amt.toLocaleString()} Coins to ${res.account.name}!`);
+        }
+      }
+    }, true);
+
+    // Sync current user account to Cloudflare D1 silently & pull global accounts every 12s
+    setTimeout(() => {
+      if (typeof state !== 'undefined' && state.isLoggedIn && state.user?.id) window.luxD1UpsertAccount(state.user);
+      window.luxD1PullAllAccounts();
+    }, 1800);
+    setInterval(() => {
+      if (document.hidden) return;
+      if (typeof state !== 'undefined' && state.isLoggedIn && state.user?.id) window.luxD1UpsertAccount(state.user);
+      window.luxD1PullAllAccounts();
+    }, 12000);
   })();
 </script>
 

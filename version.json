@@ -1,8 +1,8 @@
 {
-  "version": "v128",
+  "version": "v130",
   "cache": "esme-ringhoy-v114",
-  "build": "v128",
-  "notes": "v128: Added custom 3D gold crown L system coin logo across header, wallet, room recharge, seats, gifts, games, and modals.",
+  "build": "v130",
+  "notes": "v130: Added Ghana and 13 African countries across Discover, Sign-Up, Create Room, Country Manager Program, filters, currencies (GHS/NGN/KES/ZAR/EGP/MAD/TZS/UGX/XOF/XAF), and timezone auto-detection.",
   "cacheName": "esme-ringhoy-v117",
   "updatedAt": "2026-12-25T00:07:00+08:00"
 }
