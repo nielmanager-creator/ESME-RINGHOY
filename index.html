@@ -3304,7 +3304,7 @@
       ],
       firebaseConfig: { enabled: false, databaseURL: '', apiKey: '', authDomain: '', projectId: '' },
       wsConfig: (saved?.wsConfig && saved.wsConfig.url) ? saved.wsConfig : { url: 'wss://ntfy.sh/luxurious_realtime_data_global_sync/ws', enabled: true },
-      r2Config: (saved?.r2Config && saved.r2Config.uploadUrl) ? { ...saved.r2Config, uploadUrl: String(saved.r2Config.uploadUrl).replace(/\/+$/, '') === 'https://luxvoice.nielmanager.workers.dev' ? 'https://luxvoice-api.nielmanager.workers.dev' : saved.r2Config.uploadUrl, enabled: saved.r2Config.enabled !== false, publicBaseUrl: saved.r2Config.publicBaseUrl || 'https://pub-6db2d214ed2f4bf6b458c4bfc02e71de.r2.dev', bucket: saved.r2Config.bucket || 'luxvoiceapp' } : { enabled: true, s3Endpoint: 'https://bff4eae5fd2b00fa0bfa4784c6beaf4b.r2.cloudflarestorage.com', accountId: 'bff4eae5fd2b00fa0bfa4784c6beaf4b', bucket: 'luxvoiceapp', uploadUrl: 'https://luxvoice-api.nielmanager.workers.dev', publicBaseUrl: 'https://pub-6db2d214ed2f4bf6b458c4bfc02e71de.r2.dev', apiToken: '' },
+      r2Config: (saved?.r2Config && saved.r2Config.uploadUrl) ? { ...saved.r2Config, uploadUrl: String(saved.r2Config.uploadUrl).replace(/\/+$/, '') === 'https://luxvoice-api.nielmanager.workers.dev' ? 'https://luxvoice.nielmanager.workers.dev' : saved.r2Config.uploadUrl, enabled: saved.r2Config.enabled !== false, publicBaseUrl: saved.r2Config.publicBaseUrl || 'https://pub-6db2d214ed2f4bf6b458c4bfc02e71de.r2.dev', bucket: saved.r2Config.bucket || 'luxvoiceapp' } : { enabled: true, s3Endpoint: 'https://bff4eae5fd2b00fa0bfa4784c6beaf4b.r2.cloudflarestorage.com', accountId: 'bff4eae5fd2b00fa0bfa4784c6beaf4b', bucket: 'luxvoiceapp', uploadUrl: 'https://luxvoice.nielmanager.workers.dev', publicBaseUrl: 'https://pub-6db2d214ed2f4bf6b458c4bfc02e71de.r2.dev', apiToken: '' },
       wsStatus: 'connecting',
       livekitConfig: (saved?.livekitConfig && (saved.livekitConfig.tokenServerId || saved.livekitConfig.url)) ? saved.livekitConfig : { tokenServerId: 'luxuriousvoiceapp-17sgem', url: '', token: '', enabled: true },
       livekitStatus: 'standby',
@@ -24608,7 +24608,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
           <form id="lux-r2-form" class="space-y-2.5">
             <div>
               <label class="text-[10px] text-slate-400">Upload Worker / Endpoint URL</label>
-              <input id="r2-upload-url" type="url" value="${String(cfg.uploadUrl || '').replace(/"/g, '&quot;')}" placeholder="https://luxvoice-api.nielmanager.workers.dev" class="w-full mt-1 px-3 py-2 rounded-xl bg-black/60 border border-sky-400/40 text-xs text-white" required />
+              <input id="r2-upload-url" type="url" value="${String(cfg.uploadUrl || '').replace(/"/g, '&quot;')}" placeholder="https://luxvoice.nielmanager.workers.dev" class="w-full mt-1 px-3 py-2 rounded-xl bg-black/60 border border-sky-400/40 text-xs text-white" required />
             </div>
             <div>
               <label class="text-[10px] text-slate-400">Public Media Base URL (r2.dev / custom domain)</label>
@@ -24962,7 +24962,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
 
 <script id="lux-d1-global-db-v129">
   (function () {
-    const D1_BASE = 'https://luxvoice-api.nielmanager.workers.dev';
+    const D1_BASE = 'https://luxvoice.nielmanager.workers.dev';
     window.LUX_D1_BASE = D1_BASE;
 
     async function _d1Fetch(path, opts = {}) {

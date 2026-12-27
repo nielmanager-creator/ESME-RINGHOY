@@ -1,8 +1,8 @@
 {
-  "version": "v131",
+  "version": "v132",
   "cache": "esme-ringhoy-v114",
   "build": "v130",
-  "notes": "Switched R2 + D1 Worker API endpoint to luxvoice-api.nielmanager.workers.dev (with auto-migration).",
+  "notes": "Pointed R2 + D1 Worker API back to live luxvoice.nielmanager.workers.dev (with auto-migration).",
   "cacheName": "esme-ringhoy-v117",
   "updatedAt": "2026-12-25T00:07:00+08:00"
 }
