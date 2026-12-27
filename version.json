@@ -1,8 +1,8 @@
 {
-  "version": "v130",
+  "version": "v131",
   "cache": "esme-ringhoy-v114",
   "build": "v130",
-  "notes": "v130: Added Ghana and 13 African countries across Discover, Sign-Up, Create Room, Country Manager Program, filters, currencies (GHS/NGN/KES/ZAR/EGP/MAD/TZS/UGX/XOF/XAF), and timezone auto-detection.",
+  "notes": "Switched R2 + D1 Worker API endpoint to luxvoice-api.nielmanager.workers.dev (with auto-migration).",
   "cacheName": "esme-ringhoy-v117",
   "updatedAt": "2026-12-25T00:07:00+08:00"
 }
