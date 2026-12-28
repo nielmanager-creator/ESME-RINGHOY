@@ -4381,10 +4381,23 @@
       return null;
     }
 
+    let _fbAuthCooldownUntil = 0;
+    function _fbInCooldown() { return Date.now() < _fbAuthCooldownUntil; }
+    function _fbMarkSoftFallback(reason) {
+      _fbAuthCooldownUntil = Date.now() + 60000;
+      if (window.LUX_D1_BASE) {
+        state.syncStatus = 'connected';
+        state.syncError = null;
+      } else {
+        state.syncStatus = 'local';
+        state.syncError = reason || null;
+      }
+    }
+
     async function pushFirebaseNode(pathSuffix, data) {
       if (!String(pathSuffix || '').startsWith('lux_presence/')) broadcastWsPulse('node_push', pathSuffix);
       let base = getCleanDbUrl();
-      if (!base || !state.firebaseConfig?.enabled) return;
+      if (!base || !state.firebaseConfig?.enabled || _fbInCooldown()) return;
       const prevStatus = state.syncStatus;
       const bodyStr = JSON.stringify(data);
       try {
@@ -4421,18 +4434,14 @@
               }
             } catch (reErr) {}
           }
-          state.syncStatus = 'error';
-          state.syncError = 'Firebase Rules Locked (' + res.status + ')';
+          _fbMarkSoftFallback('Firebase Rules Locked (' + res.status + ')');
         } else if (res.status === 404) {
-          state.syncStatus = 'error';
-          state.syncError = 'DB Not Found (HTTP 404)';
+          _fbMarkSoftFallback('DB Not Found (HTTP 404)');
         } else {
-          state.syncStatus = 'error';
-          state.syncError = 'HTTP ' + res.status;
+          _fbMarkSoftFallback('HTTP ' + res.status);
         }
       } catch (e) {
-        state.syncStatus = 'error';
-        state.syncError = 'Network offline';
+        _fbMarkSoftFallback('Network offline');
       }
       if (state.syncStatus !== prevStatus && typeof render === 'function') render();
     }
@@ -5061,20 +5070,20 @@
 
     async function _openSingleFbStream(node) {
       const base = getCleanDbUrl();
-      if (!base || !state.firebaseConfig?.enabled || typeof EventSource === 'undefined' || document.hidden) return;
-      if (_fbStreams[node]) return; // Do NOT duplicate open streams
+      if (!base || !state.firebaseConfig?.enabled || _fbInCooldown() || typeof EventSource === 'undefined' || document.hidden) return;
+      if (_fbStreams[node]) return;
       if (node === 'lux_accounts' && typeof isCeoAccount === 'function' && !isCeoAccount()) return;
       try {
         const _tok = await ensureFirebaseAuthToken();
-        if (_fbStreams[node]) return;
+        if (_fbStreams[node] || _fbInCooldown()) return;
         const es = new EventSource(`${base}/${node}.json${_tok ? `?auth=${encodeURIComponent(_tok)}` : ''}`);
         es.addEventListener('put', () => scheduleSsePull());
         es.addEventListener('patch', () => scheduleSsePull());
         es.onerror = () => {
           try { es.close(); } catch (err) {}
           delete _fbStreams[node];
-          if (!document.hidden && state.firebaseConfig?.enabled) {
-            setTimeout(() => _openSingleFbStream(node), 6000);
+          if (!document.hidden && state.firebaseConfig?.enabled && !_fbInCooldown()) {
+            setTimeout(() => _openSingleFbStream(node), 20000);
           }
         };
         _fbStreams[node] = es;
@@ -5088,7 +5097,7 @@
     let _syncInFlight = false;
     async function pullLiveSync() {
       const base = getCleanDbUrl();
-      if (!base || !state.firebaseConfig?.enabled || _syncInFlight || document.hidden) return;
+      if (!base || !state.firebaseConfig?.enabled || _fbInCooldown() || _syncInFlight || document.hidden) return;
       _syncInFlight = true;
       const prevStatus = state.syncStatus;
       const prevErr = state.syncError;
@@ -5373,15 +5382,22 @@
             return;
           }
         }
-        state.syncStatus = inboxRes.ok ? 'connected' : 'error';
-        state.syncError = inboxRes.ok ? null : (inboxRes.status === 401 || inboxRes.status === 403 ? 'Firebase Rules Locked (' + inboxRes.status + ')' : (inboxRes.status === 0 ? 'Network offline' : 'HTTP ' + inboxRes.status));
+        if (inboxRes.ok) {
+          _fbAuthCooldownUntil = 0;
+          state.syncStatus = 'connected';
+          state.syncError = null;
+        } else {
+          if ((inboxRes.status === 401 || inboxRes.status === 403) && state.isLoggedIn && state.user?.email && state.user.email.includes('@') && typeof fbEmailAuthSync === 'function') {
+            try { await fbEmailAuthSync(state.user.email, state.user.pin || '123456', 'signin'); } catch (re) {}
+          }
+          _fbMarkSoftFallback(inboxRes.status === 401 || inboxRes.status === 403 ? 'Firebase Rules Locked (' + inboxRes.status + ')' : (inboxRes.status === 0 ? 'Network offline' : 'HTTP ' + inboxRes.status));
+        }
         if (changed || state.syncStatus !== prevStatus || state.syncError !== prevErr) {
           saveState();
           render();
         }
       } catch (e) {
-        state.syncStatus = 'error';
-        state.syncError = 'Network offline';
+        _fbMarkSoftFallback('Network offline');
       } finally {
         _syncInFlight = false;
       }
@@ -20235,12 +20251,12 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
     }
     setInterval(() => {
       if ((!document.hidden || (window.luxBgModeEnabled !== false && (state.activeRoomId || state.minimizedRoomId))) && state.isLoggedIn && state.firebaseConfig?.enabled && getCleanDbUrl()) pushOnlinePresence();
-    }, 6000);
+    }, 10000);
     setInterval(() => {
       if (!document.hidden && state.isLoggedIn && state.firebaseConfig?.enabled && getCleanDbUrl() && !state.activeGiftVideo && !state.hoSpinning && !state.jhSpinning && !state.luckyAutoCombo) {
         pullLiveSync();
       }
-    }, 2500);
+    }, 10000);
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden && state.isLoggedIn && state.firebaseConfig?.enabled && getCleanDbUrl()) {
         startFirebaseRealtimeStreams();
@@ -20335,7 +20351,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
 
   
     // ==================== AUTO UPDATE DETECTOR & UPDATE BUTTON (ALL USERS) ====================
-    const LUX_APP_VERSION = 'v136';
+    const LUX_APP_VERSION = 'v138';
     const LUX_APP_LIVE_URL = 'https://old-night-8fa8.nielmanager.workers.dev/';
     const LUX_APP_VERSION_URL = 'https://old-night-8fa8.nielmanager.workers.dev/version.json';
     window._luxWaitingSw = null;
