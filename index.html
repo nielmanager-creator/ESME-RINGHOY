@@ -5113,7 +5113,7 @@
           safeFetch(`${base}/lux_rooms.json${_q}`),
           safeFetch(`${base}/lux_room_msgs.json${_q}`),
           _isCeoSync ? safeFetch(`${base}/lux_accounts.json${_q}`) : _skip(),
-          _isCeoSync ? safeFetch(`${base}/lux_coin_transfers.json${_q}`) : _skip(),
+          safeFetch(`${base}/lux_coin_transfers.json${_q}`),
           safeFetch(`${base}/lux_moments.json${_q}`),
           safeFetch(`${base}/lux_presence.json${_q}`),
           _isCeoSync ? safeFetch(`${base}/lux_transactions.json${_q}`) : _skip(),
@@ -20351,7 +20351,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
 
   
     // ==================== AUTO UPDATE DETECTOR & UPDATE BUTTON (ALL USERS) ====================
-    const LUX_APP_VERSION = 'v138';
+    const LUX_APP_VERSION = 'v139';
     const LUX_APP_LIVE_URL = 'https://old-night-8fa8.nielmanager.workers.dev/';
     const LUX_APP_VERSION_URL = 'https://old-night-8fa8.nielmanager.workers.dev/version.json';
     window._luxWaitingSw = null;
@@ -25048,13 +25048,25 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
           if (remote.equippedFrame && remote.equippedFrame !== state.user.equippedFrame) { state.user.equippedFrame = remote.equippedFrame; changed = true; }
           if (remote.specialId && remote.specialId !== state.user.specialId) { state.user.specialId = remote.specialId; changed = true; }
           if (typeof remote.coins === 'number' && remote.coins > (state.user.coins || 0) && (remote.updatedAt || 0) > (state.user._d1LastCoinsAt || 0)) {
+            const delta = Math.round(remote.coins - (state.user.coins || 0));
             state.user.coins = remote.coins;
             state.user._d1LastCoinsAt = remote.updatedAt || Date.now();
+            changed = true;
+            if (delta > 0 && typeof showToast === 'function') {
+              showToast(`+${delta.toLocaleString()} Coins received in your wallet!`);
+            }
+          }
+          if (typeof remote.diamonds === 'number' && remote.diamonds > (state.user.diamonds || 0) && (remote.updatedAt || 0) > (state.user._d1LastDiamAt || 0)) {
+            state.user.diamonds = remote.diamonds;
+            state.user._d1LastDiamAt = remote.updatedAt || Date.now();
             changed = true;
           }
         }
       }
-      if (changed && typeof saveState === 'function') saveState();
+      if (changed) {
+        if (typeof saveState === 'function') saveState();
+        if (typeof render === 'function' && (typeof _luxIsUserTypingNow !== 'function' || !_luxIsUserTypingNow())) render();
+      }
       return changed;
     };
 
@@ -25168,17 +25180,18 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
       form.requestSubmit ? form.requestSubmit() : form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     }, true);
 
-    setTimeout(() => {
-      if (typeof state !== 'undefined' && state.isLoggedIn && state.user?.id) window.luxD1UpsertAccount(state.user);
-      window.luxD1PullAllAccounts();
-      window.luxD1PullRooms();
-    }, 1800);
+    async function _d1PullThenUpsert() {
+      await window.luxD1PullAllAccounts();
+      await window.luxD1PullRooms();
+      if (typeof state !== 'undefined' && state.isLoggedIn && state.user?.id) {
+        await window.luxD1UpsertAccount(state.user);
+      }
+    }
+    setTimeout(() => { _d1PullThenUpsert(); }, 1800);
     setInterval(() => {
       if (document.hidden) return;
-      if (typeof state !== 'undefined' && state.isLoggedIn && state.user?.id) window.luxD1UpsertAccount(state.user);
-      window.luxD1PullAllAccounts();
-      window.luxD1PullRooms();
-    }, 15000);
+      _d1PullThenUpsert();
+    }, 10000);
   })();
 </script>
 
