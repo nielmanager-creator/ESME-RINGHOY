@@ -1,8 +1,8 @@
 {
-  "version": "v139",
+  "version": "v141",
   "cache": "esme-ringhoy-v114",
   "build": "v130",
-  "notes": "Fixed cross-country/cross-device coin delivery: pull lux_coin_transfers for all users, D1 pull-before-upsert (10s), immediate wallet render() + toast on incoming coins/diamonds.",
+  "notes": "Added Ghana Official Manager animated MY LADY avatar frame, banner, and shield crest wired directly into CEO Command & renderFramedAvatar.",
   "cacheName": "esme-ringhoy-v117",
   "updatedAt": "2026-12-25T00:07:00+08:00",
   "url": "https://old-night-8fa8.nielmanager.workers.dev/"
