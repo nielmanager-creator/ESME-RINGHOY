@@ -1,0 +1,145 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "lux_system_config": {
+      ".read": "auth != null",
+      ".write": "auth != null && auth.token.email === 'nielmanager@gmail.com'"
+    },
+    "lux_accounts": {
+      ".read": "auth != null && auth.token.email === 'nielmanager@gmail.com'",
+      "$userId": {
+        ".read": "auth != null && (auth.token.email === 'nielmanager@gmail.com' || data.child('email').val() === auth.token.email || auth.uid === $userId)",
+        ".write": "auth != null && (auth.token.email === 'nielmanager@gmail.com' || (!data.exists() && newData.child('email').val() === auth.token.email) || data.child('email').val() === auth.token.email || auth.uid === $userId)",
+        ".validate": "newData.hasChildren(['email'])",
+        "coins": {
+          ".write": "auth != null && auth.token.email === 'nielmanager@gmail.com'",
+          ".validate": "newData.isNumber() && newData.val() >= 0"
+        },
+        "diamonds": {
+          ".write": "auth != null && auth.token.email === 'nielmanager@gmail.com'",
+          ".validate": "newData.isNumber() && newData.val() >= 0"
+        },
+        "vipLevel": {
+          ".write": "auth != null && auth.token.email === 'nielmanager@gmail.com'",
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 15"
+        },
+        "role": {
+          ".write": "auth != null && auth.token.email === 'nielmanager@gmail.com'",
+          ".validate": "newData.isString()"
+        },
+        "isCEO": {
+          ".write": "auth != null && auth.token.email === 'nielmanager@gmail.com'",
+          ".validate": "newData.isBoolean()"
+        }
+      }
+    },
+    "lux_id_registry": {
+      ".read": "auth != null",
+      "$emailKey": {
+        ".write": "auth != null && (auth.token.email === 'nielmanager@gmail.com' || !data.exists() || data.child('email').val() === auth.token.email)"
+      }
+    },
+    "lux_transactions": {
+      ".read": "auth != null && auth.token.email === 'nielmanager@gmail.com'",
+      "$txId": {
+        ".read": "auth != null && (data.child('email').val() === auth.token.email || data.child('uid').val() === auth.uid || auth.token.email === 'nielmanager@gmail.com')",
+        ".write": "auth != null && auth.token.email === 'nielmanager@gmail.com'",
+        ".validate": "newData.hasChildren(['type', 'amount']) && newData.child('amount').isNumber()"
+      }
+    },
+    "lux_coin_transfers": {
+      ".read": "auth != null && auth.token.email === 'nielmanager@gmail.com'",
+      "$transferId": {
+        ".read": "auth != null && (data.child('fromUid').val() === auth.uid || data.child('toUid').val() === auth.uid || auth.token.email === 'nielmanager@gmail.com')",
+        ".write": "auth != null && auth.token.email === 'nielmanager@gmail.com'",
+        ".validate": "newData.hasChildren(['amount']) && newData.child('amount').isNumber() && newData.child('amount').val() > 0"
+      }
+    },
+    "lux_gift_credits": {
+      ".read": "auth != null && auth.token.email === 'nielmanager@gmail.com'",
+      "$creditId": {
+        ".read": "auth != null && (data.child('toUid').val() === auth.uid || data.child('fromUid').val() === auth.uid || auth.token.email === 'nielmanager@gmail.com')",
+        ".write": "auth != null && auth.token.email === 'nielmanager@gmail.com'",
+        ".validate": "newData.hasChildren(['amount']) && newData.child('amount').isNumber() && newData.child('amount').val() > 0"
+      }
+    },
+    "lux_red_pockets": {
+      ".read": "auth != null",
+      "$pocketId": {
+        ".write": "auth != null && (!data.exists() || auth.token.email === 'nielmanager@gmail.com' || newData.child('remaining').val() >= 0)",
+        "totalCoins": {
+          ".validate": "newData.isNumber() && newData.val() > 0 && (!data.exists() || newData.val() === data.val())"
+        },
+        "remaining": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && (!data.exists() || newData.val() <= data.val())"
+        }
+      }
+    },
+    "lux_rooms": {
+      ".read": "auth != null",
+      "$roomId": {
+        ".write": "auth != null"
+      }
+    },
+    "lux_room_msgs": {
+      "$roomId": {
+        ".read": "auth != null",
+        "$msgId": {
+          ".write": "auth != null && (!data.exists() || auth.token.email === 'nielmanager@gmail.com')",
+          "text": {
+            ".validate": "newData.isString() && newData.val().length <= 500"
+          }
+        }
+      }
+    },
+    "lux_moments": {
+      ".read": "auth != null",
+      "$momentId": {
+        ".write": "auth != null && (!data.exists() || data.child('authorUid').val() === auth.uid || auth.token.email === 'nielmanager@gmail.com')"
+      }
+    },
+    "lux_inbox": {
+      ".read": "auth != null",
+      "$msgId": {
+        ".write": "auth != null && (!data.exists() || auth.token.email === 'nielmanager@gmail.com')"
+      }
+    },
+    "lux_presence": {
+      ".read": "auth != null",
+      "$uid": {
+        ".write": "auth != null"
+      }
+    },
+    "lux_video_calls": {
+      "$callId": {
+        ".read": "auth != null",
+        ".write": "auth != null"
+      }
+    },
+    "lux_families": {
+      ".read": "auth != null",
+      ".write": "auth != null"
+    },
+    "lux_family_chats": {
+      ".read": "auth != null",
+      ".write": "auth != null"
+    },
+    "lux_global_banners": {
+      ".read": "auth != null",
+      ".write": "auth != null && auth.token.email === 'nielmanager@gmail.com'"
+    },
+    "lux_withdrawal_requests": {
+      ".read": "auth != null && auth.token.email === 'nielmanager@gmail.com'",
+      "$reqId": {
+        ".write": "auth != null && (!data.exists() || auth.token.email === 'nielmanager@gmail.com')"
+      }
+    },
+    "lux_topup_requests": {
+      ".read": "auth != null && auth.token.email === 'nielmanager@gmail.com'",
+      "$reqId": {
+        ".write": "auth != null && (!data.exists() || auth.token.email === 'nielmanager@gmail.com')"
+      }
+    }
+  }
+}

@@ -1,6 +1,6 @@
 {
-  "version": "v161",
+  "version": "v162",
   "app": "LUX VOICE CHAT ROOM",
   "url": "https://old-night-8fa8.nielmanager.workers.dev/",
-  "notes": "Updated economy rules: $1 = 2M Coins, 4M Diamonds = $1 ($10/40M min withdrawal), country-assigned Seller Withdrawal, 10% weekly Room Rewards auto-sent every Monday, 70% normal gift share, 5% lucky gift share."
+  "notes": "Server-authoritative Cloudflare R2+D1 Worker API bridge (CSPRNG 40% RTP spins, atomic gift & withdrawable diamonds ledger, country-assigned seller payouts, CEO secret auth). Coins/Chips are strictly virtual tokens for games & gifts."
 }

@@ -2656,6 +2656,80 @@
   </table>
   <p style="margin-top:16px;font-size:11px;color:#64748b;">Rates: $1.00 = 2,000,000 Coins &bull; Withdrawal Min: $10.00 (40,000,000 Diamonds) &bull; All position commissions are automatically credited in real time.</p>
 
+<script id="lux-server-api-v162">
+  (function () {
+    const WORKER_BASE = 'https://luxvoice.nielmanager.workers.dev';
+    window.LUX_ECONOMY_MODE = 'VIRTUAL_CHIPS_WITHDRAWABLE_DIAMONDS';
+    window.LUX_SERVER_API = Object.freeze({
+      baseUrl: WORKER_BASE,
+      version: 'v162',
+      tokenLabel: 'Coins / Chips (Games & Gifts)',
+      diamondLabel: 'Withdrawable Diamonds',
+      async _req(path, opts) {
+        const res = await fetch(WORKER_BASE + path, Object.assign({
+          headers: { 'Content-Type': 'application/json' },
+          cache: 'no-store'
+        }, opts || {}));
+        const data = await res.json().catch(function () { return { ok: false, error: 'Invalid server response' }; });
+        if (!res.ok) throw Object.assign(new Error(data.error || ('HTTP ' + res.status)), { status: res.status, data: data });
+        return data;
+      },
+      health: function () { return this._req('/api/health'); },
+      spin: function (accountId, gameId, betCoins) {
+        return this._req('/api/game/spin', { method: 'POST', body: JSON.stringify({ accountId: accountId, gameId: gameId, betCoins: betCoins }) });
+      },
+      sendGift: function (payload) {
+        return this._req('/api/gift/send', { method: 'POST', body: JSON.stringify(payload) });
+      },
+      withdraw: function (payload) {
+        return this._req('/api/withdraw', { method: 'POST', body: JSON.stringify(payload) });
+      },
+      ledger: function (accountId) {
+        return this._req('/api/ledger?accountId=' + encodeURIComponent(accountId || ''));
+      }
+    });
+
+    window.luxApiSpin = function (gameId, betCoins) {
+      var id = (typeof state !== 'undefined' && state.currentUser && state.currentUser.id) || '';
+      return window.LUX_SERVER_API.spin(id, gameId, betCoins);
+    };
+    window.luxApiSendGift = function (payload) { return window.LUX_SERVER_API.sendGift(payload); };
+    window.luxApiWithdraw = function (payload) { return window.LUX_SERVER_API.withdraw(payload); };
+    window.luxApiLedger = function (accountId) { return window.LUX_SERVER_API.ledger(accountId); };
+
+    function injectDisclosures() {
+      var wdCountry = document.getElementById('wd-country');
+      if (wdCountry && !document.getElementById('lux-v162-wd-note')) {
+        var wdWrap = wdCountry.closest('.space-y-3, .p-4, section, div');
+        if (wdWrap && wdWrap.parentElement) {
+          var note = document.createElement('div');
+          note.id = 'lux-v162-wd-note';
+          note.style.cssText = 'margin:10px 0;padding:10px 12px;border-radius:12px;background:rgba(15,23,42,0.72);border:1px solid rgba(250,204,21,0.28);font-size:11px;line-height:1.45;color:#e2e8f0;';
+          note.innerHTML = '<strong style="color:#fde047;">Withdrawable Diamonds</strong> · Rate: 4,000,000 Diamonds = $1 (Min: 40,000,000). Earned from gifts, hosting &amp; 10% weekly Monday room rewards, settled by your assigned country seller.';
+          wdWrap.parentElement.insertBefore(note, wdWrap);
+        }
+      }
+      var gamesHook = document.querySelector('[data-page="games"], #page-games, #games-hub');
+      if (gamesHook && !document.getElementById('lux-v162-chip-note')) {
+        var gNote = document.createElement('div');
+        gNote.id = 'lux-v162-chip-note';
+        gNote.style.cssText = 'margin:8px 12px;padding:8px 12px;border-radius:12px;background:rgba(15,23,42,0.72);border:1px solid rgba(56,189,248,0.25);font-size:11px;line-height:1.4;color:#cbd5e1;text-align:center;';
+        gNote.innerHTML = 'Coins &amp; Chips are virtual entertainment tokens used strictly to play games and send gifts inside LUX.';
+        gamesHook.insertBefore(gNote, gamesHook.firstChild);
+      }
+    }
+    var obs = new MutationObserver(injectDisclosures);
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', function () {
+        injectDisclosures();
+        obs.observe(document.body, { childList: true, subtree: true });
+      });
+    } else {
+      injectDisclosures();
+      obs.observe(document.body, { childList: true, subtree: true });
+    }
+  })();
+</script>
 </body></html>`;
     }
 
@@ -20785,7 +20859,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
 
   
     // ==================== AUTO UPDATE DETECTOR & UPDATE BUTTON (ALL USERS) ====================
-    const LUX_APP_VERSION = 'v161';
+    const LUX_APP_VERSION = 'v162';
     const LUX_APP_LIVE_URL = 'https://old-night-8fa8.nielmanager.workers.dev/';
     const LUX_APP_VERSION_URL = 'https://old-night-8fa8.nielmanager.workers.dev/version.json';
     window._luxWaitingSw = null;
