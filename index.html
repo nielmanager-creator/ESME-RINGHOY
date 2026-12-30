@@ -1,37 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script id="lux-full-wipe-v164">
-  (function () {
-    try {
-      var FLAG = 'lux_wipe_v164_done';
-      if (localStorage.getItem(FLAG) === '1') return;
-      // Preserve nothing from old cached balances, accounts, rooms, or histories
-      try { localStorage.clear(); } catch (e) {}
-      try { sessionStorage.clear(); } catch (e) {}
-      try { localStorage.setItem(FLAG, '1'); } catch (e) {}
-      // Purge old PWA caches so stale v161/v162/v163 assets or balances never reload
-      if ('caches' in window && caches.keys) {
-        caches.keys().then(function (keys) {
-          keys.forEach(function (k) {
-            if (k !== 'esme-ringhoy-v164') caches.delete(k).catch(function () {});
-          });
-        }).catch(function () {});
-      }
-      // Best-effort clear IndexedDB if any browser SDK stored offline data
-      if (window.indexedDB && typeof window.indexedDB.databases === 'function') {
-        window.indexedDB.databases().then(function (dbs) {
-          (dbs || []).forEach(function (db) {
-            if (db && db.name) {
-              try { window.indexedDB.deleteDatabase(db.name); } catch (e) {}
-            }
-          });
-        }).catch(function () {});
-      }
-    } catch (e) {}
-  })();
-</script>
-
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content" />
   <title>LUXURIOUS VOICE CHAT ROOM</title>
@@ -2430,10 +2399,10 @@
     // ==================== OFFICIAL LUX VOICE RULES ENGINE (v45) ====================
     const LUX_RULES = {
       COINS_PER_USD: 2000000,      // $1 purchases 2,000,000 Coins (2M)
-      POINTS_PER_USD: 4000000,     // 4,000,000 Diamonds/Points = $1 USD withdrawal (4M)
-      DIAMONDS_PER_USD: 4000000,   // 4M Diamonds = $1 USD withdrawal
+      POINTS_PER_USD: 100000,      // 100,000 Points = $1 USD (1M Points = $10 min withdraw)     // 4,000,000 Diamonds/Points = $1 USD withdrawal (4M)
+      DIAMONDS_PER_USD: 100000,    // 100,000 Points/Diamonds = $1 USD   // 4M Diamonds = $1 USD withdrawal
       ROOM_REWARDS_WEEKLY_RATIO: 0.10, // 10% weekly room rewards auto-sent every Monday to room owner
-      GIFT_SHARE: 0.70,            // Normal gifts: 70% share
+      GIFT_SHARE: 0.80,            // Revised Audio Tasking policy: 80% gift income            // Normal gifts: 70% share
       LUCKY_GIFT_SHARE: 0.05,      // Lucky gifts: 5% share
       VALID_DAY_MIC_SECS: 7200,    // 2 hours valid mic time = 1 valid LIVE day
       CROWN_MIC_BONUS_COINS: 1000, // 1,000 Coins per 1 hr Crown Mic (max 2x/day)
@@ -20816,7 +20785,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
 
   
     // ==================== AUTO UPDATE DETECTOR & UPDATE BUTTON (ALL USERS) ====================
-    const LUX_APP_VERSION = 'v164';
+    const LUX_APP_VERSION = 'v165';
     const LUX_APP_LIVE_URL = 'https://old-night-8fa8.nielmanager.workers.dev/';
     const LUX_APP_VERSION_URL = 'https://old-night-8fa8.nielmanager.workers.dev/version.json';
     window._luxWaitingSw = null;
@@ -26167,7 +26136,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
     window.LUX_ECONOMY_MODE = 'VIRTUAL_CHIPS_WITHDRAWABLE_DIAMONDS';
     window.LUX_SERVER_API = Object.freeze({
       baseUrl: WORKER_BASE,
-      version: 'v164',
+      version: 'v165',
       tokenLabel: 'Coins / Chips (Games & Gifts)',
       diamondLabel: 'Withdrawable Diamonds',
       async _req(path, opts) {
@@ -26231,6 +26200,63 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
       });
     } else {
       injectDisclosures();
+      obs.observe(document.body, { childList: true, subtree: true });
+    }
+  })();
+</script>
+<script id="lux-audio-policy-v165">
+  (function () {
+    window.LUX_AUDIO_TASKING_POLICY = Object.freeze({
+      version: 'v165',
+      title: 'Audio Tasking Policy',
+      giftIncomeShare: 0.80,
+      luckyGiftsEnabled: true,
+      newbieTwoHourPoints: 100000,
+      oldHostTwoHourPoints: 5000,
+      selfTradeAllowed: true,
+      moreGamesEnabled: true,
+      minWithdrawPoints: 1000000,
+      minWithdrawUsd: 10,
+      pointsPerUsd: 100000,
+      selfWithdrawalChannels: ['USDT (TRC20/BEP20)', 'Binance Pay'],
+      faceAuthRequired: true,
+      resetSchedule: 'New Day, same Poppo Time'
+    });
+
+    function applyPolicyUI() {
+      // Update withdraw disclosure note to new Audio Tasking Policy
+      var wdNote = document.getElementById('lux-v162-wd-note');
+      if (wdNote) {
+        wdNote.innerHTML =
+          '<strong style="color:#fde047;">Audio Tasking Policy · Self Withdrawal</strong><br>' +
+          '80% Gift Income &bull; Lucky Gifts &bull; 2hrs = 100K pts (Newbie) / 5K pts (Old Host) &bull; SelfLove / Self Trade<br>' +
+          'Min Withdraw: <strong>1,000,000 Points ($10)</strong> via <strong>USDT &amp; Binance</strong> &bull; Face Authentication required &bull; New Day, same Poppo Time.';
+      }
+      // Ensure USDT and Binance Pay are available in #wd-channel dropdown
+      var ch = document.getElementById('wd-channel');
+      if (ch && ch.tagName === 'SELECT') {
+        ['USDT (TRC20)', 'USDT (BEP20)', 'Binance Pay'].forEach(function (label) {
+          var exists = Array.prototype.some.call(ch.options, function (o) {
+            return String(o.value || o.text || '').toLowerCase() === label.toLowerCase();
+          });
+          if (!exists) {
+            var opt = document.createElement('option');
+            opt.value = label;
+            opt.textContent = label + ' (Self Withdrawal)';
+            ch.insertBefore(opt, ch.firstChild);
+          }
+        });
+      }
+    }
+
+    var obs = new MutationObserver(applyPolicyUI);
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', function () {
+        applyPolicyUI();
+        obs.observe(document.body, { childList: true, subtree: true });
+      });
+    } else {
+      applyPolicyUI();
       obs.observe(document.body, { childList: true, subtree: true });
     }
   })();

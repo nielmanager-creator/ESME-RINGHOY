@@ -1,6 +1,6 @@
 {
-  "version": "v164",
+  "version": "v165",
   "app": "LUX VOICE CHAT ROOM",
   "url": "https://old-night-8fa8.nielmanager.workers.dev/",
-  "notes": "One-time full client data wipe (clears all cached users, coins, diamonds, rooms, history, IndexedDB & old caches once per device) for a clean launch reset."
+  "notes": "Revised Audio Tasking Policy: 80% gift income, Lucky gifts, 2hrs=100k pts (Newbie) / 5k pts (Old host), SelfLove/Self trade, More Games, 1M pts ($10) min self-withdrawal via USDT & Binance, Face Authentication, New Day same Poppo Time. Removed v164 auto-wipe so accounts stay safe."
 }
