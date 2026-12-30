@@ -1721,73 +1721,20 @@
 
 
   <style id="lux-v118-frame-and-typing-css">
-    /* Universal Profile & Frame Fit System (v159): exact 78% inner photo / 118% frame overlay across all sizes */
-    .lux-framed-avatar-host {
-      position: relative !important;
-      display: inline-flex !important;
-      align-items: center !important;
-      justify-content: center !important;
-      aspect-ratio: 1 / 1 !important;
-      flex-shrink: 0 !important;
-      overflow: visible !important;
-    }
-    .lux-framed-avatar-inner {
-      position: relative !important;
-      z-index: 0 !important;
-      width: 78% !important;
-      height: 78% !important;
-      aspect-ratio: 1 / 1 !important;
-      border-radius: 9999px !important;
-      overflow: hidden !important;
-      flex-shrink: 0 !important;
-      display: flex !important;
-      align-items: center !important;
-      justify-content: center !important;
-      padding: 0 !important;
-      margin: 0 !important;
-    }
-    .lux-framed-avatar-inner > img {
-      width: 100% !important;
-      height: 100% !important;
-      aspect-ratio: 1 / 1 !important;
-      object-fit: cover !important;
-      object-position: center center !important;
-      border-radius: 9999px !important;
-      display: block !important;
-    }
+    .lux-framed-avatar-host { position: relative; aspect-ratio: 1 / 1; overflow: visible !important; }
+    .lux-framed-avatar-inner { position: relative; z-index: 0; aspect-ratio: 1 / 1; border-radius: 9999px; overflow: hidden; }
     .lux-framed-avatar-overlay {
       position: absolute !important;
       left: 50% !important;
       top: 50% !important;
-      width: 118% !important;
-      height: 118% !important;
+      width: 120% !important;
+      height: 120% !important;
       max-width: none !important;
       max-height: none !important;
       transform: translate(-50%, -50%) !important;
       object-fit: contain !important;
-      object-position: center center !important;
       pointer-events: none !important;
-      user-select: none !important;
       z-index: 10 !important;
-    }
-    .lux-unframed-avatar-host {
-      position: relative !important;
-      display: inline-flex !important;
-      align-items: center !important;
-      justify-content: center !important;
-      aspect-ratio: 1 / 1 !important;
-      flex-shrink: 0 !important;
-      border-radius: 9999px !important;
-      overflow: hidden !important;
-    }
-    .lux-unframed-avatar-host > img {
-      width: 100% !important;
-      height: 100% !important;
-      aspect-ratio: 1 / 1 !important;
-      object-fit: cover !important;
-      object-position: center center !important;
-      border-radius: 9999px !important;
-      display: block !important;
     }
     html, body { overflow-anchor: none; }
   </style>
@@ -2834,7 +2781,7 @@
 
     const NOBLES_TIERS = [
       {
-        lvl: 1, name: 'Knight', priceLabel: '1.05M', cost: 1050000, dailyReturn: 17500, returnPct: 50, xp: '×1.1',
+        lvl: 1, name: 'Knight', priceLabel: '1.05M', cost: 1050000, dailyReturn: 10500, xp: '×1.1',
         powerScore: 18, rightsCount: 7, badge: '🛡️', rideIcon: '🐎', rideName: 'Emerald Warhorse',
         accent: '#34d399', aura: 'rgba(16,185,129,0.50)', ringSpeed: '4.8s',
         ringGrad: 'conic-gradient(#10b981, #a7f3d0, #059669, #34d399, #10b981)',
@@ -2855,7 +2802,7 @@
         discountPct: 0, hasBubble: false, hasCs: false, frameIdx: 0, frameId: 'noble_1', bannerImg: ASSETS.bannerNoble1, profileBgImg: ASSETS.profileBgNoble1, bgEffectImg: ASSETS.bgFxNoble1, profileCardImg: ASSETS.profileCardNoble1, profileAnimImg: ASSETS.profileAnimNoble1, roomBgImg: ASSETS.roomBgNoble1
       },
       {
-        lvl: 2, name: 'Baron', priceLabel: '5.25M', cost: 5250000, dailyReturn: 87500, returnPct: 50, xp: '×1.2',
+        lvl: 2, name: 'Baron', priceLabel: '5.25M', cost: 5250000, dailyReturn: 54250, xp: '×1.2',
         powerScore: 34, rightsCount: 7, badge: '💠', rideIcon: '🐘', rideName: 'Sapphire Elephant',
         accent: '#60a5fa', aura: 'rgba(59,130,246,0.55)', ringSpeed: '4.0s',
         ringGrad: 'conic-gradient(#3b82f6, #bae6fd, #1d4ed8, #38bdf8, #3b82f6)',
@@ -2877,7 +2824,7 @@
         discountPct: 0, hasBubble: false, hasCs: false, frameIdx: 1, frameId: 'noble_2', bannerImg: ASSETS.bannerNoble2, profileBgImg: ASSETS.profileBgNoble2, bgEffectImg: ASSETS.bgFxNoble2, profileCardImg: ASSETS.profileCardNoble2, profileAnimImg: ASSETS.profileAnimNoble2, roomBgImg: ASSETS.roomBgNoble2
       },
       {
-        lvl: 3, name: 'Viscount', priceLabel: '22.50M', cost: 22500000, dailyReturn: 375000, returnPct: 50, xp: '×1.3',
+        lvl: 3, name: 'Viscount', priceLabel: '22.50M', cost: 22500000, dailyReturn: 240000, xp: '×1.3',
         powerScore: 52, rightsCount: 7, badge: '🔮', rideIcon: '🐅', rideName: 'Crystal Tiger',
         accent: '#c084fc', aura: 'rgba(168,85,247,0.58)', ringSpeed: '3.2s',
         ringGrad: 'conic-gradient(#a855f7, #f5d0fe, #6d28d9, #e879f9, #a855f7)',
@@ -2900,7 +2847,7 @@
         discountPct: 2, hasBubble: false, hasCs: false, frameIdx: 2, frameId: 'noble_3', bannerImg: ASSETS.bannerNoble3, profileBgImg: ASSETS.profileBgNoble3, bgEffectImg: ASSETS.bgFxNoble3, profileCardImg: ASSETS.profileCardNoble3, profileAnimImg: ASSETS.profileAnimNoble3, roomBgImg: ASSETS.roomBgNoble3
       },
       {
-        lvl: 4, name: 'Earl', priceLabel: '45M', cost: 45000000, dailyReturn: 750000, returnPct: 50, xp: '×1.5',
+        lvl: 4, name: 'Earl', priceLabel: '45M', cost: 45000000, dailyReturn: 495000, xp: '×1.5',
         powerScore: 70, rightsCount: 7, badge: '🦅', rideIcon: '🦅', rideName: 'Scarlet Eagle',
         accent: '#fb7185', aura: 'rgba(225,29,72,0.62)', ringSpeed: '2.6s',
         ringGrad: 'conic-gradient(#f43f5e, #fde68a, #9f1239, #fb7185, #f43f5e)',
@@ -2924,7 +2871,7 @@
         discountPct: 2, hasBubble: true, hasCs: false, frameIdx: 3, frameId: 'noble_4', bannerImg: ASSETS.bannerNoble4, profileBgImg: ASSETS.profileBgNoble4, bgEffectImg: ASSETS.bgFxNoble4, profileCardImg: ASSETS.profileCardNoble4, profileAnimImg: ASSETS.profileAnimNoble4, roomBgImg: ASSETS.roomBgNoble4
       },
       {
-        lvl: 5, name: 'Marquis', priceLabel: '105M', cost: 105000000, dailyReturn: 1750000, returnPct: 50, xp: '×1.7',
+        lvl: 5, name: 'Marquis', priceLabel: '105M', cost: 105000000, dailyReturn: 1190000, xp: '×1.7',
         powerScore: 86, rightsCount: 7, badge: '🦁', rideIcon: '🦁', rideName: 'Golden Lion',
         accent: '#fbbf24', aura: 'rgba(245,158,11,0.68)', ringSpeed: '2.0s',
         ringGrad: 'conic-gradient(#fbbf24, #fef3c7, #b45309, #f59e0b, #fbbf24)',
@@ -2949,7 +2896,7 @@
         discountPct: 5, hasBubble: true, hasCs: false, frameIdx: 4, frameId: 'noble_5', bannerImg: ASSETS.bannerNoble5, profileBgImg: ASSETS.profileBgNoble5, bgEffectImg: ASSETS.bgFxNoble5, profileCardImg: ASSETS.profileCardNoble5, profileAnimImg: ASSETS.profileAnimNoble5, roomBgImg: ASSETS.roomBgNoble5
       },
       {
-        lvl: 6, name: 'King', priceLabel: '375M', cost: 375000000, dailyReturn: 6250000, returnPct: 50, xp: '×2.0',
+        lvl: 6, name: 'King', priceLabel: '375M', cost: 375000000, dailyReturn: 4375000, xp: '×2.0',
         powerScore: 100, rightsCount: 7, badge: '👑', rideIcon: '🐉', rideName: 'Imperial Dragon',
         accent: '#fde68a', aura: 'rgba(253,230,138,0.82)', ringSpeed: '1.45s',
         ringGrad: 'conic-gradient(#fde68a, #ec4899, #a855f7, #38bdf8, #f59e0b, #fde68a)',
@@ -3727,17 +3674,17 @@
     }
 
 
-    function renderFramedAvatar(avatarSrc, frameId, sizeClass = 'w-20 h-20', imgPad = '') {
+    function renderFramedAvatar(avatarSrc, frameId, sizeClass = 'w-20 h-20', imgPad = 'p-[12%]') {
       const frame = VIP_FRAMES.find(f => f.id === frameId);
       if (!frame) {
-        return `<div class="lux-unframed-avatar-host ${sizeClass} p-[2px] bg-gradient-to-tr from-[#996515] via-[#fde68a] to-[#d4af37] shadow-xl"><img decoding="async" src="${avatarSrc}" class="bg-[#0b0c14]" loading="lazy" /></div>`;
+        return `<div class="${sizeClass} aspect-square shrink-0 rounded-full p-[2px] bg-gradient-to-tr from-[#996515] via-[#fde68a] to-[#d4af37] shadow-xl overflow-hidden"><img decoding="async" src="${avatarSrc}" class="w-full h-full aspect-square rounded-full object-cover bg-[#0b0c14]" loading="lazy" /></div>`;
       }
       return `
-        <div class="lux-framed-avatar-host ${sizeClass}">
-          <div class="lux-framed-avatar-inner bg-[#0b0c14] shadow-inner">
-            <img decoding="async" src="${avatarSrc}" loading="lazy" />
+        <div class="lux-framed-avatar-host relative ${sizeClass} aspect-square shrink-0 flex items-center justify-center overflow-visible">
+          <div class="lux-framed-avatar-inner w-[76%] h-[76%] aspect-square overflow-hidden rounded-full flex items-center justify-center bg-[#0b0c14] shadow-inner relative z-0">
+            <img decoding="async" src="${avatarSrc}" class="w-full h-full aspect-square rounded-full object-cover" loading="lazy" />
           </div>
-          <img decoding="async" src="${frame.img}" class="lux-framed-avatar-overlay" loading="lazy" />
+          <img decoding="async" src="${frame.img}" class="lux-framed-avatar-overlay pointer-events-none" loading="lazy" />
         </div>
       `;
     }
@@ -9657,7 +9604,7 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="px
                   <div class="my-1 text-center">
                     <div class="text-2xl mb-0.5" style="filter:drop-shadow(0 0 12px ${tier.aura});">🪙</div>
                     <p class="text-xs font-black text-[#fde68a]">+${tier.dailyReturn.toLocaleString()}/day</p>
-                    <p class="text-[9px] text-emerald-300 font-semibold">${(monthlyReturn / 1000000).toFixed(2)}M / 30d (50% back)</p>
+                    <p class="text-[9px] text-emerald-300 font-semibold">${(monthlyReturn / 1000000).toFixed(2)}M / 30 days</p>
                   </div>
                   <p class="text-[10px] font-bold text-white leading-tight text-center">Claimable Daily</p>
                 </div>
@@ -10013,9 +9960,11 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="px
               <div class="relative z-10 px-4 pb-4 -mt-12">
                 <!-- Centerpiece Avatar + Optional CP Partner -->
                 <div class="relative flex items-end justify-center">
-                  <div class="relative inline-flex items-center justify-center w-[96px] h-[96px]">
-                    ${renderFramedAvatar(prof.avatar || state.user.avatar, prof.equippedFrame || null, 'w-[96px] h-[96px]')}
-                    <span class="absolute bottom-1.5 right-1.5 z-20 w-5 h-5 rounded-full bg-emerald-500 border-2 border-[#071116] flex items-center justify-center text-white shadow" title="Verified Member">
+                  <div class="relative p-[3px] rounded-full bg-gradient-to-b from-[#fde68a] via-[#d4af37] to-[#7c5c10] shadow-[0_10px_28px_rgba(0,0,0,0.65)]">
+                    <div class="rounded-full bg-[#071116] p-[2px]">
+                      ${renderFramedAvatar(prof.avatar || state.user.avatar, prof.equippedFrame || null, 'w-[84px] h-[84px]', 'p-2')}
+                    </div>
+                    <span class="absolute bottom-1 right-1 w-5 h-5 rounded-full bg-emerald-500 border-2 border-[#071116] flex items-center justify-center text-white shadow" title="Verified Member">
                       <i data-lucide="check" class="w-3 h-3"></i>
                     </span>
                   </div>
@@ -16448,27 +16397,15 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
             const lvl = Number(el.dataset.lvl || state.user.vipLevel || 0);
             const tier = getNobleTier(lvl);
             if (!tier || (state.user.vipLevel || 0) < lvl) return;
-            const nowMs = Date.now();
-            if (state.nobleExpiresAt && nowMs > state.nobleExpiresAt) {
-              showToast('Your 30-day Noble purchase month has ended. Renew to claim 50% coins back.', 'error');
-              return;
-            }
-            if ((state.nobleClaimsUsed || 0) >= 30) {
-              showToast('All 30 daily coin returns (50% back) for this purchase month are claimed!', 'error');
-              return;
-            }
             const today = new Date().toISOString().slice(0, 10);
             if (state.lastNobleClaimDate === today) {
               showToast('Today\'s Noble coin return already claimed!', 'error');
               return;
             }
             state.lastNobleClaimDate = today;
-            state.nobleClaimsUsed = (state.nobleClaimsUsed || 0) + 1;
-            const safeDaily = Math.round((tier.cost * 0.50) / 30);
-            state.user.coins = (state.user.coins || 0) + safeDaily;
-            recordTransaction('vip', safeDaily, 'Coins', `${tier.name} Daily Return (${state.nobleClaimsUsed}/30 • 50% Back)`);
+            state.user.coins = (state.user.coins || 0) + tier.dailyReturn;
             saveState(); render();
-            showToast(`🪙 +${safeDaily.toLocaleString()} ${tier.name} Daily Coins claimed (${state.nobleClaimsUsed}/30 days)!`);
+            showToast(`🪙 +${tier.dailyReturn.toLocaleString()} ${tier.name} Daily Coins claimed!`);
           }
           else if (action === 'activate-noble-lvl') {
             const lvl = Number(el.dataset.lvl);
@@ -16489,10 +16426,6 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
             state.user.coins -= cost;
             recordTransaction('vip', -cost, 'Coins', `Activated ${tier.name} (VIP ${lvl})`, { balanceAfter: state.user.coins });
             state.user.vipLevel = lvl;
-            state.nobleActivatedAt = Date.now();
-            state.nobleExpiresAt = Date.now() + (30 * 24 * 60 * 60 * 1000);
-            state.nobleClaimsUsed = 0;
-            state.lastNobleClaimDate = null;
             const fObj = VIP_FRAMES.find(f => f.id === tier.frameId) || VIP_FRAMES[tier.frameIdx];
             if (fObj) {
               state.user.unlockedFrames = Array.from(new Set([...(state.user.unlockedFrames || []), fObj.id]));
@@ -20697,7 +20630,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
 
   
     // ==================== AUTO UPDATE DETECTOR & UPDATE BUTTON (ALL USERS) ====================
-    const LUX_APP_VERSION = 'v160';
+    const LUX_APP_VERSION = 'v158';
     const LUX_APP_LIVE_URL = 'https://old-night-8fa8.nielmanager.workers.dev/';
     const LUX_APP_VERSION_URL = 'https://old-night-8fa8.nielmanager.workers.dev/version.json';
     window._luxWaitingSw = null;
