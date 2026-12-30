@@ -1,6 +1,6 @@
 {
-  "version": "v162",
+  "version": "v164",
   "app": "LUX VOICE CHAT ROOM",
   "url": "https://old-night-8fa8.nielmanager.workers.dev/",
-  "notes": "Server-authoritative Cloudflare R2+D1 Worker API bridge (CSPRNG 40% RTP spins, atomic gift & withdrawable diamonds ledger, country-assigned seller payouts, CEO secret auth). Coins/Chips are strictly virtual tokens for games & gifts."
+  "notes": "One-time full client data wipe (clears all cached users, coins, diamonds, rooms, history, IndexedDB & old caches once per device) for a clean launch reset."
 }
