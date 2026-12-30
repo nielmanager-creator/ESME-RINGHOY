@@ -16684,11 +16684,11 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
           const [flag, country] = document.getElementById('edit-country').value.split('|');
           state.user.flag = flag;
           state.user.country = country;
-          if (typeof syncCurrentUserToFirebase === 'function') syncCurrentUserToFirebase(true);
           if (state.editAvatarTemp) state.user.avatar = state.editAvatarTemp;
           state.editAvatarTemp = null;
           state.showEditProfile = false;
-          saveState();
+          saveState(true);
+          if (typeof syncCurrentUserToFirebase === 'function') syncCurrentUserToFirebase(true);
           render();
           showToast('Profile & avatar updated!');
         });
@@ -20768,7 +20768,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
 
   
     // ==================== AUTO UPDATE DETECTOR & UPDATE BUTTON (ALL USERS) ====================
-    const LUX_APP_VERSION = 'v170';
+    const LUX_APP_VERSION = 'v171';
     const LUX_APP_LIVE_URL = 'https://old-night-8fa8.nielmanager.workers.dev/';
     const LUX_APP_VERSION_URL = 'https://old-night-8fa8.nielmanager.workers.dev/version.json';
     window._luxWaitingSw = null;
@@ -26119,7 +26119,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
     window.LUX_ECONOMY_MODE = 'VIRTUAL_CHIPS_WITHDRAWABLE_DIAMONDS';
     window.LUX_SERVER_API = Object.freeze({
       baseUrl: WORKER_BASE,
-      version: 'v170',
+      version: 'v171',
       tokenLabel: 'Coins / Chips (Games & Gifts)',
       diamondLabel: 'Withdrawable Diamonds',
       async _req(path, opts) {
