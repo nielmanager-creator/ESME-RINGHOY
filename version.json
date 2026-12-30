@@ -1,6 +1,7 @@
 {
-  "version": "v173",
+  "version": "v174",
   "app": "LUX VOICE CHAT ROOM",
   "url": "https://lux.nielmanager.workers.dev/",
-  "notes": "Unified both frontend app URL and backend API Worker URL to https://lux.nielmanager.workers.dev/."
+  "apiUrl": "https://lux-api.nielmanager.workers.dev",
+  "notes": "Pointed all D1, R2 upload, and server-authoritative API calls to https://lux-api.nielmanager.workers.dev while keeping the frontend app URL on https://lux.nielmanager.workers.dev/."
 }
