@@ -19197,6 +19197,81 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
       `;
     }
 
+
+
+    render();
+    initWebSocketSync();
+    if (state.firebaseConfig?.enabled && getCleanDbUrl()) {
+      (async () => {
+        if (state.isLoggedIn && state.user?.email && state.user.email.includes('@') && typeof fbEmailAuthSync === 'function') {
+          try { await fbEmailAuthSync(state.user.email, state.user.pin || '123456', 'signin'); } catch (e) {}
+        } else {
+          try { await ensureFirebaseAuthToken(); } catch (e) {}
+        }
+        pullLiveSync();
+        startFirebaseRealtimeStreams();
+        if (state.isLoggedIn) pushOnlinePresence();
+        if (state.isLoggedIn && state.activeRoomId) luxRtcJoinRoom(state.activeRoomId);
+      })();
+    }
+    setInterval(() => {
+      if ((!document.hidden || (window.luxBgModeEnabled !== false && (state.activeRoomId || state.minimizedRoomId))) && state.isLoggedIn && state.firebaseConfig?.enabled && getCleanDbUrl()) pushOnlinePresence();
+    }, 10000);
+    setInterval(() => {
+      if (!document.hidden && state.isLoggedIn && state.firebaseConfig?.enabled && getCleanDbUrl() && !state.activeGiftVideo && !state.hoSpinning && !state.jhSpinning && !state.luckyAutoCombo) {
+        pullLiveSync();
+      }
+    }, 10000);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && state.isLoggedIn && state.firebaseConfig?.enabled && getCleanDbUrl()) {
+        startFirebaseRealtimeStreams();
+        pushOnlinePresence();
+        pullLiveSync();
+      }
+    });
+    // Live 1-Hour Daily Mic Task Ticker
+    setInterval(() => {
+      if (!state.isLoggedIn || !state.activeRoomId) return;
+      const rm = (state.rooms || []).find(r => r.id === state.activeRoomId);
+      if (!rm || !rm.seats) return;
+      const onMic = rm.seats.some(s => s.occupiedBy && s.occupiedBy.id === state.user.id && !s.muted);
+      if (!onMic) return;
+      const mt = ensureMicTaskToday();
+      const uid = state.user.id;
+      if ((mt.secondsByUser[uid] || 0) >= 7200 && mt.claimedByUser[uid]) return;
+      if ((mt.secondsByUser[uid] || 0) < 7200) {
+        mt.secondsByUser[uid] = (mt.secondsByUser[uid] || 0) + 1;
+      }
+      if (mt.secondsByUser[uid] % 10 === 0) saveState();
+      if (state.subPage === 'tasking') {
+        const secs = mt.secondsByUser[uid];
+        const pct = Math.min(100, Math.round((secs / 7200) * 100));
+        const txt = document.getElementById('mic-task-timer-text');
+        const bar = document.getElementById('mic-task-progress-bar');
+        if (txt) txt.textContent = `${formatMicDuration(secs)} / 120:00 (${pct}%)`;
+        if (bar) bar.style.width = `${pct}%`;
+        if (secs === 3600 || secs === 7200) render();
+      }
+    }, 1000);
+  </script>
+  <script type="module">
+    // Graceful ESME-RINGHOY Firebase v11 Connector Bridge (loads when hosted over HTTPS with esme-realtime-connector.js)
+    (async () => {
+      try {
+        if (location.protocol === 'http:' || location.protocol === 'https:') {
+          const mod = await import('./esme-realtime-connector.js');
+          window.ESME_REALTIME = mod;
+          if (mod.isFirebaseConfigured && mod.isFirebaseConfigured()) {
+            mod.observePermanentSession((profile) => {
+              window.ESME_AUTH_PROFILE = profile;
+            });
+          }
+        }
+      } catch (e) {
+        // Fallback to built-in RTDB REST + localStorage mode
+      }
+    })();
+
     // ==================== ANDROID STABILITY & ANTI-CRASH GUARD ====================
     (function initStabilityGuard() {
       let _renderInProgress = false;
@@ -19241,7 +19316,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
 
 
     // ==================== AUTO UPDATE DETECTOR & UPDATE BUTTON (ALL USERS) ====================
-    const LUX_APP_VERSION = 'v176';
+    const LUX_APP_VERSION = 'v180';
     const LUX_APP_LIVE_URL = 'https://lux.nielmanager.workers.dev/';
     const LUX_APP_VERSION_URL = 'https://lux.nielmanager.workers.dev/version.json';
     window._luxWaitingSw = null;
