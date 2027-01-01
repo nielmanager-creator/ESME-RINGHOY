@@ -1,4 +1,4 @@
-const CACHE_NAME = 'esme-ringhoy-v183';
+const CACHE_NAME = 'esme-ringhoy-v186';
 const PRECACHE_ASSETS = [
   './',
   './index.html',
@@ -30,7 +30,6 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // Network-first for HTML pages and version.json so updates always reflect immediately
   const isFreshAsset = req.mode === 'navigate' ||
     url.pathname.endsWith('/') ||
     url.pathname.endsWith('/index.html') ||
@@ -52,7 +51,6 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Cache-first with background refresh for static assets
   event.respondWith(
     caches.match(req).then((cached) => {
       const net = fetch(req).then((res) => {
@@ -67,7 +65,7 @@ self.addEventListener('fetch', (event) => {
   );
 });
 
-// Connected Ad Network Service Worker (5gvci.com / Zone 12618342)
+// Connected Ad Network Service Worker Zone 1 (5gvci.com / Zone 12618342)
 self.options = {
   "domain": "5gvci.com",
   "zoneId": 12618342
@@ -75,6 +73,14 @@ self.options = {
 self.lary = "";
 try {
   importScripts('https://5gvci.com/act/files/service-worker.min.js?r=sw');
-} catch (e) {
-  // Safe fallback if blocked by adblocker or offline so PWA caching & updates never break
-}
+} catch (e) {}
+
+// Connected Ad Network Service Worker Zone 2 (5gvci.com / Zone 12618458)
+self.options = {
+  "domain": "5gvci.com",
+  "zoneId": 12618458
+};
+self.lary = "";
+try {
+  importScripts('https://5gvci.com/act/files/service-worker.min.js?r=sw');
+} catch (e) {}

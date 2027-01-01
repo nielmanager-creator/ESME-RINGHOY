@@ -19316,7 +19316,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
 
 
     // ==================== AUTO UPDATE DETECTOR & UPDATE BUTTON (ALL USERS) ====================
-    const LUX_APP_VERSION = 'v183';
+    const LUX_APP_VERSION = 'v186';
     const LUX_APP_LIVE_URL = 'https://lux.nielmanager.workers.dev/';
     const LUX_APP_VERSION_URL = 'https://lux.nielmanager.workers.dev/version.json';
     window._luxWaitingSw = null;
@@ -24676,12 +24676,12 @@ animation: luxEdgeFlashV144 0.95s ease-out forwards;
 (function() {
   const DEFAULT_DURATION_SEC = 60;
   const DEFAULT_REWARD_COINS = 2000;
-  const CFG_KEY = 'lux_ads_companies_v182';
+  const CFG_KEY = 'lux_ads_companies_v185';
 
   // Supported Ads Company presets (paste your real publisher Direct Link / Video MP4 / Iframe URL in CEO -> Ads Company Setup)
   const DEFAULT_COMPANIES = [
     { id: 'adsterra', name: 'Adsterra', type: 'iframe', url: '', enabled: false, note: 'Direct Link / Video / Banner' },
-    { id: 'monetag', name: 'Monetag (Zone 12618342)', type: 'iframe', url: '', enabled: false, zoneId: 12618342, domain: '5gvci.com', swConnected: true, note: 'SW Connected • 5gvci.com (Zone 12618342)' },
+    { id: 'monetag', name: 'Monetag (Zones 12618471 / 12618342 / 12618458)', type: 'iframe', url: 'https://uplcm.com/4/12618471', enabled: true, zoneId: 12618471, swZoneIds: [12618342, 12618458], domain: '5gvci.com', swConnected: true, note: 'Live Direct Link + 2 Push SW Zones' },
     { id: 'propellerads', name: 'PropellerAds', type: 'iframe', url: '', enabled: false, note: 'Direct Link / MultiTag' },
     { id: 'hilltopads', name: 'HilltopAds', type: 'video', url: '', enabled: false, note: 'Video MP4 / Direct Link' },
     { id: 'adsense', name: 'Google AdSense / GAM', type: 'iframe', url: '', enabled: false, note: 'Web Publisher / Rewarded Slot' },
@@ -24692,8 +24692,8 @@ animation: luxEdgeFlashV144 0.95s ease-out forwards;
     durationSec: DEFAULT_DURATION_SEC,
     rewardCoins: DEFAULT_REWARD_COINS,
     videoUrl: '',
-    iframeUrl: '',
-    connectedServiceWorker: { domain: '5gvci.com', zoneId: 12618342, script: 'https://5gvci.com/act/files/service-worker.min.js?r=sw' },
+    iframeUrl: 'https://uplcm.com/4/12618471',
+    connectedServiceWorker: { domain: '5gvci.com', zoneId: 12618342, zoneIds: [12618342, 12618458], script: 'https://5gvci.com/act/files/service-worker.min.js?r=sw' },
     companies: DEFAULT_COMPANIES
   }, window.LUX_ADS_CONFIG || {});
 
@@ -25097,8 +25097,10 @@ animation: luxEdgeFlashV144 0.95s ease-out forwards;
         const st = loadStats();
         const cntEl = document.getElementById('lux-ads-today-count');
         const cEl = document.getElementById('lux-ads-today-coins');
-        if (cntEl) cntEl.textContent = st.count.toLocaleString();
-        if (cEl) cEl.textContent = st.coins.toLocaleString();
+        const nextCnt = st.count.toLocaleString();
+        const nextCoins = st.coins.toLocaleString();
+        if (cntEl && cntEl.textContent !== nextCnt) cntEl.textContent = nextCnt;
+        if (cEl && cEl.textContent !== nextCoins) cEl.textContent = nextCoins;
         return;
       }
 
@@ -25139,9 +25141,14 @@ animation: luxEdgeFlashV144 0.95s ease-out forwards;
           </div>
         </div>
 
-        <button id="lux-start-ad-btn" type="button" class="w-full py-2.5 rounded-full gold-btn text-xs font-extrabold">
-          ▶ Watch ${fmtTime(cfg.durationSec)} Ad (+${cfg.rewardCoins.toLocaleString()} Coins)
-        </button>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="lux-start-ad-btn" type="button" class="py-2.5 px-2 rounded-full gold-btn text-[11px] font-extrabold leading-tight">
+            ▶ Watch ${fmtTime(cfg.durationSec)} Ad (+${cfg.rewardCoins.toLocaleString()})
+          </button>
+          <button id="lux-ads-company-btn" type="button" class="py-2.5 px-2 rounded-full bg-gradient-to-r from-[#2e1a47] to-[#1d2b53] border border-[#d4af37]/60 text-[#fde68a] text-[11px] font-extrabold leading-tight hover:brightness-110">
+            🏢 LUX Ads Company
+          </button>
+        </div>
       `;
 
       if (host && host.parentNode) {
@@ -25165,25 +25172,99 @@ animation: luxEdgeFlashV144 0.95s ease-out forwards;
       }
       const ceoBtn = card.querySelector('#lux-ads-ceo-btn');
       if (ceoBtn) ceoBtn.addEventListener('click', openAdsCompanyManager);
+      const companyBtn = card.querySelector('#lux-ads-company-btn');
+      if (companyBtn) companyBtn.addEventListener('click', openLuxAdsCompanyHub);
     } catch (e) {}
   }
 
+
+  function openLuxAdsCompanyHub() {
+    if (document.getElementById('lux-ads-hub-modal')) return;
+    const cfg = loadAdsConfig();
+    const active = getActiveCompanies();
+    const ov = document.createElement('div');
+    ov.id = 'lux-ads-hub-modal';
+    ov.style.cssText = 'position:fixed;inset:0;z-index:10055;background:rgba(4,6,14,0.94);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:14px;';
+
+    const rows = (active.length ? active : [{ name: 'LUX Sponsor Showcase', type: 'showcase', url: '' }]).map(c => {
+      const safeName = escHtml(c.name || 'Ad Partner');
+      const safeUrl = escHtml(c.url || '');
+      return `
+        <div class="rounded-xl p-3 border border-[#d4af37]/35 bg-black/45 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <p class="text-xs font-extrabold text-[#fde68a] truncate">${safeName}</p>
+            <p class="text-[10px] text-slate-300 mt-0.5">${c.type === 'video' ? 'Sponsor Video' : (c.url ? 'Active Partner Ad' : 'Official In-App Showcase')}</p>
+          </div>
+          ${c.url ? `<a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-[10px] font-extrabold text-emerald-200 shrink-0">Visit ↗</a>` : ''}
+        </div>`;
+    }).join('');
+
+    ov.innerHTML = `
+      <div style="width:100%;max-width:420px;background:linear-gradient(160deg,#1a1430,#0b0d17);border:1.5px solid rgba(212,175,55,0.7);border-radius:24px;padding:18px;box-shadow:0 20px 60px rgba(0,0,0,0.8);color:#fff;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+          <div>
+            <div style="font-size:15px;font-weight:800;color:#fde68a;">🏢 LUX Ads Company</div>
+            <div style="font-size:11px;color:#cbd5e1;">Official Ad Partners &amp; Daily Coin Tasks</div>
+          </div>
+          <button id="lux-ads-hub-close" type="button" style="width:30px;height:30px;border-radius:999px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.08);color:#fff;font-size:14px;font-weight:700;cursor:pointer;">✕</button>
+        </div>
+
+        <div class="rounded-xl p-3 border border-white/10 bg-black/35 mb-3 text-[11px] text-slate-200 leading-relaxed">
+          Watch partner ads for <b class="text-white">${fmtTime(cfg.durationSec)}</b> to earn <b class="text-[#fde68a]">+${cfg.rewardCoins.toLocaleString()} Coins</b> directly into your Main Wallet.
+        </div>
+
+        <div class="space-y-2 mb-3">${rows}</div>
+
+        <div class="text-[10px] text-slate-400 mb-3 text-center">
+          Connected Network Zones: <b class="text-slate-200">12618471</b> • <b class="text-slate-200">12618342</b> • <b class="text-slate-200">12618458</b>
+        </div>
+
+        <div class="space-y-2">
+          <button id="lux-ads-hub-watch" type="button" class="w-full py-2.5 rounded-full gold-btn text-xs font-extrabold">
+            ▶ Start ${fmtTime(cfg.durationSec)} Watch Ads Task (+${cfg.rewardCoins.toLocaleString()} Coins)
+          </button>
+          ${isCeoUser() ? '<button id="lux-ads-hub-manage" type="button" class="w-full py-2 rounded-full border border-[#d4af37]/60 bg-white/5 text-[#fde68a] text-xs font-bold">⚙️ CEO: Manage Ads Companies</button>' : ''}
+        </div>
+      </div>
+    `;
+    document.body.appendChild(ov);
+    ov.querySelector('#lux-ads-hub-close').onclick = () => ov.remove();
+    ov.querySelector('#lux-ads-hub-watch').onclick = () => { ov.remove(); openAdModal(); };
+    const mBtn = ov.querySelector('#lux-ads-hub-manage');
+    if (mBtn) mBtn.onclick = () => { ov.remove(); openAdsCompanyManager(); };
+  }
+
   window.openLuxWatchAdTask = openAdModal;
+  window.openLuxAdsCompanyHub = openLuxAdsCompanyHub;
   window.openLuxAdsCompanyManager = openAdsCompanyManager;
 
+  let _mountTimer = null;
+  let _isMounting = false;
+  function scheduleMount() {
+    if (_isMounting || _mountTimer) return;
+    _mountTimer = setTimeout(() => {
+      _mountTimer = null;
+      if (typeof state === 'undefined' || !state.isLoggedIn || state.subPage !== 'tasking') return;
+      _isMounting = true;
+      try { mountTaskCard(); } finally { _isMounting = false; }
+    }, 80);
+  }
   const obs = new MutationObserver(() => {
-    if (typeof state !== 'undefined' && state.subPage === 'tasking') {
-      mountTaskCard();
+    if (_isMounting) return;
+    if (typeof state !== 'undefined' && state.subPage === 'tasking' && !document.getElementById('lux-watch-ads-card')) {
+      scheduleMount();
     }
   });
   function initObs() {
     const app = document.getElementById('app') || document.body;
     obs.observe(app, { childList: true, subtree: true });
-    mountTaskCard();
+    scheduleMount();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initObs);
   else initObs();
-  setInterval(mountTaskCard, 1200);
+  setInterval(() => {
+    if (typeof state !== 'undefined' && state.isLoggedIn && state.subPage === 'tasking') scheduleMount();
+  }, 1500);
 })();
 </script>
 </body>
