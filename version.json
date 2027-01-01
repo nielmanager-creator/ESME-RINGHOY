@@ -1,7 +1,7 @@
 {
-  "version": "v175",
+  "version": "v179",
   "app": "LUX VOICE CHAT ROOM",
   "url": "https://lux.nielmanager.workers.dev/",
   "apiUrl": "https://lux-api.nielmanager.workers.dev",
-  "notes": "Fixed Firebase auth & rules: auto-upgrades anonymous tokens to real Email/Password tokens for logged-in users (fixes CEO PERMISSION_DENIED), resets cooldown immediately on login, surfaces real syncError messages, and ships database.rules.v175.json allowing new account creation & owner avatar edits while blocking balance inflation."
+  "notes": "Added CEO Grant & Revoke panel (role/VIP/frame/specialId/coins/diamonds) and Realtime All-Users Activity Record List (live D1 ledger + local events, filters, search, auto-refresh every 10s)."
 }

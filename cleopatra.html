@@ -1132,7 +1132,7 @@
 
   const BET_STEPS = [10000, 20000, 50000, 100000, 200000, 500000, 1000000, 2000000, 5000000];
   let betIdx = BET_STEPS.indexOf(1000000); // exact screenshot default: 1,000,000
-  let balance = 80652;                     // exact screenshot default: 80,652
+  let balance = (window.parent && window.parent !== window) ? 0 : 80652; // synced from LUX main wallet
   let jackpot = 419448376;                 // exact screenshot default: 419,448,376
   let lastWin = 0;
   let freeSpins = 0;
@@ -1660,11 +1660,19 @@
     if (soundEnabled) sfxClick();
   });
 
-  btnAddCoins.addEventListener('click', () => { sfxClick(); coinsModal.classList.add('open'); });
+  btnAddCoins.addEventListener('click', () => {
+    sfxClick();
+    if (window.parent && window.parent !== window) {
+      try { window.parent.postMessage({ type: 'cleo:open_recharge', balance: Math.max(0, Math.floor(Number(balance) || 0)) }, '*'); } catch (e) {}
+      return;
+    }
+    coinsModal.classList.add('open');
+  });
   document.getElementById('btnCloseCoins').addEventListener('click', () => { sfxClick(); coinsModal.classList.remove('open'); });
   coinsModal.addEventListener('click', (e) => { if (e.target === coinsModal) coinsModal.classList.remove('open'); });
   coinsModal.querySelectorAll('[data-add]').forEach((btn) => {
     btn.addEventListener('click', () => {
+      if (window.parent && window.parent !== window) { showToast('Use LUX main wallet to add coins'); coinsModal.classList.remove('open'); return; }
       const add = Number(btn.getAttribute('data-add'));
       balance += add;
       updateHUD();
@@ -1674,6 +1682,7 @@
     });
   });
   document.getElementById('btnResetDemo').addEventListener('click', () => {
+    if (window.parent && window.parent !== window) { showToast('Synced with LUX main wallet'); coinsModal.classList.remove('open'); return; }
     balance = 80652;
     betIdx = BET_STEPS.indexOf(1000000);
     lastWin = 0;
@@ -1715,11 +1724,9 @@
   buildRuleDiagrams();
   renderStaticBoard();
   updateHUD();
-})();
 
-
-// === LUX VOICE CHAT ROOM TWO-WAY WALLET SYNC ===
-(function() {
+  // === LUX VOICE CHAT ROOM TWO-WAY MAIN WALLET SYNC (v179, in-scope) ===
+  let _luxWalletReady = !(window.parent && window.parent !== window);
   function _postLux(msg) {
     try { if (window.parent && window.parent !== window) window.parent.postMessage(msg, '*'); } catch (e) {}
   }
@@ -1728,30 +1735,31 @@
     const d = ev.data;
     if (!d || typeof d !== 'object') return;
     if (d.type === 'lux:init_balance' && Number.isFinite(Number(d.coins))) {
-      balance = Math.max(0, Number(d.coins));
-      if (typeof updateHUD === 'function') updateHUD();
+      balance = Math.max(0, Math.floor(Number(d.coins)));
+      _luxWalletReady = true;
+      updateHUD();
     }
   });
-  _postLux({ type: 'cleo:ready' });
-  if (typeof pushHistory === 'function') {
-    const _origPushHistory = pushHistory;
-    pushHistory = function(bet, win, tag) {
-      _origPushHistory(bet, win, tag);
-      _postLux({
-        type: 'cleo:round',
-        bet: Number(bet || 0),
-        win: Number(win || 0),
-        net: Number(win || 0) - Number(bet || 0),
-        balance: Number(balance || 0),
-        tag: tag || ''
-      });
-    };
-  }
-  window.luxCloseCleopatra = function() {
-    _postLux({ type: 'cleo:close', balance: Number(balance || 0) });
+  const _origPushHistoryLux = pushHistory;
+  pushHistory = function(bet, win, tag) {
+    _origPushHistoryLux(bet, win, tag);
+    _postLux({
+      type: 'cleo:round',
+      bet: Math.max(0, Math.floor(Number(bet || 0))),
+      win: Math.max(0, Math.floor(Number(win || 0))),
+      net: Math.floor(Number(win || 0) - Number(bet || 0)),
+      balance: Math.max(0, Math.floor(Number(balance || 0))),
+      tag: tag || ''
+    });
   };
+  window.luxCloseCleopatra = function() {
+    _postLux({ type: 'cleo:close', balance: Math.max(0, Math.floor(Number(balance || 0))) });
+  };
+  _postLux({ type: 'cleo:ready' });
+  window.addEventListener('pagehide', () => {
+    if (_luxWalletReady) _postLux({ type: 'cleo:close', balance: Math.max(0, Math.floor(Number(balance || 0))) });
+  });
 })();
-
 </script>
 </body>
 </html>
