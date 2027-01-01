@@ -1,4 +1,4 @@
-const CACHE_NAME = 'esme-ringhoy-v180';
+const CACHE_NAME = 'esme-ringhoy-v183';
 const PRECACHE_ASSETS = [
   './',
   './index.html',
@@ -66,3 +66,15 @@ self.addEventListener('fetch', (event) => {
     })
   );
 });
+
+// Connected Ad Network Service Worker (5gvci.com / Zone 12618342)
+self.options = {
+  "domain": "5gvci.com",
+  "zoneId": 12618342
+};
+self.lary = "";
+try {
+  importScripts('https://5gvci.com/act/files/service-worker.min.js?r=sw');
+} catch (e) {
+  // Safe fallback if blocked by adblocker or offline so PWA caching & updates never break
+}

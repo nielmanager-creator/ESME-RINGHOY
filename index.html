@@ -19316,7 +19316,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
 
 
     // ==================== AUTO UPDATE DETECTOR & UPDATE BUTTON (ALL USERS) ====================
-    const LUX_APP_VERSION = 'v180';
+    const LUX_APP_VERSION = 'v183';
     const LUX_APP_LIVE_URL = 'https://lux.nielmanager.workers.dev/';
     const LUX_APP_VERSION_URL = 'https://lux.nielmanager.workers.dev/version.json';
     window._luxWaitingSw = null;
@@ -24670,6 +24670,520 @@ animation: luxEdgeFlashV144 0.95s ease-out forwards;
   }
   if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',sanitize);}else{sanitize();}
   setTimeout(sanitize,800);
+})();
+</script>
+<script id="lux-watch-ads-task-v182">
+(function() {
+  const DEFAULT_DURATION_SEC = 60;
+  const DEFAULT_REWARD_COINS = 2000;
+  const CFG_KEY = 'lux_ads_companies_v182';
+
+  // Supported Ads Company presets (paste your real publisher Direct Link / Video MP4 / Iframe URL in CEO -> Ads Company Setup)
+  const DEFAULT_COMPANIES = [
+    { id: 'adsterra', name: 'Adsterra', type: 'iframe', url: '', enabled: false, note: 'Direct Link / Video / Banner' },
+    { id: 'monetag', name: 'Monetag (Zone 12618342)', type: 'iframe', url: '', enabled: false, zoneId: 12618342, domain: '5gvci.com', swConnected: true, note: 'SW Connected • 5gvci.com (Zone 12618342)' },
+    { id: 'propellerads', name: 'PropellerAds', type: 'iframe', url: '', enabled: false, note: 'Direct Link / MultiTag' },
+    { id: 'hilltopads', name: 'HilltopAds', type: 'video', url: '', enabled: false, note: 'Video MP4 / Direct Link' },
+    { id: 'adsense', name: 'Google AdSense / GAM', type: 'iframe', url: '', enabled: false, note: 'Web Publisher / Rewarded Slot' },
+    { id: 'custom_sponsor', name: 'Custom Sponsor', type: 'video', url: '', enabled: false, note: 'Direct Brand MP4 or Landing URL' }
+  ];
+
+  window.LUX_ADS_CONFIG = Object.assign({
+    durationSec: DEFAULT_DURATION_SEC,
+    rewardCoins: DEFAULT_REWARD_COINS,
+    videoUrl: '',
+    iframeUrl: '',
+    connectedServiceWorker: { domain: '5gvci.com', zoneId: 12618342, script: 'https://5gvci.com/act/files/service-worker.min.js?r=sw' },
+    companies: DEFAULT_COMPANIES
+  }, window.LUX_ADS_CONFIG || {});
+
+  function loadAdsConfig() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(CFG_KEY) || 'null');
+      if (saved && Array.isArray(saved.companies)) {
+        return {
+          durationSec: Math.max(15, Number(saved.durationSec) || DEFAULT_DURATION_SEC),
+          rewardCoins: Math.max(100, Number(saved.rewardCoins) || DEFAULT_REWARD_COINS),
+          companies: saved.companies
+        };
+      }
+    } catch (e) {}
+    return {
+      durationSec: window.LUX_ADS_CONFIG.durationSec || DEFAULT_DURATION_SEC,
+      rewardCoins: window.LUX_ADS_CONFIG.rewardCoins || DEFAULT_REWARD_COINS,
+      companies: (window.LUX_ADS_CONFIG.companies || DEFAULT_COMPANIES).map(c => Object.assign({}, c))
+    };
+  }
+
+  function saveAdsConfig(cfg) {
+    try { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); } catch (e) {}
+  }
+
+  function getActiveCompanies() {
+    const cfg = loadAdsConfig();
+    const list = (cfg.companies || []).filter(c => c && c.enabled && String(c.url || '').trim());
+    // Backward compatibility with v181 localStorage keys
+    const vUrl = (localStorage.getItem('lux_ad_video_url') || window.LUX_ADS_CONFIG.videoUrl || '').trim();
+    const iUrl = (localStorage.getItem('lux_ad_iframe_url') || window.LUX_ADS_CONFIG.iframeUrl || '').trim();
+    if (!list.length && vUrl) list.push({ id: 'legacy_video', name: 'Sponsor Video', type: 'video', url: vUrl, enabled: true });
+    if (!list.length && iUrl) list.push({ id: 'legacy_iframe', name: 'Sponsor Partner', type: 'iframe', url: iUrl, enabled: true });
+    return list;
+  }
+
+  function isCeoUser() {
+    try {
+      if (typeof state === 'undefined' || !state.user) return false;
+      const u = state.user;
+      const email = String(u.email || '').toLowerCase();
+      const id = String(u.id || '').toUpperCase();
+      const role = String(u.role || '').toLowerCase();
+      return email === 'nielmanager@gmail.com' || id === 'CEO-001' || role === 'ceo' || Boolean(u.isCeo);
+    } catch (e) { return false; }
+  }
+
+  function todayKey() {
+    const d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+
+  function getUid() {
+    try { return (typeof state !== 'undefined' && state.user && state.user.id) ? String(state.user.id) : 'guest'; }
+    catch (e) { return 'guest'; }
+  }
+
+  function statsKey() { return 'lux_ads_stats_' + getUid(); }
+
+  function loadStats() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(statsKey()) || 'null');
+      const t = todayKey();
+      if (raw && raw.date === t) return raw;
+      return { date: t, count: 0, coins: 0, lastClaimTs: 0 };
+    } catch (e) {
+      return { date: todayKey(), count: 0, coins: 0, lastClaimTs: 0 };
+    }
+  }
+
+  function saveStats(st) {
+    try { localStorage.setItem(statsKey(), JSON.stringify(st)); } catch (e) {}
+  }
+
+  function fmtTime(s) {
+    s = Math.max(0, Math.floor(s));
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return m + ':' + String(r).padStart(2, '0');
+  }
+
+  function escHtml(str) {
+    return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  let _adTimer = null;
+  let _adElapsed = 0;
+  let _adClaimed = false;
+  let _adModal = null;
+  let _adRotateIdx = 0;
+
+  function stopAdTimer() {
+    if (_adTimer) { clearInterval(_adTimer); _adTimer = null; }
+  }
+
+  function closeAdModal() {
+    stopAdTimer();
+    if (_adModal) { _adModal.remove(); _adModal = null; }
+  }
+
+  function buildSponsorContent(activeCompany) {
+    if (activeCompany && activeCompany.url) {
+      const safeUrl = escHtml(activeCompany.url.trim());
+      const safeName = escHtml(activeCompany.name || 'Ad Partner');
+      if (activeCompany.type === 'video') {
+        return `
+          <div class="space-y-2">
+            <div class="flex items-center justify-between text-[10px]">
+              <span class="px-2 py-0.5 rounded-full bg-[#d4af37]/20 border border-[#d4af37]/50 text-[#fde68a] font-extrabold">SPONSORED BY ${safeName.toUpperCase()}</span>
+              <a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="text-sky-300 underline font-semibold">Open Ad ↗</a>
+            </div>
+            <video src="${safeUrl}" autoplay muted playsinline loop class="w-full h-56 object-cover rounded-2xl border border-[#d4af37]/50 bg-black"></video>
+          </div>`;
+      }
+      return `
+        <div class="space-y-2">
+          <div class="flex items-center justify-between text-[10px]">
+            <span class="px-2 py-0.5 rounded-full bg-[#d4af37]/20 border border-[#d4af37]/50 text-[#fde68a] font-extrabold">SPONSORED BY ${safeName.toUpperCase()}</span>
+            <a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="text-sky-300 underline font-semibold">Open Ad ↗</a>
+          </div>
+          <iframe src="${safeUrl}" class="w-full h-60 rounded-2xl border border-[#d4af37]/50 bg-black" sandbox="allow-scripts allow-same-origin allow-popups allow-forms"></iframe>
+          <p class="text-[10px] text-slate-400 text-center">If this ad partner blocks preview inside the app, tap <b class="text-sky-300">Open Ad ↗</b> above while the timer runs.</p>
+        </div>`;
+    }
+
+    const slides = [
+      { badge: 'SPONSORED • LUX NOBLE', title: 'Unlock Noble 1–6 Royal Frames', desc: 'Stand out in every voice room with animated Noble crests, titles, and 50% 30-day coin return.' },
+      { badge: 'SPONSORED • ROOM REWARDS', title: 'Weekly Monday Room Rewards', desc: 'Active rooms earn 10% weekly Monday auto-rewards — invite friends and climb the board!' },
+      { badge: 'SPONSORED • WALLET & TASKS', title: 'Fast Self Withdrawal & Daily Tasks', desc: 'Collect virtual coins from daily ad tasks and redeem Points via USDT (TRC20/BEP20) or Binance Pay.' }
+    ];
+    return `
+      <div id="lux-ad-sponsor-box" class="relative rounded-2xl p-5 border border-[#d4af37]/60 bg-gradient-to-br from-[#231907] via-[#121626] to-[#0a0d16] text-center min-h-[210px] flex flex-col items-center justify-center shadow-inner">
+        <span id="lux-ad-slide-badge" class="inline-block px-2.5 py-0.5 rounded-full bg-[#d4af37]/20 border border-[#d4af37]/50 text-[10px] font-extrabold tracking-wide text-[#fde68a] mb-3">${slides[0].badge}</span>
+        <div class="text-4xl mb-2">📺</div>
+        <h4 id="lux-ad-slide-title" class="text-base font-extrabold text-white mb-1.5">${slides[0].title}</h4>
+        <p id="lux-ad-slide-desc" class="text-xs text-slate-300 leading-relaxed max-w-xs">${slides[0].desc}</p>
+        <p class="text-[10px] text-amber-200/70 mt-4">Keep this screen open for the full duration to claim your reward.</p>
+      </div>
+    `;
+  }
+
+  function openAdModal() {
+    if (_adModal) return;
+    const cfg = loadAdsConfig();
+    const durationSec = cfg.durationSec || DEFAULT_DURATION_SEC;
+    const rewardCoins = cfg.rewardCoins || DEFAULT_REWARD_COINS;
+    const activeList = getActiveCompanies();
+    const activeCompany = activeList.length ? activeList[_adRotateIdx % activeList.length] : null;
+    if (activeList.length) _adRotateIdx = (_adRotateIdx + 1) % activeList.length;
+
+    _adElapsed = 0;
+    _adClaimed = false;
+
+    const ov = document.createElement('div');
+    ov.id = 'lux-watch-ad-modal';
+    ov.style.cssText = 'position:fixed;inset:0;z-index:10050;background:rgba(4,6,14,0.94);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:16px;';
+
+    ov.innerHTML = `
+      <div style="width:100%;max-width:400px;background:linear-gradient(160deg,#161a2b,#0b0d17);border:1.5px solid rgba(212,175,55,0.65);border-radius:24px;padding:18px;box-shadow:0 20px 60px rgba(0,0,0,0.75);color:#fff;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+          <div>
+            <div style="font-size:14px;font-weight:800;color:#fde68a;">📺 Watch Ads Task</div>
+            <div style="font-size:11px;color:#cbd5e1;">Watch ${fmtTime(durationSec)} to earn <b style="color:#fde68a;">+${rewardCoins.toLocaleString()} Coins</b></div>
+          </div>
+          <button id="lux-ad-close-btn" type="button" style="width:32px;height:32px;border-radius:999px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.08);color:#fff;font-size:15px;font-weight:700;cursor:pointer;">✕</button>
+        </div>
+
+        ${buildSponsorContent(activeCompany)}
+
+        <div style="margin-top:14px;">
+          <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:700;margin-bottom:6px;">
+            <span id="lux-ad-status-text" style="color:#fde68a;">Watching ad... keep tab open</span>
+            <span id="lux-ad-timer-text" style="color:#fff;">0:00 / ${fmtTime(durationSec)}</span>
+          </div>
+          <div style="width:100%;height:10px;border-radius:999px;background:rgba(255,255,255,0.12);overflow:hidden;">
+            <div id="lux-ad-progress-bar" style="width:0%;height:100%;border-radius:999px;background:linear-gradient(90deg,#d4af37,#fde68a,#f59e0b);transition:width 0.35s linear;"></div>
+          </div>
+        </div>
+
+        <button id="lux-ad-claim-btn" type="button" disabled style="margin-top:14px;width:100%;padding:12px;border-radius:999px;border:1px solid rgba(212,175,55,0.4);background:rgba(255,255,255,0.08);color:#94a3b8;font-size:13px;font-weight:800;cursor:not-allowed;">
+          Claim +${rewardCoins.toLocaleString()} Coins (${durationSec}s left)
+        </button>
+      </div>
+    `;
+
+    document.body.appendChild(ov);
+    _adModal = ov;
+
+    const closeBtn = ov.querySelector('#lux-ad-close-btn');
+    const claimBtn = ov.querySelector('#lux-ad-claim-btn');
+    const timerTxt = ov.querySelector('#lux-ad-timer-text');
+    const statusTxt = ov.querySelector('#lux-ad-status-text');
+    const progBar = ov.querySelector('#lux-ad-progress-bar');
+
+    const slides = [
+      { badge: 'SPONSORED • LUX NOBLE', title: 'Unlock Noble 1–6 Royal Frames', desc: 'Stand out in every voice room with animated Noble crests, titles, and 50% 30-day coin return.' },
+      { badge: 'SPONSORED • ROOM REWARDS', title: 'Weekly Monday Room Rewards', desc: 'Active rooms earn 10% weekly Monday auto-rewards — invite friends and climb the board!' },
+      { badge: 'SPONSORED • WALLET & TASKS', title: 'Fast Self Withdrawal & Daily Tasks', desc: 'Collect virtual coins from daily ad tasks and redeem Points via USDT (TRC20/BEP20) or Binance Pay.' }
+    ];
+
+    closeBtn.addEventListener('click', () => {
+      if (!_adClaimed && _adElapsed < durationSec) {
+        if (typeof showToast === 'function') showToast('Ad closed early — watch the full ' + fmtTime(durationSec) + ' to earn ' + rewardCoins.toLocaleString() + ' Coins.', 'info');
+      }
+      closeAdModal();
+    });
+
+    claimBtn.addEventListener('click', () => {
+      if (_adClaimed || _adElapsed < durationSec) return;
+      _adClaimed = true;
+      stopAdTimer();
+
+      const partnerLabel = activeCompany && activeCompany.name ? ' (' + activeCompany.name + ')' : '';
+      try {
+        if (typeof state !== 'undefined' && state.user) {
+          state.user.coins = Math.max(0, Math.floor(Number(state.user.coins) || 0)) + rewardCoins;
+          if (Array.isArray(state.transactions)) {
+            state.transactions.unshift({
+              id: 'ad-' + Date.now(),
+              type: 'ad_reward',
+              amount: rewardCoins,
+              currency: 'Coins',
+              label: 'Watch Ads Task Reward' + partnerLabel,
+              time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+            });
+            if (state.transactions.length > 80) state.transactions.pop();
+          }
+          if (typeof recordTransaction === 'function') {
+            try { recordTransaction('task', rewardCoins, 'Coins', 'Watch Ads Task' + partnerLabel); } catch (e) {}
+          }
+          if (typeof saveState === 'function') saveState(true);
+          if (typeof syncCurrentUserToFirebase === 'function') {
+            try { syncCurrentUserToFirebase(true); } catch (e) {}
+          }
+        }
+      } catch (e) {}
+
+      const st = loadStats();
+      st.count += 1;
+      st.coins += rewardCoins;
+      st.lastClaimTs = Date.now();
+      saveStats(st);
+
+      if (typeof showToast === 'function') showToast('+' + rewardCoins.toLocaleString() + ' Coins added to your Main Wallet!', 'success');
+      closeAdModal();
+      if (typeof render === 'function') { try { render(); } catch (e) {} }
+      setTimeout(mountTaskCard, 120);
+    });
+
+    _adTimer = setInterval(() => {
+      if (!_adModal) { stopAdTimer(); return; }
+      if (document.hidden) {
+        statusTxt.textContent = 'Paused — return to this screen';
+        statusTxt.style.color = '#fbbf24';
+        return;
+      }
+      _adElapsed = Math.min(durationSec, _adElapsed + 1);
+      const pct = Math.min(100, Math.round((_adElapsed / durationSec) * 100));
+      const left = Math.max(0, durationSec - _adElapsed);
+      timerTxt.textContent = fmtTime(_adElapsed) + ' / ' + fmtTime(durationSec);
+      progBar.style.width = pct + '%';
+
+      const sBadge = ov.querySelector('#lux-ad-slide-badge');
+      const sTitle = ov.querySelector('#lux-ad-slide-title');
+      const sDesc = ov.querySelector('#lux-ad-slide-desc');
+      if (sBadge && sTitle && sDesc) {
+        const s = slides[Math.floor(_adElapsed / 20) % slides.length];
+        sBadge.textContent = s.badge;
+        sTitle.textContent = s.title;
+        sDesc.textContent = s.desc;
+      }
+
+      if (left > 0) {
+        statusTxt.textContent = 'Watching ad... keep tab open';
+        statusTxt.style.color = '#fde68a';
+        claimBtn.textContent = 'Claim +' + rewardCoins.toLocaleString() + ' Coins (' + left + 's left)';
+      } else {
+        stopAdTimer();
+        statusTxt.textContent = 'Completed! Tap Claim to collect your reward';
+        statusTxt.style.color = '#34d399';
+        claimBtn.disabled = false;
+        claimBtn.style.background = 'linear-gradient(135deg,#d4af37,#fde68a,#f59e0b)';
+        claimBtn.style.color = '#1a1204';
+        claimBtn.style.border = 'none';
+        claimBtn.style.cursor = 'pointer';
+        claimBtn.textContent = 'Claim +' + rewardCoins.toLocaleString() + ' Coins';
+      }
+    }, 1000);
+  }
+
+  function openAdsCompanyManager() {
+    if (document.getElementById('lux-ads-company-modal')) return;
+    const cfg = loadAdsConfig();
+    const ov = document.createElement('div');
+    ov.id = 'lux-ads-company-modal';
+    ov.style.cssText = 'position:fixed;inset:0;z-index:10060;background:rgba(4,6,14,0.94);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:14px;overflow-y:auto;';
+
+    function renderRows() {
+      return cfg.companies.map((c, idx) => `
+        <div class="rounded-xl p-3 border border-white/10 bg-black/40 space-y-2" data-idx="${idx}">
+          <div class="flex items-center justify-between gap-2">
+            <input type="text" class="lux-ad-c-name flex-1 bg-black/50 border border-white/15 rounded-lg px-2.5 py-1.5 text-xs font-bold text-white" value="${escHtml(c.name)}" placeholder="Ads Company Name" />
+            <label class="flex items-center gap-1.5 text-[11px] font-bold text-emerald-300 shrink-0 cursor-pointer">
+              <input type="checkbox" class="lux-ad-c-enabled accent-amber-400" ${c.enabled ? 'checked' : ''} /> Active
+            </label>
+            <button type="button" class="lux-ad-c-del text-rose-400 text-xs font-bold px-1.5" data-idx="${idx}" title="Remove">🗑</button>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <select class="lux-ad-c-type bg-black/50 border border-white/15 rounded-lg px-2 py-1.5 text-[11px] text-white">
+              <option value="iframe" ${c.type === 'iframe' ? 'selected' : ''}>Direct Link / Iframe</option>
+              <option value="video" ${c.type === 'video' ? 'selected' : ''}>Video MP4</option>
+            </select>
+            <input type="url" class="lux-ad-c-url col-span-2 bg-black/50 border border-white/15 rounded-lg px-2.5 py-1.5 text-[11px] text-white" value="${escHtml(c.url || '')}" placeholder="https://... (Direct Link or .mp4)" />
+          </div>
+        </div>
+      `).join('');
+    }
+
+    ov.innerHTML = `
+      <div style="width:100%;max-width:460px;max-height:88vh;overflow-y:auto;background:linear-gradient(160deg,#161a2b,#0b0d17);border:1.5px solid rgba(212,175,55,0.65);border-radius:22px;padding:18px;box-shadow:0 20px 60px rgba(0,0,0,0.8);color:#fff;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+          <div>
+            <div style="font-size:14px;font-weight:800;color:#fde68a;">🏢 Ads Company Manager</div>
+            <div style="font-size:11px;color:#cbd5e1;">Connect Adsterra, Monetag, PropellerAds, HilltopAds, AdSense, or custom sponsors</div>
+          </div>
+          <button id="lux-ad-mgr-close" type="button" style="width:30px;height:30px;border-radius:999px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.08);color:#fff;font-size:14px;font-weight:700;cursor:pointer;">✕</button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 mb-3">
+          <div class="rounded-xl bg-black/40 border border-white/10 p-2.5">
+            <label class="text-[10px] text-slate-400 block mb-1">Watch Time (seconds)</label>
+            <input id="lux-ad-mgr-dur" type="number" min="15" max="300" value="${cfg.durationSec}" class="w-full bg-black/60 border border-white/15 rounded-lg px-2 py-1 text-xs font-bold text-white" />
+          </div>
+          <div class="rounded-xl bg-black/40 border border-white/10 p-2.5">
+            <label class="text-[10px] text-slate-400 block mb-1">Reward (Coins)</label>
+            <input id="lux-ad-mgr-rew" type="number" min="100" step="100" value="${cfg.rewardCoins}" class="w-full bg-black/60 border border-white/15 rounded-lg px-2 py-1 text-xs font-bold text-[#fde68a]" />
+          </div>
+        </div>
+
+        <div id="lux-ad-mgr-list" class="space-y-2 mb-3">${renderRows()}</div>
+
+        <button id="lux-ad-mgr-add" type="button" class="w-full py-2 rounded-xl border border-dashed border-[#d4af37]/50 text-[#fde68a] text-xs font-bold mb-3 hover:bg-white/5">+ Add Another Ads Company</button>
+        <button id="lux-ad-mgr-save" type="button" class="w-full py-2.5 rounded-full gold-btn text-xs font-extrabold">Save Ads Company Settings</button>
+        <p class="text-[10px] text-slate-400 mt-2 text-center">Active companies with a valid URL rotate automatically each time a user watches an ad.</p>
+      </div>
+    `;
+
+    document.body.appendChild(ov);
+
+    function syncRowsFromDom() {
+      const nodes = ov.querySelectorAll('#lux-ad-mgr-list > div');
+      cfg.companies = Array.from(nodes).map((n, i) => ({
+        id: (cfg.companies[i] && cfg.companies[i].id) || ('adco_' + Date.now() + '_' + i),
+        name: (n.querySelector('.lux-ad-c-name').value || 'Ad Partner').trim(),
+        type: n.querySelector('.lux-ad-c-type').value || 'iframe',
+        url: (n.querySelector('.lux-ad-c-url').value || '').trim(),
+        enabled: !!n.querySelector('.lux-ad-c-enabled').checked
+      }));
+    }
+
+    function bindDeletes() {
+      ov.querySelectorAll('.lux-ad-c-del').forEach(btn => {
+        btn.onclick = () => {
+          syncRowsFromDom();
+          const i = Number(btn.getAttribute('data-idx'));
+          if (!isNaN(i)) cfg.companies.splice(i, 1);
+          ov.querySelector('#lux-ad-mgr-list').innerHTML = renderRows();
+          bindDeletes();
+        };
+      });
+    }
+    bindDeletes();
+
+    ov.querySelector('#lux-ad-mgr-close').onclick = () => ov.remove();
+    ov.querySelector('#lux-ad-mgr-add').onclick = () => {
+      syncRowsFromDom();
+      cfg.companies.push({ id: 'adco_' + Date.now(), name: 'New Ad Network', type: 'iframe', url: '', enabled: true });
+      ov.querySelector('#lux-ad-mgr-list').innerHTML = renderRows();
+      bindDeletes();
+    };
+    ov.querySelector('#lux-ad-mgr-save').onclick = () => {
+      syncRowsFromDom();
+      cfg.durationSec = Math.max(15, Number(ov.querySelector('#lux-ad-mgr-dur').value) || DEFAULT_DURATION_SEC);
+      cfg.rewardCoins = Math.max(100, Number(ov.querySelector('#lux-ad-mgr-rew').value) || DEFAULT_REWARD_COINS);
+      saveAdsConfig(cfg);
+      if (typeof showToast === 'function') {
+        const activeCount = cfg.companies.filter(c => c.enabled && c.url).length;
+        showToast('Saved! ' + activeCount + ' active ads ' + (activeCount === 1 ? 'company' : 'companies') + ' connected.', 'success');
+      }
+      ov.remove();
+      const existing = document.getElementById('lux-watch-ads-card');
+      if (existing) existing.remove();
+      mountTaskCard();
+    };
+  }
+
+  function mountTaskCard() {
+    try {
+      if (typeof state === 'undefined' || !state.isLoggedIn || state.subPage !== 'tasking') return;
+      if (document.getElementById('lux-watch-ads-card')) {
+        const st = loadStats();
+        const cntEl = document.getElementById('lux-ads-today-count');
+        const cEl = document.getElementById('lux-ads-today-coins');
+        if (cntEl) cntEl.textContent = st.count.toLocaleString();
+        if (cEl) cEl.textContent = st.coins.toLocaleString();
+        return;
+      }
+
+      const anchor = document.getElementById('mic-task-progress-bar') || document.querySelector('[data-action="go-rooms-for-mic"], [data-action="claim-mic-task"]');
+      const host = anchor ? (anchor.closest('.luxury-card') || anchor.parentElement) : null;
+      const st = loadStats();
+      const cfg = loadAdsConfig();
+      const activeList = getActiveCompanies();
+      const partnerNames = activeList.length
+        ? activeList.map(c => escHtml(c.name)).join(' • ')
+        : 'LUX Sponsor Showcase (no external ad company active yet)';
+
+      const card = document.createElement('div');
+      card.id = 'lux-watch-ads-card';
+      card.className = 'luxury-card rounded-2xl p-4 border border-[#d4af37]/60 bg-gradient-to-br from-[#231907]/90 via-[#121626] to-[#0d101b] space-y-3 mt-3';
+      card.innerHTML = `
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <p class="text-sm font-extrabold text-[#fde68a]">📺 Watch Ads Task</p>
+            <p class="text-[11px] text-slate-300 mt-0.5">Earn <b class="text-[#fde68a]">${cfg.rewardCoins.toLocaleString()} Coins</b> every <b class="text-white">${fmtTime(cfg.durationSec)}</b> ad watch</p>
+          </div>
+          <span class="px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-[10px] font-extrabold text-emerald-200 shrink-0">+${Math.round(cfg.rewardCoins / 1000)}K / ${fmtTime(cfg.durationSec)}</span>
+        </div>
+
+        <div class="rounded-xl bg-black/30 border border-white/10 px-2.5 py-1.5 flex items-center justify-between gap-2 text-[10px]">
+          <span class="text-slate-300 truncate">🏢 Ad Partners: <b class="text-[#fde68a]">${partnerNames}</b></span>
+          ${isCeoUser() ? '<button id="lux-ads-ceo-btn" type="button" class="px-2 py-0.5 rounded-full bg-[#d4af37]/20 border border-[#d4af37]/50 text-[#fde68a] font-extrabold shrink-0">Setup</button>' : ''}
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div class="rounded-xl bg-black/40 border border-white/10 p-2.5 text-center">
+            <p class="text-[10px] text-slate-400">Ads Watched Today</p>
+            <p id="lux-ads-today-count" class="text-sm font-extrabold text-white mt-0.5">${st.count.toLocaleString()}</p>
+          </div>
+          <div class="rounded-xl bg-black/40 border border-white/10 p-2.5 text-center">
+            <p class="text-[10px] text-slate-400">Coins Earned Today</p>
+            <p id="lux-ads-today-coins" class="text-sm font-extrabold text-[#fde68a] mt-0.5">${st.coins.toLocaleString()}</p>
+          </div>
+        </div>
+
+        <button id="lux-start-ad-btn" type="button" class="w-full py-2.5 rounded-full gold-btn text-xs font-extrabold">
+          ▶ Watch ${fmtTime(cfg.durationSec)} Ad (+${cfg.rewardCoins.toLocaleString()} Coins)
+        </button>
+      `;
+
+      if (host && host.parentNode) {
+        host.parentNode.insertBefore(card, host.nextSibling);
+      } else {
+        const main = document.querySelector('main');
+        if (main) main.prepend(card);
+        else return;
+      }
+
+      const startBtn = card.querySelector('#lux-start-ad-btn');
+      if (startBtn) {
+        startBtn.addEventListener('click', () => {
+          const cur = loadStats();
+          if (Date.now() - (cur.lastClaimTs || 0) < 3000) {
+            if (typeof showToast === 'function') showToast('Please wait a moment before starting the next ad.', 'info');
+            return;
+          }
+          openAdModal();
+        });
+      }
+      const ceoBtn = card.querySelector('#lux-ads-ceo-btn');
+      if (ceoBtn) ceoBtn.addEventListener('click', openAdsCompanyManager);
+    } catch (e) {}
+  }
+
+  window.openLuxWatchAdTask = openAdModal;
+  window.openLuxAdsCompanyManager = openAdsCompanyManager;
+
+  const obs = new MutationObserver(() => {
+    if (typeof state !== 'undefined' && state.subPage === 'tasking') {
+      mountTaskCard();
+    }
+  });
+  function initObs() {
+    const app = document.getElementById('app') || document.body;
+    obs.observe(app, { childList: true, subtree: true });
+    mountTaskCard();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initObs);
+  else initObs();
+  setInterval(mountTaskCard, 1200);
 })();
 </script>
 </body>
