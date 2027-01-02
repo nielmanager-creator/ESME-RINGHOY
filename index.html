@@ -3293,7 +3293,7 @@ filter: drop-shadow(0 4px 14px rgba(0,0,0,0.55));
       transactions: saved?.transactions || [],
       txFilter: 'all',
       showRoomRechargeModal: false,
-      roomRechargePkg: { usd: 5, coins: 5000000 },
+      roomRechargePkg: { usd: 5, coins: 450000 },
       agencyCalcDiamonds: 100000000,
       gpayModalPkg: null,
       mayaModalPkg: null,
@@ -5738,7 +5738,7 @@ filter: drop-shadow(0 4px 14px rgba(0,0,0,0.55));
       if (usdMatch) {
         const amt = parseFloat(usdMatch[1]);
         if (!isNaN(amt)) {
-          return `💱 Rate Conversion for $${amt.toLocaleString()} USD:\n• Top-Up: 🪙 ${(amt * 1000000).toLocaleString()} Coins ($1 = 1,000,000 Coins)\n• Cashout: 💎 ${(amt * 2000000).toLocaleString()} Diamonds ($10 Min = 20M Diamonds)`;
+          return `💱 Rate Conversion for $${amt.toLocaleString()} USD:\n• Top-Up: 🪙 ${(amt * 90000).toLocaleString()} Coins ($1 = 90,000 Coins)\n• Cashout: 💎 ${(amt * 2000000).toLocaleString()} Diamonds ($10 Min = 20M Diamonds)`;
         }
       }
 
@@ -8029,7 +8029,7 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="px
                 <section class="space-y-2 pt-2 border-t border-slate-100">
                   <h3 class="text-lg font-black text-slate-900">III. Settlement</h3>
                   <p class="text-[13px] text-slate-600 leading-relaxed">
-                    Currency rates: <strong class="text-slate-900">$1 purchases 1,000,000 Coins</strong>, and <strong class="text-slate-900">1,000,000 Points can be withdrawn as $1</strong>.
+                    Currency rates: <strong class="text-slate-900">$1 purchases 90,000 Coins</strong>, and <strong class="text-slate-900">1,000,000 Points can be withdrawn as $1</strong>.
                   </p>
                   <p class="text-[13px] text-slate-600 leading-relaxed">
                     Levels and estimated income shown on the page are for reference; LUX VOICE's final settlement prevails.
@@ -9707,11 +9707,11 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="px
 
       if (page === 'coins') {
         const packs = [
-          { coins: 1000000, usd: '1.00', label: '1M Coins' },
-          { coins: 5000000, usd: '5.00', label: '5M Coins' },
-          { coins: 10000000, usd: '10.00', label: '10M Coins' },
-          { coins: 50000000, usd: '50.00', label: '50M Coins' },
-          { coins: 100000000, usd: '100.00', label: '100M Coins' }
+          { coins: 90000, usd: '1.00', label: '90K Coins' },
+          { coins: 450000, usd: '5.00', label: '450K Coins' },
+          { coins: 900000, usd: '10.00', label: '900K Coins' },
+          { coins: 4500000, usd: '50.00', label: '4.5M Coins' },
+          { coins: 9000000, usd: '100.00', label: '9M Coins' }
         ];
         const sellers = state.accounts.filter(a => a.role === 'Merchant' || (a.email || '').toLowerCase() === CEO_EMAIL);
         return `
@@ -9779,12 +9779,12 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="px
               </div>
 
               ${[
-                { coins: 2000000, usd: '1.00' },
-                { coins: 10000000, usd: '5.00' },
-                { coins: 20000000, usd: '10.00' },
-                { coins: 100000000, usd: '50.00' },
-                { coins: 200000000, usd: '100.00' },
-                { coins: 600000000, usd: '300.00' }
+                { coins: 90000, usd: '1.00' },
+                { coins: 450000, usd: '5.00' },
+                { coins: 900000, usd: '10.00' },
+                { coins: 4500000, usd: '50.00' },
+                { coins: 9000000, usd: '100.00' },
+                { coins: 27000000, usd: '300.00' }
               ].map(p => `
                 <div class="luxury-card rounded-xl p-3.5 flex items-center justify-between">
                   <div class="flex items-center gap-2.5">
@@ -10426,7 +10426,7 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="px
               <div class="w-48 h-48 mx-auto p-2.5 rounded-2xl bg-white shadow-2xl">
                 <img decoding="async" src="${ASSETS.paymentQr}" alt="Seller InstaPay QR" class="w-full h-full object-contain"  loading="lazy" />
               </div>
-              <p class="text-[11px] text-[#fde68a] font-bold">Minimum: $300.00 (≈ ₱17,400 PHP) = 300,000,000 Coins</p>
+              <p class="text-[11px] text-[#fde68a] font-bold">Minimum: $300.00 (≈ ₱17,400 PHP) = 27,000,000 Coins</p>
               <a href="${ASSETS.paymentQr}" download="lux-seller-instapay-qr.jpg" class="inline-block text-[11px] text-sky-300 underline font-semibold">Save / Download QR Banner</a>
             </div>
 
@@ -13502,13 +13502,13 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
       }
 
       if (state.showRoomRechargeModal) {
-        const pkg = state.roomRechargePkg || { usd: 5, coins: 5000000 };
+        const pkg = state.roomRechargePkg || { usd: 5, coins: 450000 };
         const roomPkgs = [
-          { usd: 1, coins: 1000000, label: '$1 • 1M' },
-          { usd: 5, coins: 5000000, label: '$5 • 5M' },
-          { usd: 10, coins: 10000000, label: '$10 • 10M' },
-          { usd: 50, coins: 50000000, label: '$50 • 50M' },
-          { usd: 100, coins: 100000000, label: '$100 • 100M' }
+          { usd: 1, coins: 90000, label: '$1 • 90K' },
+          { usd: 5, coins: 450000, label: '$5 • 450K' },
+          { usd: 10, coins: 900000, label: '$10 • 900K' },
+          { usd: 50, coins: 4500000, label: '$50 • 4.5M' },
+          { usd: 100, coins: 9000000, label: '$100 • 9M' }
         ];
         html += `
           <div class="fixed inset-0 z-50 bg-black/85 flex items-end sm:items-center justify-center p-4">
@@ -14966,7 +14966,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
             render();
           }
           else if (action === 'select-room-recharge-pkg') {
-            state.roomRechargePkg = { usd: Number(el.dataset.usd || 5), coins: Number(el.dataset.coins || 5000000) };
+            state.roomRechargePkg = { usd: Number(el.dataset.usd || 5), coins: Number(el.dataset.coins || 450000) };
             render();
           }
           else if (action === 'open-full-recharge-from-room') {
@@ -16710,7 +16710,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
             userId: state.user.id,
             userName: state.user.name,
             usd: usd.toFixed(2),
-            coins: usd * 1000000,
+            coins: usd * 90000,
             refNum,
             receiptImg: state.qrReceiptImgTemp || null,
             type: 'seller_apply',
@@ -17491,7 +17491,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
             showToast('This Reference Number was already submitted.', 'error');
             return;
           }
-          const pkg = state.roomRechargePkg || { usd: 5, coins: 5000000 };
+          const pkg = state.roomRechargePkg || { usd: 5, coins: 450000 };
           state.qrReceipts.unshift({
             id: 'QR-' + Date.now(),
             userId: state.user.id,
@@ -19316,7 +19316,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
 
 
     // ==================== AUTO UPDATE DETECTOR & UPDATE BUTTON (ALL USERS) ====================
-    const LUX_APP_VERSION = 'v186';
+    const LUX_APP_VERSION = 'v189';
     const LUX_APP_LIVE_URL = 'https://lux.nielmanager.workers.dev/';
     const LUX_APP_VERSION_URL = 'https://lux.nielmanager.workers.dev/version.json';
     window._luxWaitingSw = null;
@@ -25267,5 +25267,454 @@ animation: luxEdgeFlashV144 0.95s ease-out forwards;
   }, 1500);
 })();
 </script>
+
+<script id="lux-agency-open-v188">
+(function() {
+  function esc(s) {
+    return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function isCeo() {
+    try {
+      if (typeof isCeoAccount === 'function') return isCeoAccount();
+      if (typeof state === 'undefined' || !state.user) return false;
+      const e = String(state.user.email || '').toLowerCase();
+      return e === 'nielmanager@gmail.com' || state.user.id === 'CEO-001' || state.user.role === 'ceo';
+    } catch (e) { return false; }
+  }
+
+  function getInviteUrl(kind) {
+    const base = (window.location.href || '').split('?')[0].split('#')[0];
+    const uid = (state.user && state.user.id) || 'LUX';
+    const agName = (state.user && state.user.agencyName) || (((state.user && state.user.name) || 'LUX') + ' Agency');
+    const key = kind === 'sub_agent' ? 'sub_agent_invite' : 'agency_invite';
+    return base + '?' + key + '=' + encodeURIComponent(uid) + '&agency_name=' + encodeURIComponent(agName);
+  }
+
+  function saveAndSync() {
+    try { if (typeof saveState === 'function') saveState(true); } catch (e) {}
+    try { if (typeof syncCurrentUserToFirebase === 'function') syncCurrentUserToFirebase(true); } catch (e) {}
+    try { if (typeof render === 'function') render(); } catch (e) {}
+    setTimeout(scheduleMount, 100);
+  }
+
+  function toast(msg, type) {
+    try { if (typeof showToast === 'function') showToast(msg, type || 'info'); } catch (e) {}
+  }
+
+  function getAvailableBds() {
+    const out = [];
+    const seen = new Set();
+    try {
+      (state.accounts || []).forEach(a => {
+        if (!a || !a.id || seen.has(String(a.id).toUpperCase())) return;
+        const r = String(a.role || '').toLowerCase();
+        const isBd = r.includes('bd') || r.includes('manager') || r.includes('ceo') || r.includes('cm') || Boolean(a.isBd) || Boolean(a.isCeo) || String(a.id).toUpperCase() === 'CEO-001' || String(a.id).toUpperCase() === 'LUX-6979908';
+        if (isBd) {
+          seen.add(String(a.id).toUpperCase());
+          out.push({ id: String(a.id), name: a.name || a.id, role: a.role || 'BD' });
+        }
+      });
+    } catch (e) {}
+    if (!seen.has('LUX-6979908')) out.push({ id: 'LUX-6979908', name: 'MY LADY (Ghana Region Manager)', role: 'Region Manager' });
+    if (!seen.has('CEO-001')) out.push({ id: 'CEO-001', name: 'LUX CEO Desk', role: 'CEO' });
+    return out;
+  }
+
+  function openCreateAgencyModal() {
+    if (document.getElementById('lux-create-agency-modal')) return;
+    if (typeof state === 'undefined' || !state.user) return;
+    const defaultName = state.user.agencyName || (state.user.name + ' Agency');
+    const bds = getAvailableBds();
+    const curBdId = state.user.boundBdId || '';
+    const bdOptions = bds.map(b => `<option value="${esc(b.id)}" ${b.id === curBdId ? 'selected' : ''}>${esc(b.name)} (${esc(b.id)}) • ${esc(b.role)}</option>`).join('');
+    const ov = document.createElement('div');
+    ov.id = 'lux-create-agency-modal';
+    ov.style.cssText = 'position:fixed;inset:0;z-index:10070;background:rgba(4,6,14,0.92);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:16px;';
+    ov.innerHTML = `
+      <div style="width:100%;max-width:400px;background:linear-gradient(160deg,#181b2e,#0b0d17);border:1.5px solid rgba(212,175,55,0.68);border-radius:24px;padding:18px;box-shadow:0 20px 60px rgba(0,0,0,0.8);color:#fff;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+          <div>
+            <div style="font-size:15px;font-weight:800;color:#fde68a;">➕ Create Agency</div>
+            <div style="font-size:11px;color:#cbd5e1;">Start your agency, invite hosts, and track income progress</div>
+          </div>
+          <button id="lux-ca-close" type="button" style="width:30px;height:30px;border-radius:999px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.08);color:#fff;font-size:14px;font-weight:700;cursor:pointer;">✕</button>
+        </div>
+
+        <form id="lux-ca-form" class="space-y-3">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-300 mb-1">Agency Name</label>
+            <input id="lux-ca-name" type="text" required maxlength="40" value="${esc(defaultName)}" placeholder="e.g. Royal Star Agency" class="w-full px-3 py-2.5 rounded-xl bg-black/50 border border-[#d4af37]/40 text-xs text-white" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-300 mb-1">Country / Region</label>
+            <input id="lux-ca-country" type="text" maxlength="32" value="${esc(state.user.country || 'Philippines')}" placeholder="e.g. Philippines / Ghana" class="w-full px-3 py-2.5 rounded-xl bg-black/50 border border-white/15 text-xs text-white" />
+          </div>
+          <div class="rounded-xl p-2.5 bg-black/35 border border-[#d4af37]/30 space-y-2">
+            <label class="block text-[11px] font-extrabold text-[#fde68a]">Bind to BD (Business Developer)</label>
+            <select id="lux-ca-bd-select" class="w-full px-2.5 py-2 rounded-lg bg-black/60 border border-white/15 text-[11px] text-white">
+              <option value="">-- Choose a BD (Optional) --</option>
+              ${bdOptions}
+            </select>
+            <input id="lux-ca-bd-id" type="text" maxlength="32" value="${esc(curBdId)}" placeholder="Or type BD User ID to bind (e.g. LUX-6979908)" class="w-full px-2.5 py-2 rounded-lg bg-black/60 border border-[#d4af37]/35 text-[11px] text-white" />
+            <p id="lux-ca-bd-preview" class="text-[10px] text-emerald-300">${curBdId ? 'Bound BD ID: ' + esc(curBdId) : 'Select a BD above or enter their User ID to bind your agency.'}</p>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-300 mb-1">Agency Description (Optional)</label>
+            <textarea id="lux-ca-desc" rows="2" maxlength="120" placeholder="Welcome hosts! Active audio & gift team." class="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/15 text-xs text-white"></textarea>
+          </div>
+          <div class="rounded-xl bg-emerald-950/45 border border-emerald-400/35 p-2.5 text-[10.5px] text-emerald-100 leading-relaxed">
+            Once created, your unique Agency ID (<b class="text-[#fde68a]">${esc(state.user.id)}</b>) and host invite link are immediately active — no fee or lock required.
+          </div>
+          <button type="submit" class="w-full py-2.5 rounded-full gold-btn text-xs font-extrabold">Create My Agency Now</button>
+        </form>
+      </div>
+    `;
+    document.body.appendChild(ov);
+    const bdSelect = ov.querySelector('#lux-ca-bd-select');
+    const bdInput = ov.querySelector('#lux-ca-bd-id');
+    const bdPreview = ov.querySelector('#lux-ca-bd-preview');
+
+    function resolveBd(rawId) {
+      const id = String(rawId || '').trim();
+      if (!id) return { id: '', name: '' };
+      const match = bds.find(b => String(b.id).toUpperCase() === id.toUpperCase());
+      if (match) return { id: match.id, name: match.name };
+      const acc = (state.accounts || []).find(a => a && String(a.id).toUpperCase() === id.toUpperCase());
+      if (acc) return { id: String(acc.id), name: acc.name || acc.id };
+      return { id, name: 'BD ' + id };
+    }
+
+    function updateBdPreview() {
+      const res = resolveBd(bdInput.value);
+      bdPreview.textContent = res.id
+        ? 'Will bind to: ' + res.name + ' (' + res.id + ')'
+        : 'Select a BD above or enter their User ID to bind your agency.';
+    }
+
+    bdSelect.onchange = () => {
+      bdInput.value = bdSelect.value || '';
+      updateBdPreview();
+    };
+    bdInput.oninput = () => {
+      const typed = bdInput.value.trim().toUpperCase();
+      const matchOpt = Array.from(bdSelect.options).find(o => o.value && o.value.toUpperCase() === typed);
+      bdSelect.value = matchOpt ? matchOpt.value : '';
+      updateBdPreview();
+    };
+
+    ov.querySelector('#lux-ca-close').onclick = () => ov.remove();
+    ov.querySelector('#lux-ca-form').onsubmit = (e) => {
+      e.preventDefault();
+      const name = ov.querySelector('#lux-ca-name').value.trim();
+      const country = ov.querySelector('#lux-ca-country').value.trim();
+      const desc = ov.querySelector('#lux-ca-desc').value.trim();
+      const bd = resolveBd(bdInput.value || bdSelect.value);
+      if (!name) return toast('Please enter an agency name.', 'error');
+      if (bd.id && bd.id.toUpperCase() === String(state.user.id).toUpperCase()) {
+        return toast('You cannot bind your agency to your own ID.', 'error');
+      }
+
+      state.user.agencyName = name;
+      state.user.agencyId = state.user.id;
+      state.user.agencyCountry = country;
+      state.user.agencyDesc = desc;
+      state.user.agencyCreatedAt = state.user.agencyCreatedAt || new Date().toISOString();
+      if (bd.id) {
+        state.user.boundBdId = bd.id;
+        state.user.boundBdName = bd.name;
+        state.user.referredBy = bd.id;
+      }
+      if (!isCeo() && (!state.user.role || state.user.role === 'User' || state.user.role === 'Host')) {
+        state.user.role = 'Agency';
+      }
+
+      if (!Array.isArray(state.agencies)) state.agencies = [];
+      const existing = state.agencies.find(a => a && a.id === state.user.id);
+      if (existing) {
+        existing.name = name;
+        existing.country = country;
+        existing.desc = desc;
+        if (bd.id) { existing.bdId = bd.id; existing.bdName = bd.name; }
+      } else {
+        state.agencies.unshift({
+          id: state.user.id,
+          name,
+          ownerId: state.user.id,
+          ownerName: state.user.name,
+          country,
+          desc,
+          bdId: bd.id || '',
+          bdName: bd.name || '',
+          createdAt: Date.now()
+        });
+      }
+
+      if (Array.isArray(state.accounts)) {
+        const acc = state.accounts.find(a => a && a.id === state.user.id);
+        if (acc) {
+          acc.agencyName = name;
+          acc.agencyId = state.user.id;
+          acc.role = state.user.role;
+          if (bd.id) {
+            acc.boundBdId = bd.id;
+            acc.boundBdName = bd.name;
+            acc.referredBy = bd.id;
+          }
+        }
+      }
+
+      ov.remove();
+      toast('Agency "' + name + '" opened' + (bd.id ? ' & bound to ' + bd.name : '') + '!', 'success');
+      saveAndSync();
+    };
+  }
+
+  function openJoinAgencyModal() {
+    if (document.getElementById('lux-join-agency-modal')) return;
+    if (typeof state === 'undefined' || !state.user) return;
+
+    const candidates = [];
+    const seen = new Set();
+    (state.agencies || []).forEach(a => {
+      if (a && a.id && a.id !== state.user.id && !seen.has(a.id)) {
+        seen.add(a.id);
+        candidates.push({ id: a.id, name: a.name || (a.ownerName + ' Agency'), owner: a.ownerName || a.id });
+      }
+    });
+    (state.accounts || []).forEach(a => {
+      if (!a || !a.id || a.id === state.user.id || seen.has(a.id)) return;
+      const r = String(a.role || '').toLowerCase();
+      if (r === 'agency' || r === 'agent' || r === 'ceo' || r === 'bd' || a.agencyName) {
+        seen.add(a.id);
+        candidates.push({ id: a.id, name: a.agencyName || (a.name + ' Agency'), owner: a.name || a.id });
+      }
+    });
+
+    const listHtml = candidates.slice(0, 12).map(c => `
+      <div class="rounded-xl p-2.5 border border-white/10 bg-black/40 flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <p class="text-xs font-extrabold text-[#fde68a] truncate">${esc(c.name)}</p>
+          <p class="text-[10px] text-slate-400 truncate">ID: ${esc(c.id)} • Leader: ${esc(c.owner)}</p>
+        </div>
+        <button type="button" class="lux-ja-pick px-3 py-1.5 rounded-full gold-btn text-[10px] font-extrabold shrink-0" data-id="${esc(c.id)}" data-name="${esc(c.name)}">Join</button>
+      </div>
+    `).join('') || '<p class="text-[11px] text-slate-400 text-center py-2">Enter an Agency ID above to join directly.</p>';
+
+    const ov = document.createElement('div');
+    ov.id = 'lux-join-agency-modal';
+    ov.style.cssText = 'position:fixed;inset:0;z-index:10070;background:rgba(4,6,14,0.92);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:16px;';
+    ov.innerHTML = `
+      <div style="width:100%;max-width:410px;max-height:86vh;overflow-y:auto;background:linear-gradient(160deg,#181b2e,#0b0d17);border:1.5px solid rgba(212,175,55,0.68);border-radius:24px;padding:18px;box-shadow:0 20px 60px rgba(0,0,0,0.8);color:#fff;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+          <div>
+            <div style="font-size:15px;font-weight:800;color:#fde68a;">🤝 Join Agency</div>
+            <div style="font-size:11px;color:#cbd5e1;">Enter an Agency ID or choose an active agency below</div>
+          </div>
+          <button id="lux-ja-close" type="button" style="width:30px;height:30px;border-radius:999px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.08);color:#fff;font-size:14px;font-weight:700;cursor:pointer;">✕</button>
+        </div>
+
+        <form id="lux-ja-form" class="flex gap-2 mb-3">
+          <input id="lux-ja-code" type="text" required placeholder="Enter Agency ID (e.g. LUX-123456 or CEO-001)" class="flex-1 px-3 py-2.5 rounded-xl bg-black/50 border border-[#d4af37]/40 text-xs text-white" />
+          <button type="submit" class="px-4 py-2.5 rounded-xl gold-btn text-xs font-extrabold shrink-0">Join</button>
+        </form>
+
+        <div class="text-[11px] font-bold text-slate-300 mb-2">Available Agencies</div>
+        <div class="space-y-2">${listHtml}</div>
+      </div>
+    `;
+    document.body.appendChild(ov);
+
+    function joinAgencyById(targetId, targetName) {
+      targetId = String(targetId || '').trim();
+      if (!targetId) return toast('Please enter a valid Agency ID.', 'error');
+      if (targetId === state.user.id) return toast('You cannot join your own agency.', 'error');
+
+      const accMatch = (state.accounts || []).find(a => a && String(a.id).toUpperCase() === targetId.toUpperCase());
+      const agMatch = (state.agencies || []).find(a => a && String(a.id).toUpperCase() === targetId.toUpperCase());
+      const resolvedId = (accMatch && accMatch.id) || (agMatch && agMatch.id) || targetId;
+      const resolvedName = targetName || (agMatch && agMatch.name) || (accMatch && (accMatch.agencyName || (accMatch.name + ' Agency'))) || ('Agency ' + resolvedId);
+
+      state.user.joinedAgencyId = resolvedId;
+      state.user.joinedAgencyName = resolvedName;
+      state.user.referredBy = resolvedId;
+
+      if (!Array.isArray(state.agencyMembers)) state.agencyMembers = [];
+      const existing = state.agencyMembers.find(m => m && m.id === state.user.id);
+      if (existing) {
+        existing.agencyId = resolvedId;
+        existing.agencyName = resolvedName;
+        existing.name = state.user.name;
+        existing.avatar = state.user.avatar;
+      } else {
+        state.agencyMembers.unshift({
+          id: state.user.id,
+          name: state.user.name,
+          avatar: state.user.avatar || '',
+          agencyId: resolvedId,
+          agencyName: resolvedName,
+          role: 'Host',
+          totalTarget: Number(state.user.diamonds || state.user.target || 0),
+          joinedAt: Date.now()
+        });
+      }
+
+      if (Array.isArray(state.accounts)) {
+        const me = state.accounts.find(a => a && a.id === state.user.id);
+        if (me) {
+          me.joinedAgencyId = resolvedId;
+          me.referredBy = resolvedId;
+        }
+      }
+
+      ov.remove();
+      toast('Joined "' + resolvedName + '" as a Host!', 'success');
+      saveAndSync();
+    }
+
+    ov.querySelector('#lux-ja-close').onclick = () => ov.remove();
+    ov.querySelector('#lux-ja-form').onsubmit = (e) => {
+      e.preventDefault();
+      joinAgencyById(ov.querySelector('#lux-ja-code').value);
+    };
+    ov.querySelectorAll('.lux-ja-pick').forEach(btn => {
+      btn.onclick = () => joinAgencyById(btn.dataset.id, btn.dataset.name);
+    });
+  }
+
+  function buildHostProgressHtml() {
+    if (typeof state === 'undefined' || !state.user) return '';
+    const myHosts = (state.agencyMembers || []).filter(m => m && (m.agencyId === state.user.id || isCeo()));
+    if (!myHosts.length) {
+      return `
+        <div class="rounded-xl p-3 bg-black/35 border border-dashed border-[#d4af37]/35 text-center space-y-1.5">
+          <p class="text-[11px] font-bold text-slate-200">No hosts joined yet</p>
+          <p class="text-[10px] text-slate-400">Share your Host Invite Link below to invite hosts and track their income progress here in real time.</p>
+        </div>`;
+    }
+    return myHosts.slice(0, 30).map(m => {
+      const liveAcc = (state.accounts || []).find(a => a && a.id === m.id);
+      const income = Math.max(
+        Number(m.totalTarget || 0),
+        Number((liveAcc && (liveAcc.target || liveAcc.diamonds || liveAcc.charm)) || 0)
+      );
+      const comm = Math.round(income * 0.20);
+      const milestone = 1000000; // 1M Points = $10 Withdrawal Milestone
+      const pct = Math.min(100, Math.round((income / milestone) * 100));
+      const av = esc((liveAcc && liveAcc.avatar) || m.avatar || '');
+      const nm = esc((liveAcc && liveAcc.name) || m.name || m.id);
+      return `
+        <div class="rounded-xl p-2.5 bg-black/45 border border-white/10 space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              ${av ? `<img src="${av}" class="w-8 h-8 rounded-full object-cover border border-[#d4af37]/50 shrink-0" />` : `<div class="w-8 h-8 rounded-full bg-white/10 border border-[#d4af37]/40 flex items-center justify-center text-xs shrink-0">🎤</div>`}
+              <div class="min-w-0">
+                <p class="text-[11.5px] font-extrabold text-white truncate">${nm}</p>
+                <p class="text-[9.5px] text-slate-400">ID: ${esc(m.id)} • Host</p>
+              </div>
+            </div>
+            <div class="text-right shrink-0">
+              <p class="text-[11px] font-black text-[#fde68a]">${income.toLocaleString()} pts</p>
+              <p class="text-[9.5px] text-emerald-300 font-bold">Comm: +${comm.toLocaleString()}</p>
+            </div>
+          </div>
+          <div class="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
+            <div class="h-full rounded-full bg-gradient-to-r from-[#d4af37] to-[#22c55e]" style="width:${pct}%"></div>
+          </div>
+          <div class="flex justify-between text-[9px] text-slate-400">
+            <span>Income Progress (${pct}% of $10 milestone)</span>
+            <span>${income >= milestone ? '✓ Milestone Reached' : (milestone - income).toLocaleString() + ' pts left'}</span>
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  function mountAgencyBar() {
+    try {
+      if (typeof state === 'undefined' || !state.isLoggedIn || state.subPage !== 'agency_commission') return;
+      if (document.getElementById('lux-agency-hub-bar-v188')) return;
+      const main = document.querySelector('main');
+      if (!main) return;
+
+      const boundBdBadge = state.user.boundBdId
+        ? `<div class="rounded-xl bg-indigo-950/55 border border-indigo-400/40 px-3 py-2 text-[11px] text-indigo-100 flex items-center justify-between gap-2">
+             <span>Bound BD: <b class="text-[#fde68a]">${esc(state.user.boundBdName || state.user.boundBdId)}</b> (${esc(state.user.boundBdId)})</span>
+           </div>`
+        : '';
+      const joinedBadge = boundBdBadge + (state.user.joinedAgencyName
+        ? `<div class="rounded-xl bg-emerald-950/45 border border-emerald-400/40 px-3 py-2 text-[11px] text-emerald-100 flex items-center justify-between gap-2">
+             <span>Joined Agency: <b class="text-[#fde68a]">${esc(state.user.joinedAgencyName)}</b> (${esc(state.user.joinedAgencyId || '')})</span>
+           </div>`
+        : '');
+
+      const box = document.createElement('section');
+      box.id = 'lux-agency-hub-bar-v188';
+      box.className = 'luxury-card rounded-2xl p-3.5 border border-[#d4af37]/55 bg-gradient-to-br from-[#1d172e]/95 via-[#111525] to-[#0a0d16] space-y-3';
+      box.innerHTML = `
+        <div class="grid grid-cols-2 gap-2">
+          <button id="lux-btn-create-agency" type="button" class="py-2.5 px-2 rounded-full gold-btn text-[11.5px] font-extrabold shadow active:scale-95 transition">
+            ➕ Create Agency
+          </button>
+          <button id="lux-btn-join-agency" type="button" class="py-2.5 px-2 rounded-full bg-gradient-to-r from-[#0ea5e9] to-[#2563eb] border border-sky-300/40 text-white text-[11.5px] font-extrabold shadow active:scale-95 transition">
+            🤝 Join Agency
+          </button>
+        </div>
+        ${joinedBadge}
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <h4 class="text-xs font-extrabold text-[#fde68a]">📊 My Hosts Income Progress</h4>
+            <button id="lux-btn-copy-host-invite" type="button" class="px-2.5 py-1 rounded-full bg-[#d4af37]/20 border border-[#d4af37]/50 text-[#fde68a] text-[10px] font-extrabold">📋 Copy Host Link</button>
+          </div>
+          <div class="space-y-2">${buildHostProgressHtml()}</div>
+        </div>
+      `;
+
+      main.prepend(box);
+      box.querySelector('#lux-btn-create-agency').onclick = openCreateAgencyModal;
+      box.querySelector('#lux-btn-join-agency').onclick = openJoinAgencyModal;
+      box.querySelector('#lux-btn-copy-host-invite').onclick = () => {
+        const url = getInviteUrl('host');
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(url).then(() => toast('Host invite link copied!', 'success')).catch(() => {
+            if (typeof openLuxAgencyInviteModal === 'function') openLuxAgencyInviteModal('host', url);
+          });
+        } else if (typeof openLuxAgencyInviteModal === 'function') {
+          openLuxAgencyInviteModal('host', url);
+        }
+      };
+    } catch (e) {}
+  }
+
+  let _mt = null;
+  let _busy = false;
+  function scheduleMount() {
+    if (_busy || _mt) return;
+    _mt = setTimeout(() => {
+      _mt = null;
+      if (typeof state === 'undefined' || !state.isLoggedIn || state.subPage !== 'agency_commission') return;
+      _busy = true;
+      try { mountAgencyBar(); } finally { _busy = false; }
+    }, 90);
+  }
+
+  const obs = new MutationObserver(() => {
+    if (_busy) return;
+    if (typeof state !== 'undefined' && state.subPage === 'agency_commission' && !document.getElementById('lux-agency-hub-bar-v188')) {
+      scheduleMount();
+    }
+  });
+  function init() {
+    const app = document.getElementById('app') || document.body;
+    obs.observe(app, { childList: true, subtree: true });
+    scheduleMount();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+
+  window.openLuxCreateAgencyModal = openCreateAgencyModal;
+  window.openLuxJoinAgencyModal = openJoinAgencyModal;
+})();
+</script>
+
 </body>
 </html>
