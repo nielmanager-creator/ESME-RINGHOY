@@ -1,7 +1,7 @@
 {
-  "version": "v205",
+  "version": "v209",
   "app": "LUX VOICE CHAT ROOM",
   "url": "https://lux.nielmanager.workers.dev/",
   "apiUrl": "https://lux-api.nielmanager.workers.dev",
-  "notes": "Adjusted win rate / target RTP to 50% (50% house edge) across all games: Jackpot Hero, Arcade Match, Bounty Showdown, Cleopatra's Gold, and LUCK 77."
+  "notes": "Removed old Royal Owl and Classic Lounge emoji badges; Badge Collection now shows only the 20 uploaded official ranking crests."
 }
