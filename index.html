@@ -7748,147 +7748,79 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="px
       }
 
       if (page === 'host_policy') {
-        const taskRows = [
-          ['S', '5,000,000,000', '15,000,000', '4'],
-          ['A', '2,000,000,000', '8,000,000', '4'],
-          ['B', '1,000,000,000', '5,000,000', '3'],
-          ['C', '700,000,000', '3,500,000', '3'],
-          ['D', '400,000,000', '3,000,000', '3'],
-          ['E', '200,000,000', '2,000,000', '3'],
-          ['F', '120,000,000', '1,300,000', '3'],
-          ['G', '90,000,000', '900,000', '3'],
-          ['H', '30,000,000', '490,000', '2'],
-          ['I', '15,000,000', '300,000', '2'],
-          ['J', '10,000,000', '200,000', '2'],
-          ['K', '5,000,000', '130,000', '2'],
-          ['L', '0', '100,000', '1']
-        ];
-        const protRows = [
-          ['≥15 days', '1,000,000', '$1.00'],
-          ['≥30 days', '2,000,000', '$2.00'],
-          ['≥60 days', '3,500,000', '$3.50'],
-          ['≥90 days', '5,000,000', '$5.00'],
-          ['≥180 days', '10,000,000', '$10.00'],
-          ['≥365 days', '30,000,000', '$30.00']
-        ];
-        const roomRows = [
-          [1, '30,000,000', '300,000'], [2, '50,000,000', '500,000'],
-          [3, '100,000,000', '1,000,000'], [4, '150,000,000', '1,500,000'],
-          [5, '200,000,000', '2,000,000'], [6, '300,000,000', '3,000,000'],
-          [7, '400,000,000', '4,000,000'], [8, '500,000,000', '5,000,000'],
-          [9, '700,000,000', '7,000,000'], [10, '900,000,000', '9,000,000'],
-          [11, '1,000,000,000', '10,000,000'], [12, '1,200,000,000', '12,000,000'],
-          [13, '1,600,000,000', '16,000,000'], [14, '2,000,000,000', '20,000,000'],
-          [15, '2,500,000,000', '25,000,000'], [16, '3,000,000,000', '30,000,000'],
-          [17, '3,500,000,000', '35,000,000'], [18, '4,000,000,000', '40,000,000'],
-          [19, '4,500,000,000', '45,000,000'], [20, '5,000,000,000', '50,000,000']
-        ];
         return `
-          <div class="min-h-screen bg-gradient-to-b from-[#070810] via-[#0c0e18] to-[#08090f] pb-16 text-white">
+          <div class="min-h-screen bg-gradient-to-b from-[#070810] via-[#0d0f1c] to-[#08090f] pb-24 text-white">
             <header class="sticky top-0 z-30 px-4 py-3 bg-[#0a0b13]/95 backdrop-blur border-b border-[#d4af37]/30 flex items-center justify-between">
-              <button data-action="close-subpage" class="w-9 h-9 rounded-full bg-white/10 border border-[#d4af37]/35 flex items-center justify-center text-[#fde68a]">
-                <i data-lucide="arrow-left" class="w-5 h-5"></i>
+              <button data-action="close-subpage" class="w-9 h-9 rounded-full flex items-center justify-center text-[#fde68a] bg-white/5 border border-[#d4af37]/25 hover:bg-white/10">
+                <i data-lucide="chevron-left" class="w-5 h-5"></i>
               </button>
               <h1 class="text-base font-extrabold text-[#fde68a]">Official Policy</h1>
               <div class="w-9"></div>
             </header>
 
-            <main class="px-4 pt-4 space-y-6">
-              <h2 class="text-2xl font-black text-[#fde68a]">Official Policy (v108)</h2>
+            <main class="px-4 pt-4 space-y-4">
+              <h2 class="text-2xl font-black text-[#fde68a]">Official Policy (v193)</h2>
 
-              <!-- Official Daily Mic Task Policy (v108) -->
+              <!-- Audio Tasking Policy -->
               <section class="rounded-2xl bg-gradient-to-br from-[#17120a] via-[#10131e] to-[#081512] border border-[#d4af37]/50 p-4 space-y-3 text-white shadow-xl">
                 <div class="flex items-center justify-between gap-2">
-                  <h3 class="text-sm font-black tracking-wide text-[#fde68a]">🎙️ Daily Mic Task Policy</h3>
+                  <h3 class="text-sm font-black tracking-wide text-[#fde68a]">🎙️ Audio Tasking Policy</h3>
                   <span class="px-2.5 py-0.5 rounded-full bg-emerald-950 border border-emerald-400/50 text-[9px] font-black text-emerald-300">ACTIVE</span>
                 </div>
                 <div class="overflow-hidden rounded-xl border border-[#d4af37]/35">
                   <table class="w-full text-center border-collapse text-[11px]">
                     <thead>
                       <tr class="bg-gradient-to-r from-[#2b2009] to-[#1a1409] text-[#fde68a] font-black">
-                        <th class="p-2 border border-[#d4af37]/25">Task Tier</th>
-                        <th class="p-2 border border-[#d4af37]/25">Diamonds / Hour</th>
+                        <th class="p-2 border border-[#d4af37]/25">Host Tier</th>
                         <th class="p-2 border border-[#d4af37]/25">Daily Time</th>
-                        <th class="p-2 border border-[#d4af37]/25">Max / Day</th>
+                        <th class="p-2 border border-[#d4af37]/25">Daily Reward</th>
                       </tr>
                     </thead>
-                    <tbody class="bg-[#0b0d14] text-slate-100">
-                      <tr>
-                        <td class="p-2 border border-white/10 font-extrabold text-[#fde68a]">Newbie (Days 1–7)</td>
-                        <td class="p-2 border border-white/10 font-bold text-emerald-300">100,000 💎/hr</td>
-                        <td class="p-2 border border-white/10">2 hrs (120 min)</td>
-                        <td class="p-2 border border-white/10 font-bold text-[#fde68a]">200,000 💎</td>
+                    <tbody>
+                      <tr class="bg-white/[0.03]">
+                        <td class="p-2 border border-white/10 font-bold text-white">Newbie Host</td>
+                        <td class="p-2 border border-white/10 text-slate-200">2 hrs (120 min)</td>
+                        <td class="p-2 border border-white/10 font-black text-emerald-300">100,000 Points</td>
                       </tr>
-                      <tr>
-                        <td class="p-2 border border-white/10 font-extrabold text-white">Normal (After 7 Days)</td>
-                        <td class="p-2 border border-white/10 font-bold text-emerald-300">10,000 💎/hr</td>
-                        <td class="p-2 border border-white/10">2 hrs (120 min)</td>
-                        <td class="p-2 border border-white/10 font-bold text-[#fde68a]">20,000 💎</td>
+                      <tr class="bg-white/[0.01]">
+                        <td class="p-2 border border-white/10 font-bold text-white">Old Host</td>
+                        <td class="p-2 border border-white/10 text-slate-200">2 hrs (120 min)</td>
+                        <td class="p-2 border border-white/10 font-black text-[#fde68a]">5,000 Points</td>
                       </tr>
                     </tbody>
                   </table>
                 </div>
-                <ul class="list-disc pl-5 text-xs text-slate-200 space-y-1.5">
-                  <li><strong>Newbie Task:</strong> Applies for the first 7 days from registration (up to 1,400,000 Diamonds total).</li>
-                  <li><strong>Normal Task:</strong> After 7 days, all users automatically use the 10,000 Diamonds/hr daily task.</li>
-                  <li><strong>No Crown Seat Task:</strong> The old Crown Seat & Host Hourly Tier (S–H) tasks have been permanently removed.</li>
-                  <li><strong>Anti-Fraud:</strong> 1 device can claim per IP address per day.</li>
+                <ul class="text-[11px] text-slate-200 space-y-1.5 list-disc pl-4 leading-relaxed">
+                  <li><b>Face Authentication:</b> Required before starting Audio Tasking.</li>
+                  <li><b>Daily Reset:</b> New Day, Same Poppo Time schedule.</li>
+                  <li><b>Watch Ads Task:</b> Earn <b>+2,000 Coins</b> every 1-minute ad watch.</li>
                 </ul>
               </section>
 
-              <!-- Fixed 20% Agency Commission Policy -->
-              <section class="rounded-2xl bg-gradient-to-br from-[#1a1409] via-[#0e1018] to-[#081210] border border-[#d4af37]/50 p-4 space-y-2.5 text-white shadow-xl">
-                <div class="flex items-center justify-between gap-2">
-                  <h3 class="text-sm font-black tracking-wide text-[#fde68a]">🏛️ Agency Commission Policy</h3>
-                  <span class="px-2.5 py-0.5 rounded-full bg-[#fde68a] text-[#1a1002] text-[10px] font-black">FIXED 20%</span>
-                </div>
-                <p class="text-xs text-slate-200 leading-relaxed">
-                  All previous tiered agency rates have been replaced with a flat <strong class="text-[#fde68a]">20% Fixed Agency Commission</strong> across all agencies.
-                </p>
+              <!-- Economy & Withdrawal -->
+              <section class="rounded-2xl bg-gradient-to-br from-[#131626] to-[#0b0d17] border border-[#d4af37]/40 p-4 space-y-2.5 text-[11.5px]">
+                <h3 class="text-sm font-black text-[#fde68a]">💰 Coins, Gifts &amp; Self Withdrawal</h3>
+                <div class="rounded-xl bg-black/40 border border-white/10 p-2.5 flex justify-between"><span class="text-slate-300">Coin Top-Up Rate</span><b class="text-[#fde68a]">$1.00 = 90,000 Coins</b></div>
+                <div class="rounded-xl bg-black/40 border border-white/10 p-2.5 flex justify-between"><span class="text-slate-300">Points Redemption Rate</span><b class="text-emerald-300">100,000 pts = $1.00</b></div>
+                <div class="rounded-xl bg-black/40 border border-white/10 p-2.5 flex justify-between"><span class="text-slate-300">Min Self Withdrawal</span><b class="text-white">1,000,000 pts ($10)</b></div>
+                <div class="rounded-xl bg-black/40 border border-white/10 p-2.5 flex justify-between gap-2"><span class="text-slate-300">First-Time Withdraw Unlock</span><b class="text-amber-300 text-right">1M Recharge • Lv.3 Charm • 10M Game Play</b></div>
+                <div class="rounded-xl bg-black/40 border border-white/10 p-2.5 flex justify-between"><span class="text-slate-300">Withdrawal Methods</span><b class="text-sky-300">USDT &amp; Binance Pay</b></div>
+                <div class="rounded-xl bg-black/40 border border-white/10 p-2.5 flex justify-between"><span class="text-slate-300">Normal / Lucky Gift Share</span><b class="text-[#fde68a]">80% / 5%</b></div>
               </section>
 
-              <!-- Room Rewards -->
-              <section class="space-y-3">
-                <h3 class="text-lg font-black text-slate-900">Room Rewards</h3>
-                <div class="rounded-xl border border-slate-200 overflow-hidden">
-                  <table class="w-full text-center border-collapse text-xs">
-                    <thead>
-                      <tr class="bg-[#ffff00] text-slate-900 font-black">
-                        <th colspan="3" class="p-2 border border-slate-300">Room Bonus (Weekly)</th>
-                      </tr>
-                      <tr class="bg-slate-50 text-slate-900 font-extrabold">
-                        <th class="p-1.5 border border-slate-300">Level</th>
-                        <th class="p-1.5 border border-slate-300">Room Contribution</th>
-                        <th class="p-1.5 border border-slate-300">Points Reward</th>
-                      </tr>
-                    </thead>
-                    <tbody class="text-slate-800 font-semibold">
-                      ${roomRows.map(r => `
-                        <tr>
-                          <td class="p-1 border border-slate-300 font-bold">${r[0]}</td>
-                          <td class="p-1 border border-slate-300 tabular-nums">${r[1]}</td>
-                          <td class="p-1 border border-slate-300 tabular-nums text-[#ea580c] font-bold">${r[2]}</td>
-                        </tr>
-                      `).join('')}
-                    </tbody>
-                  </table>
-                </div>
-                <ul class="list-disc pl-5 text-xs text-slate-600 italic space-y-1.5">
-                  <li>All normal gifts you received in your room will count as room contribution.</li>
-                  <li>Automatically credited to the Room Owner's account in Points every Monday at 12:00 (UTC+8).</li>
-                  <li>Only the highest tier reached during the week is rewarded. Tiers do not stack.</li>
-                  <li>Lucky Gifts, platform rewards, abnormal transactions, and rejected data do not count toward the Weekly Room Bonus.</li>
-                </ul>
+              <!-- Agency, Room Rewards & Noble -->
+              <section class="rounded-2xl bg-gradient-to-br from-[#131626] to-[#0b0d17] border border-[#d4af37]/40 p-4 space-y-2.5 text-[11.5px]">
+                <h3 class="text-sm font-black text-[#fde68a]">🏛️ Agency, Room Rewards &amp; Noble</h3>
+                <div class="rounded-xl bg-black/40 border border-white/10 p-2.5 flex justify-between"><span class="text-slate-300">Agency Commission</span><b class="text-emerald-300">Flat 20% Fixed</b></div>
+                <div class="rounded-xl bg-black/40 border border-white/10 p-2.5 flex justify-between"><span class="text-slate-300">Weekly Room Rewards</span><b class="text-sky-300">10% (Every Monday)</b></div>
+                <div class="rounded-xl bg-black/40 border border-white/10 p-2.5 flex justify-between"><span class="text-slate-300">Noble 1–6 Coin Return</span><b class="text-purple-300">50% over 30 Days</b></div>
+                <p class="text-[10.5px] text-slate-400 pt-1">Create or join an agency anytime inside Agency Center, bind to your preferred BD, and track live host income progress.</p>
               </section>
 
-              <!-- Final Rules Summary -->
-              <section class="space-y-2 pt-2 border-t border-slate-100 text-sm">
-                <h3 class="text-lg font-black text-slate-900">Rules</h3>
-                <p class="text-slate-700 font-semibold">Gift Share = <strong>70%</strong></p>
-                <p class="text-slate-700 font-semibold">Daily withdraw, <strong>1 million Points = $1</strong></p>
-                <p class="text-slate-700 font-semibold">Lucky gift share = <strong>4%</strong></p>
-                <p class="text-xs font-extrabold text-slate-900 pt-2">LUX VOICE reserves the right to the final interpretation of the above policy.</p>
-              </section>
+              <div class="grid grid-cols-2 gap-2 pt-1">
+                <button data-action="open-subpage" data-page="host_center" class="py-2.5 rounded-xl gold-btn text-xs font-extrabold">Open Host Center</button>
+                <button data-action="open-subpage" data-page="agency_commission" class="py-2.5 rounded-xl bg-white/10 border border-white/15 text-white text-xs font-extrabold">Open Agency Center</button>
+              </div>
             </main>
           </div>
         `;
@@ -19297,7 +19229,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
 
 
     // ==================== AUTO UPDATE DETECTOR & UPDATE BUTTON (ALL USERS) ====================
-    const LUX_APP_VERSION = 'v190';
+    const LUX_APP_VERSION = 'v193';
     const LUX_APP_LIVE_URL = 'https://lux.nielmanager.workers.dev/';
     const LUX_APP_VERSION_URL = 'https://lux.nielmanager.workers.dev/version.json';
     window._luxWaitingSw = null;
@@ -25694,6 +25626,221 @@ animation: luxEdgeFlashV144 0.95s ease-out forwards;
 
   window.openLuxCreateAgencyModal = openCreateAgencyModal;
   window.openLuxJoinAgencyModal = openJoinAgencyModal;
+})();
+</script>
+
+
+<script id="lux-first-withdraw-gate-v193">
+(function() {
+  const MIN_FIRST_RECHARGE_COINS = 1000000;   // 1M Coins
+  const MIN_FIRST_CHARM_LEVEL    = 3;         // Level 3 Charm
+  const MIN_FIRST_GAME_BET_COINS = 10000000;  // 10M Coins
+
+  function getCharmLevel(u) {
+    try {
+      if (typeof getCharmLevelInfo === 'function') {
+        const info = getCharmLevelInfo(Number(u.charm || u.charmExp || 0));
+        if (info && typeof info.level === 'number') return info.level;
+      }
+    } catch (e) {}
+    return Number(u.charmLevel || 0);
+  }
+
+  function getStats() {
+    if (typeof state === 'undefined' || !state.user) {
+      return { hasWithdrawn: false, recharged: 0, charmLvl: 0, gameBet: 0, rOk: false, cOk: false, bOk: false, unlocked: false };
+    }
+    const u = state.user;
+    const uid = String(u.id || '');
+    const pastWd = Array.isArray(state.withdrawals) && state.withdrawals.some(w => w && String(w.userId || '') === uid);
+    const hasWithdrawn = Number(u.withdrawCount || 0) > 0 || Boolean(u.hasWithdrawn) || pastWd;
+
+    const fromUsd = Math.round((Number(u.rechargedUsd) || 0) * 90000);
+    const fromTx = Array.isArray(state.transactions)
+      ? state.transactions.reduce((s, t) => {
+          if (!t) return s;
+          const tp = String(t.type || '').toLowerCase();
+          return (tp === 'recharge' || tp === 'topup' || tp === 'deposit') ? s + Math.max(0, Number(t.amount) || 0) : s;
+        }, 0)
+      : 0;
+    const recharged = Math.max(Number(u.rechargedCoins || 0), fromUsd, fromTx);
+
+    const charmLvl = getCharmLevel(u);
+
+    const fromBetTx = Array.isArray(state.transactions)
+      ? state.transactions.reduce((s, t) => {
+          if (!t) return s;
+          const tp = String(t.type || '').toLowerCase();
+          const lb = String(t.label || '').toLowerCase();
+          if (tp.includes('bet') || tp.includes('spin') || lb.includes('bet') || lb.includes('wager')) {
+            return s + Math.abs(Number(t.amount) || 0);
+          }
+          return s;
+        }, 0)
+      : 0;
+    const gameBet = Math.max(
+      Number(u.totalGameBet || 0),
+      Number(u.totalBet || 0),
+      Number(u.bet7d || 0),
+      fromBetTx
+    );
+
+    const rOk = recharged >= MIN_FIRST_RECHARGE_COINS;
+    const cOk = charmLvl >= MIN_FIRST_CHARM_LEVEL;
+    const bOk = gameBet >= MIN_FIRST_GAME_BET_COINS;
+    const unlocked = hasWithdrawn || (rOk && cOk && bOk);
+    return { hasWithdrawn, recharged, charmLvl, gameBet, rOk, cOk, bOk, unlocked };
+  }
+
+  window.checkLuxFirstWithdrawGate = getStats;
+
+  try {
+    if (typeof window.recordTransaction === 'function' && !window._luxGateWrappedTx) {
+      window._luxGateWrappedTx = true;
+      const origTx = window.recordTransaction;
+      window.recordTransaction = function(type, amount, currency, label, meta) {
+        try {
+          if (typeof state !== 'undefined' && state.user && String(currency || '').toLowerCase().includes('coin')) {
+            const tp = String(type || '').toLowerCase();
+            const amt = Math.abs(Number(amount) || 0);
+            if (tp === 'recharge' || tp === 'topup' || tp === 'deposit') {
+              state.user.rechargedCoins = (Number(state.user.rechargedCoins) || 0) + amt;
+            } else if (tp.includes('bet') || tp.includes('spin') || tp.includes('wager')) {
+              state.user.totalGameBet = (Number(state.user.totalGameBet) || 0) + amt;
+            }
+          }
+        } catch (e) {}
+        return origTx.apply(this, arguments);
+      };
+    }
+  } catch (e) {}
+
+  document.addEventListener('submit', function(e) {
+    const form = e.target;
+    if (!form || form.id !== 'withdraw-form') return;
+    const st = getStats();
+    if (!st.unlocked) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (typeof showToast === 'function') {
+        showToast('First withdrawal requires: 1M Total Recharge, Level 3 Charm, AND 10M Total Games Bet.', 'error');
+      }
+      return false;
+    }
+    if (typeof state !== 'undefined' && state.user) {
+      state.user.withdrawCount = (Number(state.user.withdrawCount) || 0) + 1;
+      state.user.hasWithdrawn = true;
+      try { if (typeof saveState === 'function') saveState(true); } catch (err) {}
+    }
+  }, true);
+
+  function mountGateCard() {
+    if (typeof state === 'undefined' || !state.isLoggedIn || state.subPage !== 'withdraw') return;
+    const form = document.getElementById('withdraw-form');
+    if (!form) return;
+
+    const st = getStats();
+    const rPct = Math.min(100, Math.round((st.recharged / MIN_FIRST_RECHARGE_COINS) * 100));
+    const cPct = Math.min(100, Math.round((st.charmLvl / MIN_FIRST_CHARM_LEVEL) * 100));
+    const bPct = Math.min(100, Math.round((st.gameBet / MIN_FIRST_GAME_BET_COINS) * 100));
+
+    let card = document.getElementById('lux-first-wd-gate-card');
+    if (!card) {
+      card = document.createElement('div');
+      card.id = 'lux-first-wd-gate-card';
+      form.parentNode.insertBefore(card, form);
+    }
+
+    const desiredKey = `${st.hasWithdrawn}|${st.recharged}|${st.charmLvl}|${st.gameBet}|${st.unlocked}`;
+    if (card.dataset.stateKey === desiredKey) return;
+    card.dataset.stateKey = desiredKey;
+
+    if (st.hasWithdrawn) {
+      card.className = 'rounded-2xl p-3 mb-3 bg-emerald-950/45 border border-emerald-400/45 text-[11px] text-emerald-100';
+      card.innerHTML = '✓ <b>First-Time Requirement Completed</b> — Withdrawal is open for your account.';
+    } else if (st.unlocked) {
+      card.className = 'rounded-2xl p-3 mb-3 bg-emerald-950/45 border border-emerald-400/45 text-[11px] text-emerald-100';
+      card.innerHTML = '✓ <b>First-Time Withdrawal Unlocked!</b> (1M Recharge, Level 3 Charm, and 10M Game Play completed)';
+    } else {
+      card.className = 'rounded-2xl p-3.5 mb-3 bg-amber-950/45 border border-amber-400/50 space-y-2.5 text-white';
+      card.innerHTML = `
+        <div class="flex items-center justify-between gap-2">
+          <p class="text-xs font-extrabold text-[#fde68a]">🔒 First-Time Withdrawal Requirements</p>
+          <span class="px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-[9px] font-extrabold text-amber-200">LOCKED</span>
+        </div>
+        <p class="text-[10.5px] text-slate-200 leading-relaxed">Complete <b>all 3 requirements</b> to unlock your first withdrawal (only required once):</p>
+        <div class="space-y-1">
+          <div class="flex justify-between text-[10px] font-bold">
+            <span class="${st.rOk ? 'text-emerald-300' : 'text-slate-300'}">${st.rOk ? '✓' : '1.'} Total Recharge (1M Coins)</span>
+            <span class="text-[#fde68a]">${st.recharged.toLocaleString()} / 1,000,000 (${rPct}%)</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-black/50 overflow-hidden">
+            <div class="h-full rounded-full ${st.rOk ? 'bg-emerald-400' : 'bg-gradient-to-r from-[#d4af37] to-[#fde68a]'}" style="width:${rPct}%"></div>
+          </div>
+        </div>
+        <div class="space-y-1">
+          <div class="flex justify-between text-[10px] font-bold">
+            <span class="${st.cOk ? 'text-emerald-300' : 'text-slate-300'}">${st.cOk ? '✓' : '2.'} Charm Level (Level 3)</span>
+            <span class="text-pink-300">Lv. ${st.charmLvl} / Lv. 3 (${cPct}%)</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-black/50 overflow-hidden">
+            <div class="h-full rounded-full ${st.cOk ? 'bg-emerald-400' : 'bg-gradient-to-r from-pink-500 to-fuchsia-400'}" style="width:${cPct}%"></div>
+          </div>
+        </div>
+        <div class="space-y-1">
+          <div class="flex justify-between text-[10px] font-bold">
+            <span class="${st.bOk ? 'text-emerald-300' : 'text-slate-300'}">${st.bOk ? '✓' : '3.'} Total Games Played / Bet (10M)</span>
+            <span class="text-sky-300">${st.gameBet.toLocaleString()} / 10,000,000 (${bPct}%)</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-black/50 overflow-hidden">
+            <div class="h-full rounded-full ${st.bOk ? 'bg-emerald-400' : 'bg-gradient-to-r from-[#0ea5e9] to-[#22c55e]'}" style="width:${bPct}%"></div>
+          </div>
+        </div>
+      `;
+    }
+
+    const submitBtn = form.querySelector('button[type="submit"]');
+    if (submitBtn) {
+      if (!st.unlocked) {
+        if (!submitBtn.dataset.origLabel) submitBtn.dataset.origLabel = submitBtn.textContent;
+        submitBtn.disabled = true;
+        submitBtn.style.opacity = '0.55';
+        submitBtn.style.cursor = 'not-allowed';
+        submitBtn.textContent = 'Locked — Need 1M Recharge, Lv.3 Charm & 10M Game Play';
+      } else if (submitBtn.dataset.origLabel) {
+        submitBtn.disabled = false;
+        submitBtn.style.opacity = '';
+        submitBtn.style.cursor = '';
+        submitBtn.textContent = submitBtn.dataset.origLabel;
+      }
+    }
+  }
+
+  let _mt = null;
+  let _busy = false;
+  function scheduleMount() {
+    if (_busy || _mt) return;
+    _mt = setTimeout(() => {
+      _mt = null;
+      if (typeof state === 'undefined' || !state.isLoggedIn || state.subPage !== 'withdraw') return;
+      _busy = true;
+      try { mountGateCard(); } finally { _busy = false; }
+    }, 90);
+  }
+
+  const obs = new MutationObserver(() => {
+    if (_busy) return;
+    if (typeof state !== 'undefined' && state.subPage === 'withdraw' && !document.getElementById('lux-first-wd-gate-card')) {
+      scheduleMount();
+    }
+  });
+  function init() {
+    const app = document.getElementById('app') || document.body;
+    obs.observe(app, { childList: true, subtree: true });
+    scheduleMount();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
 })();
 </script>
 
