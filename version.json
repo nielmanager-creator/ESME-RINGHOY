@@ -1,7 +1,7 @@
 {
-  "version": "v210",
+  "version": "v211",
   "app": "LUX VOICE CHAT ROOM",
   "url": "https://lux.nielmanager.workers.dev/",
   "apiUrl": "https://lux-api.nielmanager.workers.dev",
-  "notes": "Fixed Grant error: HTTP 404 by removing static frontend origin fallback from _d1Fetch and treating missing/404 Cloud API routes cleanly as App + Firebase fallback."
+  "notes": "Fixed CEO Grant / Revoke modal HTTP 404 permanently: now applies role, Noble, Coins, and Diamonds directly to App + Firebase RTDB with silent D1 background sync."
 }
