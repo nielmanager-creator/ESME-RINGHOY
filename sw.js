@@ -1,4 +1,4 @@
-const CACHE_NAME = 'esme-ringhoy-v209';
+const CACHE_NAME = 'esme-ringhoy-v210';
 const PRECACHE_ASSETS = [
   './',
   './index.html',

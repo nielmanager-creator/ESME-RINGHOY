@@ -1,7 +1,7 @@
 {
-  "version": "v209",
+  "version": "v210",
   "app": "LUX VOICE CHAT ROOM",
   "url": "https://lux.nielmanager.workers.dev/",
   "apiUrl": "https://lux-api.nielmanager.workers.dev",
-  "notes": "Removed old Royal Owl and Classic Lounge emoji badges; Badge Collection now shows only the 20 uploaded official ranking crests."
+  "notes": "Fixed Grant error: HTTP 404 by removing static frontend origin fallback from _d1Fetch and treating missing/404 Cloud API routes cleanly as App + Firebase fallback."
 }
