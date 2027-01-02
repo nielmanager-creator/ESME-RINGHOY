@@ -1,7 +1,7 @@
 {
-  "version": "v198",
+  "version": "v205",
   "app": "LUX VOICE CHAT ROOM",
   "url": "https://lux.nielmanager.workers.dev/",
   "apiUrl": "https://lux-api.nielmanager.workers.dev",
-  "notes": "Added CEO Grant & Revoke panel (role/VIP/frame/specialId/coins/diamonds) and Realtime All-Users Activity Record List (live D1 ledger + local events, filters, search, auto-refresh every 10s)."
+  "notes": "Adjusted win rate / target RTP to 50% (50% house edge) across all games: Jackpot Hero, Arcade Match, Bounty Showdown, Cleopatra's Gold, and LUCK 77."
 }

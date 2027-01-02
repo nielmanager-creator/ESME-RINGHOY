@@ -2203,7 +2203,7 @@
     renderBetCards();
     sfx.spinStart();
 
-    // Exact 40% RTP (60% house edge) anti-bankruptcy calibrated to active player bets
+    // Exact 50% RTP (50% house edge) anti-bankruptcy calibrated to active player bets
     const _wmIdxs = [0, 3, 5, 7];
     const _prIdxs = [1, 4, 6, 8];
     const _bW = state.myBets.watermelon || 0;
@@ -2214,7 +2214,7 @@
       const _rf = Math.random();
       targetIdx = _rf < (1/9) ? 2 : (_rf < (5/9) ? _wmIdxs[Math.floor(Math.random() * _wmIdxs.length)] : _prIdxs[Math.floor(Math.random() * _prIdxs.length)]);
     } else {
-      const _targetEV = totalBet * 0.40;
+      const _targetEV = totalBet * 0.50;
       const _outs = [
         { k: '77', pay: _b7 * 8, base: 1/9 },
         { k: 'wm', pay: _bW * 2, base: 4/9 },
