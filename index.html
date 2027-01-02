@@ -7563,201 +7563,182 @@ ${isCeoAccount() ? `              <button data-action="open-live-sync" class="px
         const hTab = state.hostTab || 'earning';
         const mt = (typeof ensureMicTaskToday === 'function') ? ensureMicTaskToday() : { secondsByUser: {} };
         const todayMicSecs = Number((mt.secondsByUser && mt.secondsByUser[state.user.id]) || 0);
-        const validDays = Number(state.user.validLiveDays || (todayMicSecs >= 7200 ? 1 : 0));
-        const recentBet = Number(state.user.recent7dBet || 0);
-        const _hcGiftTxs = (state.transactions || []).filter(t => t && t.type === 'gift_received' && t.userId === state.user.id);
-        const _hcValidRev = Number(state.user.validRevenue || 0);
-        const _hcLuckyRev = Number(state.user.luckyGiftRevenue || 0);
-        const _hcGiftsCnt = Number(state.user.totalGiftsReceived || _hcGiftTxs.length || 0);
-        const _hcGrossCoins = Number(state.user.totalGiftCoinsReceived || 0);
-        const partyIncome7d = Math.max(_hcValidRev, Number(state.user.target || state.user.charm || 0));
-
-        const milestones = [
-          { num: 1, title: '15 Days LIVE', req: `${validDays}/15 Days LIVE (2hrs valid mic time in any room counts as 1 day)`, reward: '+1,000,000' },
-          { num: 2, title: '30 Days LIVE', req: `${validDays}/30 Days LIVE, ${formatCoins(recentBet)}/50M game betting in the last 7 days (2hrs valid mic time counts as 1 day)`, reward: '+2,000,000' },
-          { num: 3, title: '60 Days LIVE', req: `${validDays}/60 Days LIVE, ${formatCoins(recentBet)}/150M game betting in the last 7 days (2hrs valid mic time counts as 1 day)`, reward: '+3,500,000' },
-          { num: 4, title: '90 Days LIVE', req: `${validDays}/90 Days LIVE, ${formatCoins(recentBet)}/500M game betting in the last 7 days (2hrs valid mic time counts as 1 day)`, reward: '+5,000,000' },
-          { num: 5, title: '180 Days LIVE', req: `${validDays}/180 Days LIVE (2hrs valid mic time in any room counts as 1 day)`, reward: '+10,000,000' },
-          { num: 6, title: '365 Days LIVE', req: `${validDays}/365 Days LIVE (2hrs valid mic time in any room counts as 1 day)`, reward: '+30,000,000' }
-        ];
-
-        const hostTiers = [
-          ['S', 5000000000, '15,000,000', 4], ['A', 2000000000, '8,000,000', 4],
-          ['B', 1000000000, '5,000,000', 3], ['C', 700000000, '3,500,000', 3],
-          ['D', 400000000, '3,000,000', 3], ['E', 200000000, '2,000,000', 3],
-          ['F', 120000000, '1,300,000', 3], ['G', 90000000, '900,000', 3],
-          ['H', 30000000, '490,000', 2], ['I', 15000000, '300,000', 2],
-          ['J', 10000000, '200,000', 2], ['K', 5000000, '130,000', 2],
-          ['L', 0, '100,000', 1]
-        ];
-        const myTier = hostTiers.find(t => partyIncome7d >= t[1]) || hostTiers[hostTiers.length - 1];
-
-        const rankedHosts = (state.accounts || [])
-          .filter(a => a && a.id)
-          .slice()
-          .sort((a, b) => Number(b.charm || b.target || 0) - Number(a.charm || a.target || 0))
-          .slice(0, 20);
+        const targetSecs = 7200; // 2 hours daily
+        const micPct = Math.min(100, Math.round((todayMicSecs / targetSecs) * 100));
+        const micHrs = Math.floor(todayMicSecs / 3600);
+        const micMins = Math.floor((todayMicSecs % 3600) / 60);
+        const isNewbie = Boolean(state.user.isNewbieHost || (state.user.validLiveDays || 0) < 7);
+        const taskRewardPts = isNewbie ? 100000 : 5000;
+        const pointsBal = Number(state.user.diamonds || 0);
+        const usdVal = (pointsBal / 100000).toFixed(2);
+        const withdrawMinPts = 1000000; // $10 minimum
+        const withdrawPct = Math.min(100, Math.round((pointsBal / withdrawMinPts) * 100));
+        const validDays = Number(state.user.validLiveDays || (todayMicSecs >= targetSecs ? 1 : 0));
+        const faceOk = Boolean(state.user.faceVerified || localStorage.getItem('lux_face_verified_' + state.user.id) === '1');
+        const joinedAgName = state.user.joinedAgencyName || state.user.agencyName || '';
+        const joinedAgId = state.user.joinedAgencyId || state.user.agencyId || '';
+        const boundBd = state.user.boundBdId ? ((state.user.boundBdName || state.user.boundBdId) + ' (' + state.user.boundBdId + ')') : '';
+        const totalCoins = Number(state.user.coins || 0);
+        const rankedHosts = (state.accounts || []).slice().sort((a, b) => Number((b && (b.diamonds || b.target || b.charm)) || 0) - Number((a && (a.diamonds || a.target || a.charm)) || 0)).slice(0, 10);
 
         return `
-          <div class="min-h-screen bg-[#f5f6f8] pb-20 text-slate-900">
-            <!-- Header -->
-            <header class="sticky top-0 z-30 px-4 py-3 bg-white border-b border-slate-100 flex items-center justify-between">
-              <button data-action="close-subpage" class="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center text-slate-800">
-                <i data-lucide="arrow-left" class="w-5 h-5"></i>
+          <div class="min-h-screen bg-gradient-to-b from-[#070810] via-[#0d0f1c] to-[#08090f] pb-24 text-white">
+            <header class="sticky top-0 z-30 px-4 py-3 bg-[#0a0b13]/95 backdrop-blur border-b border-[#d4af37]/30 flex items-center justify-between">
+              <button data-action="close-subpage" class="w-9 h-9 rounded-full flex items-center justify-center text-[#fde68a] bg-white/5 border border-[#d4af37]/25 hover:bg-white/10">
+                <i data-lucide="chevron-left" class="w-6 h-6"></i>
               </button>
-              <h1 class="text-base font-extrabold text-slate-900">Voice Live Data</h1>
-              <div class="flex items-center gap-1.5">
-                <button data-action="open-subpage" data-page="tasking" title="Daily Mic Task" class="w-9 h-9 rounded-full border border-slate-200 flex items-center justify-center text-slate-700 bg-white">
-                  <i data-lucide="clipboard-list" class="w-4 h-4"></i>
-                </button>
-                <button data-action="open-subpage" data-page="host_policy" title="Host Policy & Rules" class="w-9 h-9 rounded-full border border-slate-200 flex items-center justify-center text-slate-700 bg-white font-black text-sm">?</button>
-              </div>
+              <h1 class="font-royal text-base font-extrabold gold-text tracking-wide">Host Center</h1>
+              <button data-action="open-subpage" data-page="host_policy" title="Host Policy" class="w-9 h-9 rounded-full flex items-center justify-center text-[#fde68a] bg-white/5 border border-[#d4af37]/25 hover:bg-white/10">
+                <i data-lucide="file-text" class="w-4 h-4"></i>
+              </button>
             </header>
 
-            <!-- 3 Tabs: Earning / Ranking / Host Data -->
-            <nav class="bg-white grid grid-cols-3 text-center border-b border-slate-100">
-              ${[
-                ['earning', 'Earning'],
-                ['ranking', 'Ranking'],
-                ['host_data', 'Host Data']
-              ].map(([id, lbl]) => `
-                <button data-action="set-host-tab" data-tab="${id}" class="py-3 text-sm font-extrabold relative ${hTab === id ? 'text-slate-900' : 'text-slate-400'}">
-                  ${lbl}
-                  ${hTab === id ? `<span class="block w-5 h-1 rounded-full bg-slate-900 mx-auto mt-1.5"></span>` : ''}
-                </button>
-              `).join('')}
-            </nav>
+            <main class="px-4 pt-4 space-y-3.5">
+              <!-- Hero Host Profile Card -->
+              <section class="rounded-3xl p-4 border border-[#d4af37]/50 bg-gradient-to-br from-[#231907] via-[#13172b] to-[#0b0d17] shadow-xl space-y-3">
+                <div class="flex items-center justify-between gap-3">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <img decoding="async" src="${state.user.avatar}" class="w-14 h-14 rounded-full object-cover border-2 border-[#fde047] bg-[#141624] shrink-0" loading="lazy" />
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-1.5 flex-wrap">
+                        <h2 class="font-royal text-sm font-black text-[#fde68a] truncate max-w-[160px]">${state.user.name}</h2>
+                        <span class="px-2 py-0.5 rounded-full ${isNewbie ? 'bg-emerald-500/20 border border-emerald-400/50 text-emerald-200' : 'bg-[#d4af37]/20 border border-[#d4af37]/50 text-[#fde68a]'} text-[9.5px] font-extrabold">${isNewbie ? 'Newbie Host' : 'Official Host'}</span>
+                      </div>
+                      <p class="text-[11px] text-slate-300 mt-0.5">ID: <b class="text-white">${state.user.id}</b> • Valid Days: <b class="text-[#fde68a]">${validDays}</b></p>
+                      <p class="text-[10px] ${faceOk ? 'text-emerald-300' : 'text-amber-300'} font-bold mt-0.5">${faceOk ? '✓ Face Authentication Verified' : '⚠ Face Authentication required for Audio Tasking'}</p>
+                    </div>
+                  </div>
+                </div>
 
-            <main class="px-3.5 pt-3.5 space-y-3.5">
+                <!-- Agency & BD Status -->
+                <div class="rounded-2xl p-2.5 bg-black/40 border border-white/10 flex items-center justify-between gap-2 text-[11px]">
+                  <div class="min-w-0">
+                    ${joinedAgName
+                      ? `<p class="text-slate-200 truncate">🏢 Agency: <b class="text-[#fde68a]">${joinedAgName}</b>${joinedAgId ? ` <span class="text-slate-400">(${joinedAgId})</span>` : ''}</p>`
+                      : `<p class="text-slate-400">Not bound to an agency yet</p>`}
+                    ${boundBd ? `<p class="text-[10px] text-indigo-300 truncate mt-0.5">Bound BD: ${boundBd}</p>` : ''}
+                  </div>
+                  <button type="button" onclick="if(typeof openLuxJoinAgencyModal==='function')openLuxJoinAgencyModal();" class="px-3 py-1.5 rounded-full bg-gradient-to-r from-[#0ea5e9] to-[#2563eb] text-white text-[10px] font-extrabold shrink-0">
+                    ${joinedAgName ? 'Switch' : 'Join Agency'}
+                  </button>
+                </div>
+              </section>
+
+              <!-- 3-Tab Switcher -->
+              <section class="grid grid-cols-3 rounded-2xl bg-white/[0.04] border border-white/10 p-1 text-center">
+                ${[['earning', 'Earning'], ['ranking', 'Ranking'], ['data', 'Data']].map(([id, label]) => `
+                  <button data-action="set-host-tab" data-tab="${id}" class="py-2 rounded-xl text-xs font-extrabold transition ${hTab === id ? 'gold-btn text-[#1f1302] shadow' : 'text-slate-300 hover:bg-white/5'}">${label}</button>
+                `).join('')}
+              </section>
+
               ${hTab === 'earning' ? `
-                <!-- Live Gifts Received & Revenue Summary Card -->
-                <section class="rounded-3xl bg-white p-4 shadow-sm space-y-2.5 border border-orange-100">
+                <!-- Points & Self Withdrawal Card -->
+                <section class="rounded-3xl p-4 border border-[#d4af37]/40 bg-gradient-to-b from-[#131626] to-[#0b0d17] space-y-3 shadow-lg">
                   <div class="flex items-center justify-between">
-                    <h2 class="text-sm font-extrabold text-slate-900">🎁 Gifts Received (Live)</h2>
-                    <span class="px-2.5 py-0.5 rounded-full bg-orange-50 text-[#ea580c] text-[10px] font-extrabold">${myTier[0]} Tier • ${_hcGiftsCnt} gifts</span>
-                  </div>
-                  <div class="grid grid-cols-2 gap-2 text-center">
-                    <div class="rounded-2xl bg-emerald-50 border border-emerald-200 p-2.5">
-                      <p class="text-[9.5px] text-emerald-700 font-bold">Valid Revenue (70%)</p>
-                      <p class="text-sm font-black text-emerald-800 num-lux">${formatCoins(_hcValidRev)}</p>
-                    </div>
-                    <div class="rounded-2xl bg-amber-50 border border-amber-200 p-2.5">
-                      <p class="text-[9.5px] text-amber-700 font-bold">Lucky Share (4%)</p>
-                      <p class="text-sm font-black text-amber-800 num-lux">${formatCoins(_hcLuckyRev)}</p>
-                    </div>
-                    <div class="rounded-2xl bg-sky-50 border border-sky-200 p-2.5">
-                      <p class="text-[9.5px] text-sky-700 font-bold">Total Points / 💎</p>
-                      <p class="text-sm font-black text-sky-800 num-lux">${formatCoins(state.user.diamonds || 0)}</p>
-                    </div>
-                    <div class="rounded-2xl bg-purple-50 border border-purple-200 p-2.5">
-                      <p class="text-[9.5px] text-purple-700 font-bold">Gross Gift Coins</p>
-                      <p class="text-sm font-black text-purple-800 num-lux">${formatCoins(_hcGrossCoins)}</p>
-                    </div>
-                  </div>
-                  <button data-action="open-user-records" data-id="${state.user.id}" class="w-full py-2 rounded-xl bg-slate-900 text-white text-[11px] font-extrabold">📋 View All Received Gift Records</button>
-                </section>
-
-                <!-- Extra Rewards Milestone Timeline Card -->
-                <section class="rounded-3xl bg-white p-4 shadow-sm space-y-4">
-                  <div class="flex items-center justify-between">
-                    <h2 class="text-sm font-extrabold text-[#ea580c]">Extra rewards</h2>
-                    <span class="w-5 h-5 rounded-full bg-orange-50 text-[#f97316] flex items-center justify-center text-[10px]">▼</span>
-                  </div>
-
-                  <div class="relative space-y-5">
-                    <div class="absolute left-[15px] top-4 bottom-6 border-l border-dashed border-orange-200"></div>
-                    ${milestones.map(m => `
-                      <div class="relative flex items-start gap-3">
-                        <span class="relative z-10 w-8 h-8 rounded-full bg-gradient-to-br from-[#ff7a18] to-[#f97316] text-white text-xs font-black flex items-center justify-center shrink-0 shadow-sm">${m.num}</span>
-                        <div class="flex-1 min-w-0">
-                          <h3 class="text-sm font-extrabold text-slate-900">${m.title}</h3>
-                          <p class="text-[11px] text-slate-500 leading-snug mt-0.5">${m.req}</p>
-                          <div class="flex items-center justify-between gap-2 mt-2">
-                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#fff1e6] text-[#ea580c] text-xs font-extrabold">
-                              <span class="w-4 h-4 rounded-full bg-[#84cc16] text-white text-[9px] flex items-center justify-center">★</span>
-                              ${m.reward}
-                            </span>
-                            ${(() => {
-                              const pRule = LUX_RULES.HOST_PROTECTION[m.num - 1];
-                              const claimedList = Array.isArray(state.user.claimedProtMilestones) ? state.user.claimedProtMilestones : [];
-                              if (pRule && claimedList.includes(pRule.days)) {
-                                return `<span class="px-4 py-1.5 rounded-full bg-emerald-100 text-emerald-700 text-xs font-extrabold">Claimed ✓</span>`;
-                              }
-                              if (pRule && validDays >= pRule.days && recentBet >= pRule.bet7d) {
-                                return `<button data-action="claim-host-protection" data-days="${pRule.days}" data-pts="${pRule.pts}" data-bet="${pRule.bet7d}" class="px-5 py-2 rounded-full bg-gradient-to-r from-emerald-500 to-teal-600 text-white text-xs font-extrabold shadow active:scale-95 transition">Claim</button>`;
-                              }
-                              return `<button data-action="open-subpage" data-page="tasking" class="px-6 py-2 rounded-full bg-gradient-to-r from-[#ff7a18] to-[#f97316] text-white text-xs font-extrabold shadow active:scale-95 transition">GO</button>`;
-                            })()}
-                          </div>
-                        </div>
-                      </div>
-                    `).join('')}
-                  </div>
-                </section>
-
-                <!-- Bottom HOST & EARN BIG Banner -->
-                <button data-action="open-subpage" data-page="host_policy" class="w-full rounded-2xl overflow-hidden bg-gradient-to-r from-[#60a5fa] via-[#93c5fd] to-[#a78bfa] p-4 text-left shadow-sm relative flex items-center justify-between active:scale-[0.99] transition">
-                  <div class="relative z-10 space-y-1.5 max-w-[72%]">
-                    <p class="text-[11px] font-black tracking-wide text-white uppercase">HOST &amp; EARN BIG</p>
-                    <p class="text-lg font-black text-slate-900 leading-tight drop-shadow-[0_1px_0_rgba(255,255,255,0.8)]">Get Up to <span class="text-[#ea580c]">$330</span><br>Every 7 Days</p>
-                    <span class="inline-block px-2.5 py-1 rounded-full bg-gradient-to-r from-[#ff7a18] to-[#f97316] text-white text-[10px] font-extrabold shadow">New hosts: $7.98 guaranteed for the first 7 days</span>
-                  </div>
-                  <div class="flex flex-col items-end justify-between h-full gap-6">
-                    <span class="px-2.5 py-1 rounded-full bg-white/30 text-white text-[10px] font-extrabold backdrop-blur-sm">View Details ›</span>
-                    <span class="text-4xl drop-shadow">🎤</span>
-                  </div>
-                </button>
-              ` : hTab === 'ranking' ? `
-                <!-- Host Ranking Tab -->
-                <section class="rounded-3xl bg-white p-4 shadow-sm space-y-2.5">
-                  <div class="flex items-center justify-between mb-1">
-                    <h2 class="text-sm font-extrabold text-slate-900">Top Hosts Ranking</h2>
-                    <span class="text-[11px] font-bold text-[#ea580c]">Live</span>
-                  </div>
-                  ${rankedHosts.length === 0 ? `
-                    <p class="text-xs text-slate-500 text-center py-6">No host rankings yet.</p>
-                  ` : rankedHosts.map((h, i) => `
-                    <div class="flex items-center justify-between gap-2.5 py-2 border-b border-slate-100 last:border-0">
-                      <div class="flex items-center gap-2.5 min-w-0">
-                        <span class="w-6 text-center text-xs font-black ${i === 0 ? 'text-amber-500' : i === 1 ? 'text-slate-400' : i === 2 ? 'text-orange-500' : 'text-slate-500'}">${i + 1}</span>
-                        <img decoding="async" src="${h.avatar || state.user.avatar}" class="w-9 h-9 rounded-full object-cover bg-slate-100 shrink-0" loading="lazy" />
-                        <div class="min-w-0">
-                          <p class="text-xs font-extrabold text-slate-900 truncate">${h.name || 'Host'}</p>
-                          <p class="text-[10px] text-slate-400">ID: ${h.id}</p>
-                        </div>
-                      </div>
-                      <span class="text-xs font-extrabold text-[#ea580c] shrink-0">💎 ${formatCoins(h.charm || h.target || 0)}</span>
-                    </div>
-                  `).join('')}
-                </section>
-              ` : `
-                <!-- Host Data Tab -->
-                <section class="rounded-3xl bg-white p-4 shadow-sm space-y-3.5">
-                  <div class="flex items-center justify-between">
-                    <h2 class="text-sm font-extrabold text-slate-900">My Host Data</h2>
-                    <span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-[11px] font-black">Level ${myTier[0]}</span>
+                    <h3 class="text-xs font-extrabold text-[#fde68a]">💎 Host Income &amp; Self Withdrawal</h3>
+                    <span class="text-[10px] text-emerald-300 font-bold">100,000 pts = $1.00</span>
                   </div>
                   <div class="grid grid-cols-2 gap-2.5">
-                    <div class="p-3 rounded-2xl bg-[#fff7ed] border border-orange-100">
-                      <p class="text-[10px] font-bold text-slate-500">Valid LIVE Days</p>
-                      <p class="text-lg font-black text-[#ea580c] mt-0.5">${validDays} days</p>
+                    <div class="rounded-2xl bg-black/45 border border-white/10 p-3 text-center">
+                      <p class="text-[10px] text-slate-400">Points Balance</p>
+                      <p class="text-lg font-black text-[#fde68a] mt-0.5">${pointsBal.toLocaleString()}</p>
+                      <p class="text-[10px] text-emerald-300 font-bold">≈ $${usdVal} USD</p>
                     </div>
-                    <div class="p-3 rounded-2xl bg-[#f0fdf4] border border-emerald-100">
-                      <p class="text-[10px] font-bold text-slate-500">Today's Mic Time</p>
-                      <p class="text-lg font-black text-emerald-700 mt-0.5">${Math.floor(todayMicSecs / 60)} min</p>
-                    </div>
-                    <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200">
-                      <p class="text-[10px] font-bold text-slate-500">Hourly Reward</p>
-                      <p class="text-sm font-black text-slate-900 mt-0.5">${myTier[2]} pts/hr</p>
-                    </div>
-                    <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200">
-                      <p class="text-[10px] font-bold text-slate-500">Max Daily Hours</p>
-                      <p class="text-sm font-black text-slate-900 mt-0.5">${myTier[3]} hrs/day</p>
+                    <div class="rounded-2xl bg-black/45 border border-white/10 p-3 text-center">
+                      <p class="text-[10px] text-slate-400">Main Wallet Coins</p>
+                      <p class="text-lg font-black text-white mt-0.5">${totalCoins.toLocaleString()}</p>
+                      <p class="text-[10px] text-amber-200/80 font-bold">$1 = 90K Coins</p>
                     </div>
                   </div>
-                  <div class="grid grid-cols-2 gap-2.5 pt-1">
-                    <button data-action="open-subpage" data-page="tasking" class="py-2.5 rounded-xl bg-gradient-to-r from-[#ff7a18] to-[#f97316] text-white text-xs font-extrabold">Go Mic Task</button>
-                    <button data-action="open-subpage" data-page="host_policy" class="py-2.5 rounded-xl bg-slate-100 text-slate-800 text-xs font-extrabold">View Full Rules</button>
+                  <div class="space-y-1">
+                    <div class="flex justify-between text-[10px] font-bold">
+                      <span class="text-slate-300">Withdrawal Milestone ($10 Min)</span>
+                      <span class="text-[#fde68a]">${withdrawPct}%</span>
+                    </div>
+                    <div class="w-full h-2.5 rounded-full bg-white/10 overflow-hidden">
+                      <div class="h-full rounded-full bg-gradient-to-r from-[#d4af37] to-[#22c55e]" style="width:${withdrawPct}%"></div>
+                    </div>
+                    <p class="text-[10px] text-slate-400">${pointsBal >= withdrawMinPts ? '✓ Eligible for Self Withdrawal via USDT (TRC20/BEP20) & Binance Pay' : `${(withdrawMinPts - pointsBal).toLocaleString()} pts left to unlock $10 Self Withdrawal`}</p>
+                  </div>
+                  <div class="grid grid-cols-2 gap-2">
+                    <button data-action="open-subpage" data-page="withdraw" class="py-2.5 rounded-full gold-btn text-[11px] font-extrabold">Withdraw (USDT / Binance)</button>
+                    <button data-action="open-subpage" data-page="agency_commission" class="py-2.5 rounded-full bg-white/10 border border-[#d4af37]/40 text-[#fde68a] text-[11px] font-extrabold">Agency Center</button>
+                  </div>
+                </section>
+
+                <!-- Daily Audio Tasking Progress -->
+                <section class="rounded-3xl p-4 border border-[#d4af37]/35 bg-gradient-to-b from-[#131626] to-[#0b0d17] space-y-3 shadow-lg">
+                  <div class="flex items-center justify-between">
+                    <h3 class="text-xs font-extrabold text-white">🎤 Daily Audio Tasking</h3>
+                    <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-[10px] font-extrabold text-emerald-200">+${taskRewardPts.toLocaleString()} pts / 2h</span>
+                  </div>
+                  <div class="space-y-1">
+                    <div class="flex justify-between text-[11px] font-bold">
+                      <span class="text-slate-300">Today: ${micHrs}h ${micMins}m / 2h 00m</span>
+                      <span class="text-[#fde68a]">${micPct}%</span>
+                    </div>
+                    <div class="w-full h-2.5 rounded-full bg-white/10 overflow-hidden">
+                      <div class="h-full rounded-full bg-gradient-to-r from-[#0ea5e9] to-[#fde68a]" style="width:${micPct}%"></div>
+                    </div>
+                  </div>
+                  <div class="grid grid-cols-2 gap-2">
+                    <button data-action="open-subpage" data-page="tasking" class="py-2.5 rounded-xl gold-btn text-[11px] font-extrabold">Open Tasking &amp; Ads</button>
+                    <button data-action="go-rooms-for-mic" class="py-2.5 rounded-xl bg-white/10 border border-white/15 text-white text-[11px] font-extrabold">Go Live on Mic</button>
+                  </div>
+                </section>
+
+                <!-- Income Share Summary -->
+                <section class="rounded-2xl p-3.5 border border-white/10 bg-black/35 grid grid-cols-2 gap-2 text-[10.5px]">
+                  <div class="rounded-xl bg-white/[0.04] p-2.5">
+                    <p class="text-slate-400">Normal Gift Income</p>
+                    <p class="text-sm font-black text-emerald-300 mt-0.5">80%</p>
+                  </div>
+                  <div class="rounded-xl bg-white/[0.04] p-2.5">
+                    <p class="text-slate-400">Lucky Gift Income</p>
+                    <p class="text-sm font-black text-[#fde68a] mt-0.5">5%</p>
+                  </div>
+                  <div class="rounded-xl bg-white/[0.04] p-2.5">
+                    <p class="text-slate-400">Weekly Room Rewards</p>
+                    <p class="text-sm font-black text-sky-300 mt-0.5">10% (Mon)</p>
+                  </div>
+                  <div class="rounded-xl bg-white/[0.04] p-2.5">
+                    <p class="text-slate-400">Noble Coin Return</p>
+                    <p class="text-sm font-black text-purple-300 mt-0.5">50% / 30d</p>
+                  </div>
+                </section>
+              ` : hTab === 'ranking' ? `
+                <section class="rounded-3xl p-4 border border-[#d4af37]/40 bg-gradient-to-b from-[#131626] to-[#0b0d17] space-y-2.5">
+                  <div class="flex items-center justify-between">
+                    <h3 class="text-xs font-extrabold text-[#fde68a]">🏆 Top Hosts Leaderboard</h3>
+                    <span class="text-[10px] text-slate-400">Live Points</span>
+                  </div>
+                  ${rankedHosts.length ? rankedHosts.map((h, i) => `
+                    <div class="rounded-xl p-2.5 bg-black/40 border border-white/10 flex items-center justify-between gap-2">
+                      <div class="flex items-center gap-2.5 min-w-0">
+                        <span class="w-6 h-6 rounded-full ${i === 0 ? 'bg-amber-400 text-black' : i === 1 ? 'bg-slate-300 text-black' : i === 2 ? 'bg-amber-700 text-white' : 'bg-white/10 text-slate-300'} text-[11px] font-black flex items-center justify-center shrink-0">${i + 1}</span>
+                        <img src="${h.avatar || state.user.avatar}" class="w-8 h-8 rounded-full object-cover border border-[#d4af37]/40 shrink-0" loading="lazy" />
+                        <div class="min-w-0">
+                          <p class="text-xs font-extrabold text-white truncate">${h.name || h.id}</p>
+                          <p class="text-[9.5px] text-slate-400">ID: ${h.id}</p>
+                        </div>
+                      </div>
+                      <span class="text-[11px] font-black text-[#fde68a] shrink-0">${Number(h.diamonds || h.target || h.charm || 0).toLocaleString()} pts</span>
+                    </div>
+                  `).join('') : '<p class="text-xs text-slate-400 text-center py-4">No host rankings recorded yet.</p>'}
+                </section>
+              ` : `
+                <section class="rounded-3xl p-4 border border-[#d4af37]/40 bg-gradient-to-b from-[#131626] to-[#0b0d17] space-y-3">
+                  <h3 class="text-xs font-extrabold text-[#fde68a]">📊 Host Data &amp; Rules Overview</h3>
+                  <div class="space-y-2 text-[11.5px] text-slate-200 leading-relaxed">
+                    <div class="rounded-xl bg-black/40 border border-white/10 p-3 flex justify-between"><span>Newbie Host Audio Task (2 hrs)</span><b class="text-emerald-300">100,000 pts</b></div>
+                    <div class="rounded-xl bg-black/40 border border-white/10 p-3 flex justify-between"><span>Old Host Audio Task (2 hrs)</span><b class="text-[#fde68a]">5,000 pts</b></div>
+                    <div class="rounded-xl bg-black/40 border border-white/10 p-3 flex justify-between"><span>Daily Reset Schedule</span><b class="text-white">Same Poppo Time</b></div>
+                    <div class="rounded-xl bg-black/40 border border-white/10 p-3 flex justify-between"><span>Minimum Self Withdrawal</span><b class="text-[#fde68a]">1,000,000 pts ($10)</b></div>
+                    <div class="rounded-xl bg-black/40 border border-white/10 p-3 flex justify-between"><span>Watch Ads Task</span><b class="text-emerald-300">+2,000 Coins / 1 min</b></div>
+                  </div>
+                  <div class="grid grid-cols-2 gap-2 pt-1">
+                    <button data-action="open-subpage" data-page="tasking" class="py-2.5 rounded-xl gold-btn text-xs font-extrabold">Open Tasking</button>
+                    <button data-action="open-subpage" data-page="host_policy" class="py-2.5 rounded-xl bg-white/10 border border-white/15 text-white text-xs font-extrabold">View Full Rules</button>
                   </div>
                 </section>
               `}
@@ -19316,7 +19297,7 @@ ${isCeoAccount() ? `                <button data-action="open-live-sync" class="
 
 
     // ==================== AUTO UPDATE DETECTOR & UPDATE BUTTON (ALL USERS) ====================
-    const LUX_APP_VERSION = 'v189';
+    const LUX_APP_VERSION = 'v190';
     const LUX_APP_LIVE_URL = 'https://lux.nielmanager.workers.dev/';
     const LUX_APP_VERSION_URL = 'https://lux.nielmanager.workers.dev/version.json';
     window._luxWaitingSw = null;
